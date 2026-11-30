@@ -1,0 +1,11 @@
+{
+  "name": "Polier",
+  "short_name": "Polier",
+  "description": "Software fürs Handwerk. Von der Anfrage bis zur Rechnung.",
+  "lang": "de",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#F3F4F2",
+  "theme_color": "#1B1D21",
+  "icons": [{ "src": "/polier-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

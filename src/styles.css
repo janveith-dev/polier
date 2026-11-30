@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+
+/* Schriften liegen im Paket, nichts wird von fremden Servern geladen. */
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* Design-Tokens. Dieselben Werte stehen in src/lib/design-farbwerte.ts. */
+@theme {
+  --color-graphit: #1b1d21;
+  --color-graphit-2: #24272c;
+  --color-graphit-3: #2e3238;
+  --color-beton: #f3f4f2;
+  --color-signal: #e4530b;
+  --color-signal-hover: #c4470a;
+  --color-signal-tint: #fbe9df;
+  --color-mass: #f2b705;
+  --color-grau: #5f656d;
+  --color-grau-hell: #8a9098;
+  --color-linie: #e3e5e1;
+  --color-linie-stark: #c6c9c4;
+  --color-erfolg: #2e7d4f;
+  --color-erfolg-tint: #e1f0e7;
+  --color-stahl: #2c4a63;
+  --color-stahl-tint: #e2eaf1;
+  --color-hinweis: #b7791f;
+  --color-hinweis-tint: #fbf0d9;
+  --color-fehler: #b3362b;
+  --color-fehler-tint: #f8e3e1;
+  --color-violett: #7a5ca8;
+
+  --font-sans: 'Barlow', Arial, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+  --radius-knopf: 10px;
+  --radius-kachel: 14px;
+  --radius-karte: 16px;
+
+  --shadow-karte: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px -10px rgb(0 0 0 / 0.1);
+  --shadow-karte-hover: 0 2px 4px rgb(0 0 0 / 0.05), 0 12px 28px -12px rgb(0 0 0 / 0.16);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-beton text-graphit font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: var(--color-signal-tint);
+  }
+}
+
+@layer components {
+  /* Zahlen, Beträge, Nummern */
+  .zahl {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .eyebrow {
+    @apply font-semibold uppercase text-grau-hell;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+  }
+  /* Maßband-Kante: der zweite Akzent der Marke */
+  .masskante {
+    height: 6px;
+    background-color: var(--color-mass);
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(27 29 33 / 0.55) 0 1px,
+      transparent 1px 8px
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Druck: nur der Beleg, ohne App-Rahmen */
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm 18mm 20mm;
+  }
+  body {
+    background: white;
+    font-size: 10.5pt;
+  }
+  .nicht-drucken {
+    display: none !important;
+  }
+  .beleg-blatt {
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  tr,
+  .zusammenhalten {
+    break-inside: avoid;
+  }
+}
