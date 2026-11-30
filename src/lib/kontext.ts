@@ -50,8 +50,9 @@ export function nurBuero({ context }: { context: { kontext?: Kontext } }): void 
 }
 
 export function nurAdmin({ context }: { context: { kontext?: Kontext } }): void {
-  if (context.kontext && context.kontext.mitarbeiter.rolle !== 'admin') {
-    throw redirect({ to: '/dashboard' })
+  const rolle = context.kontext?.mitarbeiter.rolle
+  if (rolle && rolle !== 'admin') {
+    throw redirect({ to: rolle === 'monteur' ? '/meine-woche' : '/dashboard' })
   }
 }
 

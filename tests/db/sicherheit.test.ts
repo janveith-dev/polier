@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { anon, betriebAnlegen, fehlerVon, kollegeAnlegen, kundeAnlegen, nutzerAnlegen, sql, type TestBetrieb } from './helfer'
+import { admin, anon, betriebAnlegen, fehlerVon, kollegeAnlegen, kundeAnlegen, nutzerAnlegen, sql, type TestBetrieb } from './helfer'
 
 describe('Schema-Härtung', () => {
   it('hat RLS auf jeder Tabelle im Schema public', async () => {
@@ -152,6 +152,30 @@ describe('Rollen', () => {
     expect((await buero.client.from('zeiten').select('id')).data).toHaveLength(2)
   })
 
+  it('lässt Monteure im Bautagebuch nur eigene Einträge ändern, Mängel aber abhaken', async () => {
+    const kunde = (await chef.client.from('kunden').select('id').limit(1).single()).data!
+    const auftrag = await chef.client.from('auftraege').insert({ kunde_id: kunde.id, titel: 'Treppenhaus' }).select('id').single()
+    const vomBuero = await buero.client.from('bautagebuch').insert({ auftrag_id: auftrag.data!.id, text: 'Gerüst steht.' }).select('id').single()
+    const vomMonteur = await monteur.client.from('bautagebuch').insert({ auftrag_id: auftrag.data!.id, text: '2. OG gestrichen.' }).select('id').single()
+    expect(vomMonteur.error).toBeNull()
+
+    expect((await monteur.client.from('bautagebuch').update({ text: 'Überschrieben' }).eq('id', vomBuero.data!.id).select()).data).toEqual([])
+    expect((await monteur.client.from('bautagebuch').delete().eq('id', vomBuero.data!.id).select()).data).toEqual([])
+    expect((await monteur.client.from('bautagebuch').update({ text: '2. und 3. OG gestrichen.' }).eq('id', vomMonteur.data!.id).select()).data).toHaveLength(1)
+    // Niemand trägt im Namen eines Kollegen ein.
+    const gefaelscht = await monteur.client.from('bautagebuch').insert({ auftrag_id: auftrag.data!.id, text: 'Angeblich vom Chef', erstellt_von: chef.mitarbeiterId })
+    expect(fehlerVon(gefaelscht)).toMatch(/row-level security/)
+
+    const mangel = await buero.client.from('maengel').insert({ auftrag_id: auftrag.data!.id, titel: 'Farbnase am Geländer' }).select('id').single()
+    expect((await monteur.client.from('maengel').update({ behoben_am: '2026-12-01' }).eq('id', mangel.data!.id).select()).data).toHaveLength(1)
+    expect((await monteur.client.from('maengel').delete().eq('id', mangel.data!.id).select()).data).toEqual([])
+  })
+
+  it('löscht keinen Mitarbeiter, für den Zeiten gebucht sind', async () => {
+    const antwort = await chef.client.from('mitarbeiter').delete().eq('id', monteur.mitarbeiterId)
+    expect(fehlerVon(antwort)).toMatch(/zeiten_mitarbeiter_fkey/)
+  })
+
   it('erlaubt nur eine laufende Stempeluhr je Person', async () => {
     const erste = await monteur.client.from('zeiten').insert({ beginn: new Date().toISOString() })
     expect(erste.error).toBeNull()
@@ -208,5 +232,51 @@ describe('Registrierung und Lesemodus', () => {
     // Mit Abo geht es an derselben Stelle weiter.
     await sql(`update public.abos set status = 'aktiv' where betrieb_id = $1`, [betrieb.betriebId])
     expect((await betrieb.client.from('kunden').insert({ nachname: 'Wieder da' })).error).toBeNull()
+  })
+
+  it('lässt eine laufende Stempeluhr auch im Lesemodus stoppen', async () => {
+    const betrieb = await betriebAnlegen()
+    const uhr = await betrieb.client.from('zeiten').insert({ beginn: new Date(Date.now() - 3_600_000).toISOString() }).select('id').single()
+    await sql(`update public.abos set test_endet_am = now() - interval '1 day' where betrieb_id = $1`, [betrieb.betriebId])
+    const stopp = await betrieb.client.from('zeiten').update({ ende: new Date().toISOString() }).eq('id', uhr.data!.id).select('minuten')
+    expect(stopp.data?.[0].minuten).toBe(60)
+    // Danach ist der Eintrag wie alles andere gesperrt, neue Uhren gibt es nicht.
+    expect((await betrieb.client.from('zeiten').update({ pause_minuten: 30 }).eq('id', uhr.data!.id).select()).data).toEqual([])
+    expect(fehlerVon(await betrieb.client.from('zeiten').insert({ beginn: new Date().toISOString() }))).toMatch(/row-level security/)
+  })
+
+  it('lässt Nummernkreise nur vorwärts stellen und beachtet den eingestellten Start', async () => {
+    const betrieb = await betriebAnlegen()
+    const vor = await betrieb.client.from('nummernkreise').update({ naechste: 147, praefix: 'R' }).eq('art', 'rechnung').select('naechste')
+    expect(vor.data?.[0].naechste).toBe(147)
+    expect(fehlerVon(await betrieb.client.from('nummernkreise').update({ naechste: 5 }).eq('art', 'rechnung'))).toMatch(/nur erhöhen/)
+    const kunde = await kundeAnlegen(betrieb.client)
+    const r = await betrieb.client.from('rechnungen').insert({ kunde_id: kunde.id }).select('id').single()
+    await betrieb.client.from('rechnung_positionen').insert({ rechnung_id: r.data!.id, kurztext: 'Anfahrt', einzelpreis_cents: 4500 })
+    const nummer = await betrieb.client.rpc('rechnung_festschreiben', { p_rechnung_id: r.data!.id })
+    expect(nummer.data).toBe(`R-${new Date().getFullYear()}-0147`)
+  })
+
+  it('löscht einen Betrieb mit allen Daten restlos (Kontolöschung)', async () => {
+    const betrieb = await betriebAnlegen()
+    const kunde = await kundeAnlegen(betrieb.client)
+    const angebot = await betrieb.client.from('angebote').insert({ kunde_id: kunde.id, titel: 'Flur' }).select('id').single()
+    await betrieb.client.from('angebot_positionen').insert({ angebot_id: angebot.data!.id, kurztext: 'Streichen', einzelpreis_cents: 50000 })
+    const auftragId = (await betrieb.client.rpc('angebot_annehmen', { p_angebot_id: angebot.data!.id })).data!
+    const rechnungId = (await betrieb.client.rpc('rechnung_aus_auftrag', { p_auftrag_id: auftragId })).data!
+    await betrieb.client.rpc('rechnung_festschreiben', { p_rechnung_id: rechnungId })
+    await betrieb.client.from('zahlungen').insert({ rechnung_id: rechnungId, betrag_cents: 10000 })
+    await betrieb.client.rpc('rechnung_stornieren', { p_rechnung_id: rechnungId })
+    await betrieb.client.from('zeiten').insert({ auftrag_id: auftragId, beginn: '2026-11-02T07:00:00Z', ende: '2026-11-02T15:00:00Z' })
+
+    const geloescht = await admin.from('betriebe').delete().eq('id', betrieb.betriebId).select('id')
+    expect(geloescht.error).toBeNull()
+    expect(geloescht.data).toHaveLength(1)
+    const reste = await sql<{ n: number }>(
+      `select (select count(*) from public.rechnungen where betrieb_id = $1) + (select count(*) from public.kunden where betrieb_id = $1)
+            + (select count(*) from public.zahlungen where betrieb_id = $1) + (select count(*) from public.protokoll where betrieb_id = $1) as n`,
+      [betrieb.betriebId],
+    )
+    expect(Number(reste[0].n)).toBe(0)
   })
 })

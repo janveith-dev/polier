@@ -87,19 +87,21 @@ export function menge(wert: number | null | undefined): string {
 }
 
 /**
- * Liest eine deutsche Zahleneingabe: "1.234,5" → 1234.5, "12,5" → 12.5, "12.5" → 12.5.
- * Ein Punkt gilt als Tausendertrenner, wenn danach genau drei Ziffern stehen
- * und ein Komma folgt oder mehrere Punkte vorkommen.
+ * Liest eine Zahleneingabe in deutscher Schreibweise: "1.234,5" → 1234.5,
+ * "12,5" → 12.5, "1.800" → 1800. Ein Komma ist immer der Dezimaltrenner.
+ * Ohne Komma gilt ein Punkt als Tausendertrenner, wenn danach genau drei
+ * Ziffern stehen und davor keine führende Null ("1.800", "12.500.000");
+ * sonst als Dezimalpunkt ("12.5", "0.125").
  */
 export function zahlAusEingabe(eingabe: string): number | null {
   let text = eingabe.trim().replace(/\s|€/g, '')
   if (text === '') return null
   if (text.includes(',')) {
     text = text.replace(/\./g, '').replace(',', '.')
-  } else if ((text.match(/\./g) ?? []).length > 1) {
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(text)) {
     text = text.replace(/\./g, '')
   }
-  if (!/^-?\d*\.?\d+$/.test(text) && !/^-?\d+\.?$/.test(text)) return null
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(text)) return null
   const zahl = Number(text)
   return Number.isFinite(zahl) ? zahl : null
 }

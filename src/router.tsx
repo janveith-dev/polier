@@ -4,11 +4,17 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { routeTree } from './routeTree.gen'
 import { Laden } from './components/ui/bausteine'
 import { Fehlerseite, NichtGefunden } from './components/fehler'
+import { NICHT_GEFUNDEN } from './lib/supabase'
 
 export function getRouter() {
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: true },
+      queries: {
+        staleTime: 20_000,
+        refetchOnWindowFocus: true,
+        // Einmal wiederholen, außer der Datensatz fehlt: Das ändert sich nicht.
+        retry: (versuche, fehler) => versuche < 1 && fehler.message !== NICHT_GEFUNDEN,
+      },
     },
   })
 

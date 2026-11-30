@@ -32,3 +32,19 @@ export function useKatalogLoeschen() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['katalog'] }),
   })
 }
+
+/** Fügt die Starter-Positionen für ein Gewerk ein (nur sinnvoll bei leerem Katalog). */
+export function useStarterKatalogLaden() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ positionen }: { positionen: Neu<'katalog'>[] }) =>
+      daten(await supabase.from('katalog').insert(positionen, { defaultToNull: false }).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['katalog'] }),
+  })
+}
+
+/** Marge in Prozent vom Verkaufspreis. null, wenn kein Einkaufspreis hinterlegt ist. */
+export function marge(position: Pick<KatalogPosition, 'preis_cents' | 'ek_cents'>): number | null {
+  if (position.ek_cents === null || position.preis_cents <= 0) return null
+  return ((position.preis_cents - position.ek_cents) / position.preis_cents) * 100
+}

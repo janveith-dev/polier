@@ -145,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
         <button
           onClick={() => setSucheOffen(true)}
-          className="flex h-10 flex-1 items-center gap-2.5 rounded-knopf border border-linie bg-beton px-3 text-left text-grau hover:border-linie-stark sm:max-w-md"
+          className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-knopf border border-linie bg-beton px-3 text-left text-grau hover:border-linie-stark sm:max-w-md"
         >
           <Search className="h-4 w-4 shrink-0" strokeWidth={1.7} />
           <span className="flex-1 truncate">Kunde, Angebot, Auftrag, Rechnung …</span>

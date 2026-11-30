@@ -350,6 +350,21 @@ create policy nummernkreise_aendern on public.nummernkreise for update to authen
   using (betrieb_id = (select public.aktueller_betrieb_id()) and (select public.ist_admin()))
   with check (betrieb_id = (select public.aktueller_betrieb_id()));
 
+-- Der Zähler lässt sich über die API nur erhöhen. Sonst könnte eine bereits
+-- vergebene Rechnungsnummer ein zweites Mal entstehen.
+create function intern.nummernkreis_schuetzen()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if current_user in ('authenticated', 'anon') and new.naechste < old.naechste
+     and new.jahr is not distinct from old.jahr then
+    raise exception 'Die nächste Nummer lässt sich nur erhöhen.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger nummernkreise_schutz before update on public.nummernkreise
+  for each row execute function intern.nummernkreis_schuetzen();
+
 -- Vergibt die nächste Nummer. Läuft in der Transaktion des Aufrufers: Schlägt
 -- diese fehl, wird auch der Zähler zurückgerollt, es entsteht keine Lücke.
 create function intern.naechste_nummer(p_betrieb_id uuid, p_art text, p_datum date default current_date)
@@ -367,7 +382,9 @@ begin
   if not found then
     raise exception 'Nummernkreis % fehlt für diesen Betrieb.', p_art;
   end if;
-  if v.mit_jahr and v.jahr is distinct from v_jahr then
+  -- Jahreswechsel: Zähler beginnt neu. Ein Kreis ohne Jahr (noch nie benutzt)
+  -- startet mit dem eingestellten Zähler.
+  if v.mit_jahr and v.jahr is not null and v.jahr <> v_jahr then
     v_nr := 1;
   else
     v_nr := v.naechste;

@@ -900,7 +900,7 @@ isOneToOne: false
       referencedRelation: "betriebe"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "zeiten_mitarbeiter_id_betrieb_id_fkey"
+      foreignKeyName: "zeiten_mitarbeiter_fkey"
       columns: ["mitarbeiter_id","betrieb_id"]
 isOneToOne: false
       referencedRelation: "mitarbeiter"

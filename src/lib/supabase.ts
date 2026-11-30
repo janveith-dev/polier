@@ -32,16 +32,27 @@ export function daten<T>(antwort: { data: T; error: { message: string } | null }
   return antwort.data as NonNullable<T>
 }
 
+export const NICHT_GEFUNDEN = 'Diesen Datensatz gibt es nicht (mehr).'
+
 /** Technische Meldungen der Datenbank in Sprache für den Betrieb. */
 export function fehlertext(meldung: string): string {
   if (/row-level security/i.test(meldung)) {
     return 'Das ist gerade nicht möglich. Entweder fehlt dir die Berechtigung oder Polier ist im Lesemodus.'
+  }
+  if (/zeiten_mitarbeiter_fkey/.test(meldung)) {
+    return 'Für diese Person sind Zeiten gebucht. Setz sie auf inaktiv, statt sie zu löschen.'
   }
   if (/violates foreign key constraint/i.test(meldung) && /is still referenced|update or delete/i.test(meldung)) {
     return 'Der Datensatz wird noch verwendet und lässt sich deshalb nicht löschen.'
   }
   if (/duplicate key value/i.test(meldung)) {
     return 'Diesen Eintrag gibt es schon.'
+  }
+  if (/JSON object requested|Cannot coerce the result to a single JSON object/i.test(meldung)) {
+    return NICHT_GEFUNDEN
+  }
+  if (/invalid input syntax for type uuid/i.test(meldung)) {
+    return NICHT_GEFUNDEN
   }
   if (/Failed to fetch|NetworkError/i.test(meldung)) {
     return 'Keine Verbindung. Prüfe dein Netz und versuch es noch einmal.'

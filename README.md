@@ -1,1 +1,99 @@
-# polier
+# Polier
+
+Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser Stand ist der Neubau von Grund auf, ohne Code aus dem bisherigen Lovable-Projekt.
+
+## Was drin ist
+
+| Bereich | Umfang |
+| --- | --- |
+| Konto und Betrieb | Registrierung, Onboarding, 30-Tage-Test, Lesemodus nach Testende, Rollen Inhaber, Büro, Monteur, Einladung per E-Mail-Adresse |
+| Vertrieb | Kunden mit Objekten, Anfrage-Pipeline (Kanban mit Verlustgründen und Auswertung je Quelle), Leistungskatalog mit Starter-Katalog je Gewerk, Angebote und Nachträge mit Positionseditor, Druckansicht, Nachfassen |
+| Kundenportal | Angebot per Link ohne Konto ansehen, mit Unterschrift annehmen oder ablehnen, Öffnungen im Verlauf, Rechnung mit GiroCode |
+| Baustelle | Aufträge mit Abnahme und Gewährleistung (BGB, VOB), Plantafel, Zeiterfassung mit Stempeluhr, Meine Woche für Monteure, Bautagebuch, Mängel |
+| Kaufmännisch | Rechnung, Abschlag, Schlussrechnung, Storno, Festschreibung mit fortlaufender Nummer, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel |
+| Service | Wartungsverträge mit Fälligkeitsautomatik, Anlagen, Gewährleistungsübersicht |
+| Übersicht | Dashboard mit Kennzahlen, Umsatzverlauf und offenen Punkten, Suche über alles (⌘K) |
+| Öffentlich | Landing und Preisseite, auf dem Server gerendert |
+
+## Was noch fehlt
+
+Bewusst nicht in diesem Stand, damit nichts halb fertig ausgeliefert wird:
+
+- **Der Polier (KI-Assistent)**: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
+- **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt.
+- **E-Mail-Versand**: Polier verschickt keine Mails. Angebote gehen als Link über das eigene Mailprogramm raus.
+- **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
+- Aufmaß und Blitzangebot, Offline-Modus, Datei- und Foto-Upload (Tabelle und Storage-Regeln stehen, die Oberfläche fehlt), Bestellwesen, Subunternehmer, Eingangsrechnungen, Bankabgleich, Lexware, Bewertungen, Terminbuchung, Aria-Anbindung.
+- **Datenübernahme** aus dem bisherigen Polier: nicht gebaut. Das Schema ist neu geschnitten, eine Übernahme braucht ein eigenes Skript.
+
+## Technik
+
+- TanStack Start (React 19, Vite) auf Cloudflare Workers. Öffentliche Seiten rendert der Server, der angemeldete Bereich läuft im Browser.
+- Supabase: Postgres mit RLS, Auth, Storage. Die Fachlogik mit Folgen (Nummernvergabe, Festschreiben, Storno, Annahme, Mahnung, Portal) liegt als Funktion in der Datenbank.
+- Tailwind 4 mit den Tokens aus dem Brand Guide, eigene Komponenten auf Radix, Schriften im Paket statt von fremden Servern.
+- Vitest für Rechenkern und Exporte, Integrationstests gegen die lokale Supabase.
+
+Mehr dazu in [docs/architektur.md](docs/architektur.md), zur E-Rechnung in [docs/e-rechnung.md](docs/e-rechnung.md).
+
+## Loslegen
+
+Voraussetzungen: Node 22, pnpm, Docker.
+
+```bash
+pnpm install
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+pnpm db:start
+```
+
+`pnpm db:start` gibt die lokalen Schlüssel aus. Trag `ANON_KEY` als `VITE_SUPABASE_ANON_KEY` und `SERVICE_ROLE_KEY` als `SUPABASE_SERVICE_ROLE_KEY` in die `.env` ein. Dann:
+
+```bash
+pnpm db:demo
+```
+
+```bash
+pnpm dev
+```
+
+Die App läuft auf http://localhost:3000. `pnpm db:demo` legt den Betrieb „Malermeister Kett" an und nennt am Ende die drei Konten (Inhaber, Büro, Monteur) samt Passwort und einen Portal-Link.
+
+## Befehle
+
+| Befehl | Zweck |
+| --- | --- |
+| `pnpm dev` | Entwicklungsserver |
+| `pnpm build` | Produktions-Build für Cloudflare Workers |
+| `pnpm typecheck` | Typprüfung |
+| `pnpm test` | alle Tests (die Integrationstests brauchen die lokale Supabase) |
+| `pnpm test:unit` | nur Rechenkern, Exporte, Design-Tokens |
+| `pnpm test:db` | nur Integrationstests: Mandantentrennung, Rollen, Lesemodus, Kernkette |
+| `pnpm db:reset` | Datenbank neu aus den Migrationen aufbauen |
+| `pnpm db:types` | TypeScript-Typen aus dem Schema erzeugen |
+| `pnpm db:demo` | Demo-Betrieb anlegen (nur lokal) |
+
+## Aufbau
+
+```
+src/
+  routes/          Seiten. _app/ ist der angemeldete Bereich, portal.$token das Kundenportal
+  features/        je Modul: abfragen.ts (Lesen und Schreiben), Dialoge, Fachlogik
+  components/      ui/ (Design-System), shell/ (Rahmen, Navigation, Suche), landing/
+  lib/             Supabase-Client, Kontext und Rollen, Rechenkern (geld.ts), Formate, Farbwerte
+supabase/
+  migrations/      das Schema, sechs Dateien nach Fachgebiet
+tests/db/          Integrationstests gegen die lokale Supabase
+scripts/           Demo-Daten, Beispiel-XRechnungen
+```
+
+## Vor dem ersten echten Kunden
+
+- In Supabase die E-Mail-Bestätigung einschalten (lokal ist sie aus). Die Einladung von Mitarbeitern verknüpft nur bestätigte Adressen.
+- Stripe anbinden, sonst endet jeder Test im Lesemodus.
+- XRechnung mit dem KoSIT-Validator prüfen und den DATEV-Export einmal vom Steuerberater einlesen lassen. Beides ist hier nur so weit geprüft, wie es [docs/e-rechnung.md](docs/e-rechnung.md) beschreibt.
+- Eigene Rechtstexte (AGB, Datenschutz, AVV) verlinken. Die Fußzeile zeigt bisher auf bidcraft.de.

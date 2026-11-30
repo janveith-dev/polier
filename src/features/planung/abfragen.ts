@@ -1,0 +1,106 @@
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { daten, supabase, type Neu } from '#/lib/supabase'
+import { isoDatum } from '#/lib/format'
+
+const KUNDE = 'anzeigename, telefon, mobil, strasse, plz, ort'
+
+async function ladeTermine(von: Date, bis: Date) {
+  return daten(
+    await supabase
+      .from('termine')
+      .select(`*, termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE})`)
+      .lt('beginn', bis.toISOString())
+      .gte('ende', von.toISOString())
+      .order('beginn'),
+  )
+}
+
+export type PlanTermin = Awaited<ReturnType<typeof ladeTermine>>[number]
+
+/** Alle Termine des Betriebs, die den Zeitraum [von, bis) berühren. */
+export const termineAbfrage = (von: Date, bis: Date) =>
+  queryOptions({
+    queryKey: ['termine', 'zeitraum', isoDatum(von), isoDatum(bis)],
+    queryFn: () => ladeTermine(von, bis),
+  })
+
+async function ladeMeineTermine(mitarbeiterId: string, von: Date, bis: Date) {
+  // "eigene" filtert auf den Mitarbeiter, termin_mitarbeiter liefert daneben alle Zugeteilten.
+  return daten(
+    await supabase
+      .from('termine')
+      .select(
+        `*, eigene:termin_mitarbeiter!inner(mitarbeiter_id), termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE})`,
+      )
+      .eq('eigene.mitarbeiter_id', mitarbeiterId)
+      .lt('beginn', bis.toISOString())
+      .gte('ende', von.toISOString())
+      .order('beginn'),
+  )
+}
+
+export type MeinTermin = Awaited<ReturnType<typeof ladeMeineTermine>>[number]
+
+/** Termine eines Mitarbeiters im Zeitraum [von, bis) (Meine Woche). */
+export const meineTermineAbfrage = (mitarbeiterId: string, von: Date, bis: Date) =>
+  queryOptions({
+    queryKey: ['termine', 'meine', mitarbeiterId, isoDatum(von), isoDatum(bis)],
+    queryFn: () => ladeMeineTermine(mitarbeiterId, von, bis),
+  })
+
+export interface TerminEingabe {
+  id?: string
+  werte: Neu<'termine'>
+  mitarbeiterIds: string[]
+}
+
+/**
+ * Speichert einen Termin und gleicht die Zuteilungen ab: Wer nicht mehr
+ * gewählt ist, fällt weg, neue kommen dazu.
+ */
+export function useTerminSpeichern() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, werte, mitarbeiterIds }: TerminEingabe) => {
+      const termin = id
+        ? daten(await supabase.from('termine').update(werte).eq('id', id).select('id').single())
+        : daten(await supabase.from('termine').insert(werte).select('id').single())
+
+      const vorhanden = id ? daten(await supabase.from('termin_mitarbeiter').select('mitarbeiter_id').eq('termin_id', termin.id)).map((z) => z.mitarbeiter_id) : []
+      const entfallen = vorhanden.filter((m) => !mitarbeiterIds.includes(m))
+      const neu = mitarbeiterIds.filter((m) => !vorhanden.includes(m))
+      if (entfallen.length > 0) {
+        daten(await supabase.from('termin_mitarbeiter').delete().eq('termin_id', termin.id).in('mitarbeiter_id', entfallen).select('termin_id'))
+      }
+      if (neu.length > 0) {
+        daten(await supabase.from('termin_mitarbeiter').insert(neu.map((mitarbeiter_id) => ({ termin_id: termin.id, mitarbeiter_id }))).select('termin_id'))
+      }
+      return termin
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['termine'] }),
+  })
+}
+
+export function useTerminLoeschen() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => daten(await supabase.from('termine').delete().eq('id', id).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['termine'] }),
+  })
+}
+
+/** Einsatzort eines Termins: eigener Ort, sonst die Anschrift des Kunden. */
+export function einsatzort(t: Pick<PlanTermin, 'ort' | 'auftraege' | 'kunden'>): string {
+  const kunde = t.auftraege?.kunden ?? t.kunden
+  if (t.ort?.trim()) return t.ort.trim()
+  if (!kunde) return ''
+  return [kunde.strasse, [kunde.plz, kunde.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+}
+
+export function kundeVon(t: Pick<PlanTermin, 'auftraege' | 'kunden'>) {
+  return t.auftraege?.kunden ?? t.kunden ?? null
+}
+
+export function kartenLink(ort: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ort)}`
+}

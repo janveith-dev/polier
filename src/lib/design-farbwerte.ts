@@ -25,6 +25,9 @@ export const DESIGN_FARBWERTE = {
   fehler: '#B3362B',
   fehlerTint: '#F8E3E1',
   violett: '#7A5CA8',
+  // Stahl ist als Fläche in Diagrammen zu dunkel und zu grau. Diese hellere
+  // Stufe desselben Farbtons besteht die Prüfung auf Helligkeit, Sättigung und Kontrast.
+  diagramm: '#2E6EA8',
 } as const
 
 /** Feste Reihenfolge für die Plantafel. */

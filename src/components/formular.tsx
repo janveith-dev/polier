@@ -51,6 +51,9 @@ export function Formular<T extends Record<string, unknown>>({ felder, start, abs
 
   async function senden(e: FormEvent) {
     e.preventDefault()
+    // Dialoge hängen im React-Baum unter ihrem Auslöser. Ohne das würde das
+    // Absenden auch ein Formular auslösen, in dem der Auslöser steht.
+    e.stopPropagation()
     const neu: Partial<Record<keyof T, string>> = {}
     for (const f of sichtbar) {
       const w = werte[f.name]

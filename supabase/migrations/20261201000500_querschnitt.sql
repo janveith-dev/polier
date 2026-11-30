@@ -276,7 +276,7 @@ begin
           select jsonb_agg(jsonb_build_object(
             'art', p.art, 'kurztext', p.kurztext, 'langtext', p.langtext, 'menge', p.menge, 'einheit', p.einheit,
             'einzelpreis_cents', p.einzelpreis_cents, 'rabatt_prozent', p.rabatt_prozent, 'ust_satz', p.ust_satz,
-            'optional', p.optional, 'gesamt_cents', p.gesamt_cents) order by p.sortierung, p.id)
+            'leistungsart', p.leistungsart, 'optional', p.optional) order by p.sortierung, p.id)
           from public.angebot_positionen p where p.angebot_id = a.id), '[]'::jsonb))
       from public.angebote a join public.kunden k on k.id = a.kunde_id
       where a.id = v_l.angebot_id
@@ -299,7 +299,7 @@ begin
         select jsonb_agg(jsonb_build_object(
           'art', p.art, 'kurztext', p.kurztext, 'langtext', p.langtext, 'menge', p.menge, 'einheit', p.einheit,
           'einzelpreis_cents', p.einzelpreis_cents, 'rabatt_prozent', p.rabatt_prozent, 'ust_satz', p.ust_satz,
-          'optional', false, 'gesamt_cents', p.gesamt_cents) order by p.sortierung, p.id)
+          'leistungsart', p.leistungsart, 'optional', false) order by p.sortierung, p.id)
         from public.rechnung_positionen p where p.rechnung_id = r.id), '[]'::jsonb))
     from public.rechnungen r
     where r.id = v_l.rechnung_id and r.festgeschrieben_am is not null
@@ -328,15 +328,15 @@ begin
     raise exception 'Dieses Angebot ist bereits entschieden.' using errcode = 'P0001';
   end if;
   if v_a.gueltig_bis is not null and v_a.gueltig_bis < current_date then
-    raise exception 'Die Gültigkeit dieses Angebots ist abgelaufen. Bitte melde dich beim Betrieb.' using errcode = 'P0001';
+    raise exception 'Die Gültigkeit dieses Angebots ist abgelaufen. Bitte wenden Sie sich an den Betrieb.' using errcode = 'P0001';
   end if;
 
   if p_annehmen then
     if length(trim(coalesce(p_name, ''))) < 2 then
-      raise exception 'Bitte gib deinen Namen an.' using errcode = 'P0001';
+      raise exception 'Bitte geben Sie Ihren Namen an.' using errcode = 'P0001';
     end if;
     if p_unterschrift is null or p_unterschrift not like 'data:image/png;base64,%' or length(p_unterschrift) > 400000 then
-      raise exception 'Bitte unterschreibe im Feld.' using errcode = 'P0001';
+      raise exception 'Bitte unterschreiben Sie im Feld.' using errcode = 'P0001';
     end if;
     perform intern.angebot_annehmen(v_a.id, p_name, p_unterschrift);
     insert into public.aktivitaeten (betrieb_id, art, text, kunde_id, anfrage_id, angebot_id)

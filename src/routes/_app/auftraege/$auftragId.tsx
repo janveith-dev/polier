@@ -1,5 +1,235 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Seitenkopf } from '#/components/ui/bausteine'
+import { useState } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { Archive, Ban, Check, MapPin, MoreHorizontal, Pencil, Phone, Play, RotateCcw } from 'lucide-react'
+import { toast } from 'sonner'
+import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
+import { Knopf } from '#/components/ui/knopf'
+import { Bestaetigen } from '#/components/ui/dialog'
+import { AuftragDialog } from '#/features/auftraege/auftrag-dialog'
+import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type AuftragStatus } from '#/features/auftraege/abfragen'
+import { AbnahmeKarte, BautagebuchKarte, MaengelKarte, TermineKarte, ZeitenKarte } from '#/features/auftraege/baustelle-karten'
+import { AngeboteKarte, RechnungenKarte } from '#/features/auftraege/kaufmaennisch-karten'
+import { name } from '#/features/mitarbeiter/abfragen'
+import { Verlauf } from '#/features/verlauf/verlauf'
+import { istBuero, useKontext } from '#/lib/kontext'
+import { datum } from '#/lib/format'
+import { AUFTRAG_STATUS } from '#/lib/status'
 
-// Platzhalter, wird durch das Modul ersetzt.
-export const Route = createFileRoute('/_app/auftraege/$auftragId')({ component: () => <Seitenkopf titel="Auftrag" /> })
+export const Route = createFileRoute('/_app/auftraege/$auftragId')({
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(auftragAbfrage(params.auftragId)),
+  component: AuftragSeite,
+})
+
+function AuftragSeite() {
+  const { auftragId } = Route.useParams()
+  const { mitarbeiter, abo } = useKontext()
+  const buero = istBuero(mitarbeiter.rolle)
+  const darfSchreiben = buero && abo.schreibbar
+  const navigate = useNavigate()
+  const { data: auftrag } = useSuspenseQuery(auftragAbfrage(auftragId))
+  const aendern = useAuftragAendern(auftragId)
+  const [bearbeiten, setBearbeiten] = useState(false)
+  const [stornieren, setStornieren] = useState(false)
+
+  const ort = einsatzort(auftrag)
+  const telefon = [auftrag.kunden?.mobil, auftrag.kunden?.telefon].filter((nr): nr is string => Boolean(nr))
+
+  const status = (neu: AuftragStatus, meldung: string) =>
+    aendern.mutate(
+      // Wer wieder öffnet, schließt später neu ab: das alte Abschlussdatum fällt weg.
+      { status: neu, ...(neu === 'geplant' || neu === 'in_arbeit' ? { abgeschlossen_am: null } : {}) },
+      { onSuccess: () => toast.success(meldung), onError: (e) => toast.error(e.message) },
+    )
+
+  const archivieren = () =>
+    aendern.mutate(
+      { archiviert_am: new Date().toISOString() },
+      {
+        onSuccess: () => {
+          toast.success('Auftrag archiviert')
+          void navigate({ to: '/auftraege' })
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    )
+
+  return (
+    <>
+      <Seitenkopf
+        titel={auftrag.titel}
+        zurueck={{ to: '/auftraege' }}
+        badge={
+          <>
+            <Badge variante={AUFTRAG_STATUS[auftrag.status].variante}>{AUFTRAG_STATUS[auftrag.status].label}</Badge>
+            {auftrag.archiviert_am && <Badge variante="hinweis">Archiviert</Badge>}
+          </>
+        }
+        untertitel={
+          <>
+            <span className="zahl">{auftrag.nummer}</span>
+            {auftrag.kunden && ` · ${auftrag.kunden.anzeigename}`}
+          </>
+        }
+        aktionen={
+          darfSchreiben && (
+            <>
+              {auftrag.status === 'geplant' && (
+                <Knopf onClick={() => status('in_arbeit', 'Auftrag ist in Arbeit')} laedt={aendern.isPending}>
+                  <Play className="h-4 w-4" />
+                  Arbeit beginnen
+                </Knopf>
+              )}
+              {auftrag.status === 'in_arbeit' && (
+                <Knopf onClick={() => status('abgeschlossen', 'Auftrag abgeschlossen')} laedt={aendern.isPending}>
+                  <Check className="h-4 w-4" />
+                  Abschließen
+                </Knopf>
+              )}
+              <Knopf variante="sekundaer" onClick={() => setBearbeiten(true)}>
+                <Pencil className="h-4 w-4" />
+                Bearbeiten
+              </Knopf>
+              <Menue
+                ausloeser={
+                  <Knopf variante="sekundaer" groesse="icon" aria-label="Weitere Aktionen">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Knopf>
+                }
+              >
+                {auftrag.status === 'in_arbeit' && (
+                  <MenuePunkt icon={RotateCcw} onSelect={() => status('geplant', 'Auftrag ist wieder geplant')}>
+                    Zurück auf geplant
+                  </MenuePunkt>
+                )}
+                {auftrag.status === 'abgeschlossen' && (
+                  <MenuePunkt icon={RotateCcw} onSelect={() => status('in_arbeit', 'Auftrag wieder geöffnet')}>
+                    Wieder öffnen
+                  </MenuePunkt>
+                )}
+                {auftrag.status === 'storniert' && (
+                  <MenuePunkt icon={RotateCcw} onSelect={() => status('geplant', 'Auftrag wieder aufgenommen')}>
+                    Wieder aufnehmen
+                  </MenuePunkt>
+                )}
+                {(auftrag.status === 'geplant' || auftrag.status === 'in_arbeit' || auftrag.status === 'abgeschlossen') && (
+                  <MenuePunkt icon={Ban} gefahr onSelect={() => setStornieren(true)}>
+                    Stornieren
+                  </MenuePunkt>
+                )}
+                {!auftrag.archiviert_am && (
+                  <>
+                    <MenueTrenner />
+                    <MenuePunkt icon={Archive} onSelect={archivieren}>
+                      Archivieren
+                    </MenuePunkt>
+                  </>
+                )}
+              </Menue>
+            </>
+          )
+        }
+      />
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
+          <Karte>
+            <KartenKopf titel="Auftrag" />
+            <div className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
+              <Angabe label="Kunde">
+                {auftrag.kunden && (
+                  <Link to="/kunden/$kundeId" params={{ kundeId: auftrag.kunden.id }} className="font-semibold hover:text-signal-hover">
+                    {auftrag.kunden.anzeigename}
+                  </Link>
+                )}
+              </Angabe>
+              <Angabe label="Telefon">
+                {telefon.length > 0 && (
+                  <span className="flex flex-col gap-0.5">
+                    {telefon.map((nr) => (
+                      <a key={nr} href={`tel:${nr.replace(/[^+\d]/g, '')}`} className="zahl inline-flex items-center gap-2 font-semibold hover:text-signal-hover">
+                        <Phone className="h-4 w-4 text-grau" strokeWidth={1.7} />
+                        {nr}
+                      </a>
+                    ))}
+                  </span>
+                )}
+              </Angabe>
+              <Angabe label="Einsatzort" className="sm:col-span-2">
+                {(ort.text || ort.bezeichnung) && (
+                  <span className="inline-flex items-start gap-2">
+                    <MapPin className="mt-1 h-4 w-4 shrink-0 text-grau" strokeWidth={1.7} />
+                    <span>
+                      {ort.bezeichnung && <span className="block font-semibold">{ort.bezeichnung}</span>}
+                      {ort.text ? (
+                        <a href={kartenLink(ort.text)} target="_blank" rel="noreferrer" className="hover:text-signal-hover hover:underline">
+                          {ort.text}
+                        </a>
+                      ) : (
+                        <span className="text-grau">Keine Anschrift hinterlegt</span>
+                      )}
+                      {auftrag.objekte?.notiz && <span className="mt-0.5 block whitespace-pre-wrap text-sm text-grau">{auftrag.objekte.notiz}</span>}
+                    </span>
+                  </span>
+                )}
+              </Angabe>
+              <Angabe label="Zeitraum geplant">
+                {(auftrag.start_geplant || auftrag.ende_geplant) && (
+                  <span className="zahl">
+                    {auftrag.start_geplant ? datum(auftrag.start_geplant) : 'offen'} – {auftrag.ende_geplant ? datum(auftrag.ende_geplant) : 'offen'}
+                  </span>
+                )}
+              </Angabe>
+              <Angabe label="Verantwortlich">{auftrag.mitarbeiter && name(auftrag.mitarbeiter)}</Angabe>
+              {auftrag.abgeschlossen_am && (
+                <Angabe label="Abgeschlossen am">
+                  <span className="zahl">{datum(auftrag.abgeschlossen_am)}</span>
+                </Angabe>
+              )}
+              {auftrag.beschreibung && (
+                <Angabe label="Beschreibung" className="sm:col-span-2">
+                  <span className="whitespace-pre-wrap">{auftrag.beschreibung}</span>
+                </Angabe>
+              )}
+            </div>
+          </Karte>
+
+          {buero && <AngeboteKarte auftrag={auftrag} />}
+          {buero && <RechnungenKarte auftrag={auftrag} />}
+          <BautagebuchKarte auftragId={auftragId} />
+          <MaengelKarte auftragId={auftragId} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <TermineKarte auftragId={auftragId} />
+          <ZeitenKarte auftragId={auftragId} />
+          <AbnahmeKarte auftrag={auftrag} />
+          {buero && <Verlauf bezug={{ auftrag_id: auftragId }} weitere={{ kunde_id: auftrag.kunde_id }} />}
+        </div>
+      </div>
+
+      {buero && <AuftragDialog offen={bearbeiten} onOffen={setBearbeiten} auftrag={auftrag} />}
+      <Bestaetigen
+        offen={stornieren}
+        onOffen={setStornieren}
+        titel="Auftrag stornieren?"
+        text="Der Auftrag bleibt mit allen Einträgen erhalten und lässt sich wieder aufnehmen. Rechnungen stornierst du getrennt in der Rechnung."
+        aktion="Stornieren"
+        gefahr
+        laedt={aendern.isPending}
+        onBestaetigt={() =>
+          aendern.mutate(
+            { status: 'storniert' },
+            {
+              onSuccess: () => {
+                toast.success('Auftrag storniert')
+                setStornieren(false)
+              },
+              onError: (e) => toast.error(e.message),
+            },
+          )
+        }
+      />
+    </>
+  )
+}

@@ -231,7 +231,8 @@ create table public.zeiten (
   aktualisiert_am timestamptz not null default now(),
   unique (id, betrieb_id),
   check (ende is null or ende > beginn),
-  foreign key (mitarbeiter_id, betrieb_id) references public.mitarbeiter (id, betrieb_id) on delete cascade,
+  -- Gebuchte Zeiten gehen nicht verloren: Wer Zeiten hat, wird deaktiviert statt gelöscht.
+  constraint zeiten_mitarbeiter_fkey foreign key (mitarbeiter_id, betrieb_id) references public.mitarbeiter (id, betrieb_id) on delete restrict,
   foreign key (auftrag_id, betrieb_id) references public.auftraege (id, betrieb_id) on delete set null (auftrag_id)
 );
 create index zeiten_betrieb_beginn_idx on public.zeiten (betrieb_id, beginn desc);
@@ -253,11 +254,15 @@ create policy zeiten_anlegen on public.zeiten for insert to authenticated
     and (select public.betrieb_schreibbar())
     and ((select public.ist_buero()) or mitarbeiter_id = (select public.aktueller_mitarbeiter_id()))
   );
+-- Eine laufende eigene Uhr lässt sich immer stoppen, auch im Lesemodus.
 create policy zeiten_aendern on public.zeiten for update to authenticated
   using (
     betrieb_id = (select public.aktueller_betrieb_id())
-    and (select public.betrieb_schreibbar())
-    and ((select public.ist_buero()) or mitarbeiter_id = (select public.aktueller_mitarbeiter_id()))
+    and (
+      ((select public.betrieb_schreibbar())
+        and ((select public.ist_buero()) or mitarbeiter_id = (select public.aktueller_mitarbeiter_id())))
+      or (ende is null and mitarbeiter_id = (select public.aktueller_mitarbeiter_id()))
+    )
   )
   with check (
     betrieb_id = (select public.aktueller_betrieb_id())
@@ -290,7 +295,33 @@ create table public.bautagebuch (
 create index bautagebuch_auftrag_idx on public.bautagebuch (auftrag_id, datum desc);
 create trigger bautagebuch_aktualisiert before update on public.bautagebuch
   for each row execute function intern.aktualisiert_setzen();
-call intern.rls_standard('bautagebuch', 'alle', 'alle');
+-- Jeder im Betrieb liest und schreibt ins Bautagebuch. Ändern und löschen
+-- darf das Büro alles, Monteure nur ihre eigenen Einträge.
+alter table public.bautagebuch enable row level security;
+create policy bautagebuch_lesen on public.bautagebuch for select to authenticated
+  using (betrieb_id = (select public.aktueller_betrieb_id()));
+create policy bautagebuch_anlegen on public.bautagebuch for insert to authenticated
+  with check (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and (select public.betrieb_schreibbar())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  );
+create policy bautagebuch_aendern on public.bautagebuch for update to authenticated
+  using (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and (select public.betrieb_schreibbar())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  )
+  with check (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  );
+create policy bautagebuch_loeschen on public.bautagebuch for delete to authenticated
+  using (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and (select public.betrieb_schreibbar())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  );
 
 -- ---------------------------------------------------------------------------
 -- Mängel
@@ -313,6 +344,25 @@ create table public.maengel (
 create index maengel_auftrag_idx on public.maengel (auftrag_id);
 create trigger maengel_aktualisiert before update on public.maengel
   for each row execute function intern.aktualisiert_setzen();
-call intern.rls_standard('maengel', 'alle', 'alle');
+-- Mängel legt jeder an und jeder hakt sie ab (auch der Monteur, der den
+-- Mangel behebt). Löschen darf das Büro alles, Monteure nur eigene.
+alter table public.maengel enable row level security;
+create policy maengel_lesen on public.maengel for select to authenticated
+  using (betrieb_id = (select public.aktueller_betrieb_id()));
+create policy maengel_anlegen on public.maengel for insert to authenticated
+  with check (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and (select public.betrieb_schreibbar())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  );
+create policy maengel_aendern on public.maengel for update to authenticated
+  using (betrieb_id = (select public.aktueller_betrieb_id()) and (select public.betrieb_schreibbar()))
+  with check (betrieb_id = (select public.aktueller_betrieb_id()));
+create policy maengel_loeschen on public.maengel for delete to authenticated
+  using (
+    betrieb_id = (select public.aktueller_betrieb_id())
+    and (select public.betrieb_schreibbar())
+    and ((select public.ist_buero()) or erstellt_von = (select public.aktueller_mitarbeiter_id()))
+  );
 
 call intern.rechte_haerten();

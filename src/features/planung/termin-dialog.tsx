@@ -1,0 +1,407 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { endOfDay, format, parseISO, startOfDay } from 'date-fns'
+import { ExternalLink, MapPin, Phone, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Angabe, Avatar, Meldung } from '#/components/ui/bausteine'
+import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
+import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
+import { Knopf } from '#/components/ui/knopf'
+import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
+import { name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
+import { cn } from '#/lib/cn'
+import { anschrift, datum, datumZeit, initialen, isoDatum, lokalDatumZeit } from '#/lib/format'
+import { TERMIN_ARTEN } from '#/lib/status'
+import type { Enums } from '#/lib/supabase'
+import { einsatzort, kartenLink, kundeVon, useTerminLoeschen, useTerminSpeichern, type PlanTermin } from './abfragen'
+
+export interface TerminVorgabe {
+  tag: Date
+  mitarbeiterId?: string
+}
+
+interface Werte {
+  art: Enums['termin_art']
+  auftrag_id: string
+  titel: string
+  ganztaegig: boolean
+  beginn: string
+  ende: string
+  beginnTag: string
+  endeTag: string
+  mitarbeiterIds: string[]
+  ort: string
+  notiz: string
+}
+
+function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | undefined): Werte {
+  if (termin) {
+    return {
+      art: termin.art,
+      auftrag_id: termin.auftrag_id ?? '',
+      titel: termin.titel,
+      ganztaegig: termin.ganztaegig,
+      beginn: lokalDatumZeit(termin.beginn),
+      ende: lokalDatumZeit(termin.ende),
+      beginnTag: isoDatum(parseISO(termin.beginn)),
+      endeTag: isoDatum(parseISO(termin.ende)),
+      mitarbeiterIds: termin.termin_mitarbeiter.map((z) => z.mitarbeiter_id),
+      ort: termin.ort ?? '',
+      notiz: termin.notiz ?? '',
+    }
+  }
+  const tag = isoDatum(vorgabe?.tag ?? new Date())
+  return {
+    art: 'einsatz',
+    auftrag_id: '',
+    titel: '',
+    ganztaegig: false,
+    beginn: `${tag}T07:00`,
+    ende: `${tag}T16:00`,
+    beginnTag: tag,
+    endeTag: tag,
+    mitarbeiterIds: vorgabe?.mitarbeiterId ? [vorgabe.mitarbeiterId] : [],
+    ort: '',
+    notiz: '',
+  }
+}
+
+interface TerminDialogProps {
+  offen: boolean
+  onOffen: (offen: boolean) => void
+  termin?: PlanTermin
+  vorgabe?: TerminVorgabe
+  mitarbeiter: Mitarbeiter[]
+}
+
+/** Termin anlegen oder bearbeiten (Büro). */
+export function TerminDialog({ offen, onOffen, termin, vorgabe, mitarbeiter }: TerminDialogProps) {
+  return (
+    <Dialog offen={offen} onOffen={onOffen} titel={termin ? 'Termin bearbeiten' : 'Neuer Termin'}>
+      {offen && <TerminFormular key={termin?.id ?? 'neu'} termin={termin} vorgabe={vorgabe} mitarbeiter={mitarbeiter} onFertig={() => onOffen(false)} />}
+    </Dialog>
+  )
+}
+
+function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: PlanTermin; vorgabe?: TerminVorgabe; mitarbeiter: Mitarbeiter[]; onFertig: () => void }) {
+  const { data: auftraege = [] } = useQuery(auftraegeAuswahlAbfrage)
+  const speichern = useTerminSpeichern()
+  const loeschen = useTerminLoeschen()
+  const [werte, setWerte] = useState<Werte>(() => startwerte(termin, vorgabe))
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [rueckfrage, setRueckfrage] = useState(false)
+  // Titel und Ort folgen dem gewählten Auftrag, solange niemand sie von Hand geändert hat.
+  const [titelVonHand, setTitelVonHand] = useState(Boolean(termin))
+  const [ortVonHand, setOrtVonHand] = useState(Boolean(termin?.ort))
+
+  const setze = <K extends keyof Werte>(feld: K, wert: Werte[K]) => setWerte((alt) => ({ ...alt, [feld]: wert }))
+
+  // Wer zugeteilt ist, bleibt wählbar, auch wenn er inzwischen inaktiv ist.
+  const waehlbar = mitarbeiter.filter((m) => m.aktiv || werte.mitarbeiterIds.includes(m.id))
+
+  function auftragGewaehlt(id: string) {
+    const auftrag = auftraege.find((a) => a.id === id)
+    setWerte((alt) => ({
+      ...alt,
+      auftrag_id: id,
+      titel: auftrag && !titelVonHand ? auftrag.titel : alt.titel,
+      ort: auftrag?.kunden && !ortVonHand ? anschrift(auftrag.kunden) : alt.ort,
+    }))
+  }
+
+  function umschalten(id: string) {
+    setWerte((alt) => ({
+      ...alt,
+      mitarbeiterIds: alt.mitarbeiterIds.includes(id) ? alt.mitarbeiterIds.filter((m) => m !== id) : [...alt.mitarbeiterIds, id],
+    }))
+  }
+
+  async function senden(e: FormEvent) {
+    e.preventDefault()
+    setFehler(null)
+    if (!werte.titel.trim()) {
+      setFehler('Der Termin braucht einen Titel.')
+      return
+    }
+    const beginn = werte.ganztaegig ? startOfDay(parseISO(werte.beginnTag)) : new Date(werte.beginn)
+    const ende = werte.ganztaegig ? endOfDay(parseISO(werte.endeTag || werte.beginnTag)) : new Date(werte.ende)
+    if (Number.isNaN(beginn.getTime()) || Number.isNaN(ende.getTime())) {
+      setFehler('Beginn und Ende fehlen.')
+      return
+    }
+    if (ende < beginn) {
+      setFehler('Das Ende liegt vor dem Beginn.')
+      return
+    }
+    // Der Kunde kommt vom Auftrag. Fällt der Auftrag weg, fällt auch der daraus
+    // abgeleitete Kunde weg; ein Kundenbezug ohne Auftrag bleibt stehen.
+    const auftrag = auftraege.find((a) => a.id === werte.auftrag_id)
+    let kundeId = termin?.kunde_id ?? null
+    if (auftrag) kundeId = auftrag.kunde_id
+    else if (!werte.auftrag_id && termin?.auftrag_id) kundeId = null
+    try {
+      await speichern.mutateAsync({
+        id: termin?.id,
+        werte: {
+          art: werte.art,
+          titel: werte.titel.trim(),
+          auftrag_id: werte.auftrag_id || null,
+          kunde_id: kundeId,
+          beginn: beginn.toISOString(),
+          ende: ende.toISOString(),
+          ganztaegig: werte.ganztaegig,
+          ort: werte.ort.trim() || null,
+          notiz: werte.notiz.trim() || null,
+        },
+        mitarbeiterIds: werte.mitarbeiterIds,
+      })
+      toast.success(termin ? 'Termin gespeichert' : 'Termin angelegt')
+      onFertig()
+    } catch (err) {
+      setFehler(err instanceof Error ? err.message : 'Das hat nicht geklappt.')
+    }
+  }
+
+  return (
+    <form onSubmit={senden} noValidate>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+        <Feld label="Art">
+          {(id) => (
+            <Auswahl id={id} value={werte.art} onChange={(e) => setze('art', e.target.value as Enums['termin_art'])}>
+              {Object.entries(TERMIN_ARTEN).map(([wert, label]) => (
+                <option key={wert} value={wert}>
+                  {label}
+                </option>
+              ))}
+            </Auswahl>
+          )}
+        </Feld>
+        <Feld label="Auftrag">
+          {(id) => (
+            <Auswahl id={id} value={werte.auftrag_id} onChange={(e) => auftragGewaehlt(e.target.value)}>
+              <option value="">Ohne Auftrag</option>
+              {/* Ein inzwischen abgerechneter Auftrag steht nicht mehr in der Auswahl, bleibt am Termin aber erhalten. */}
+              {termin?.auftraege && !auftraege.some((a) => a.id === termin.auftraege?.id) && (
+                <option value={termin.auftraege.id}>
+                  {termin.auftraege.nummer} · {termin.auftraege.titel}
+                </option>
+              )}
+              {auftraege.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nummer} · {a.titel}
+                  {a.kunden ? ` · ${a.kunden.anzeigename}` : ''}
+                </option>
+              ))}
+            </Auswahl>
+          )}
+        </Feld>
+        <Feld label="Titel" pflicht className="sm:col-span-2">
+          {(id) => (
+            <Eingabe
+              id={id}
+              value={werte.titel}
+              placeholder="z. B. Wohnzimmer streichen"
+              onChange={(e) => {
+                setTitelVonHand(true)
+                setze('titel', e.target.value)
+              }}
+            />
+          )}
+        </Feld>
+
+        <label className="flex items-center gap-2.5 py-1 sm:col-span-2">
+          <input type="checkbox" className="h-4 w-4 accent-signal" checked={werte.ganztaegig} onChange={(e) => setze('ganztaegig', e.target.checked)} />
+          <span className="font-semibold">Ganztägig</span>
+        </label>
+        {werte.ganztaegig ? (
+          <>
+            <Feld label="Von">
+              {(id) => (
+                <Eingabe
+                  id={id}
+                  type="date"
+                  value={werte.beginnTag}
+                  onChange={(e) => setWerte((alt) => ({ ...alt, beginnTag: e.target.value, endeTag: alt.endeTag < e.target.value ? e.target.value : alt.endeTag }))}
+                />
+              )}
+            </Feld>
+            <Feld label="Bis">{(id) => <Eingabe id={id} type="date" min={werte.beginnTag} value={werte.endeTag} onChange={(e) => setze('endeTag', e.target.value)} />}</Feld>
+          </>
+        ) : (
+          <>
+            <Feld label="Beginn">
+              {(id) => (
+                <Eingabe
+                  id={id}
+                  type="datetime-local"
+                  value={werte.beginn}
+                  onChange={(e) => {
+                    const neu = e.target.value
+                    // Das Ende wandert mit, wenn der Beginn auf einen anderen Tag springt.
+                    setWerte((alt) => ({
+                      ...alt,
+                      beginn: neu,
+                      beginnTag: neu.slice(0, 10) || alt.beginnTag,
+                      ende: neu && alt.ende.slice(0, 10) < neu.slice(0, 10) ? `${neu.slice(0, 10)}T${alt.ende.slice(11) || '16:00'}` : alt.ende,
+                      endeTag: neu && alt.endeTag < neu.slice(0, 10) ? neu.slice(0, 10) : alt.endeTag,
+                    }))
+                  }}
+                />
+              )}
+            </Feld>
+            <Feld label="Ende">
+              {(id) => (
+                <Eingabe
+                  id={id}
+                  type="datetime-local"
+                  value={werte.ende}
+                  onChange={(e) => setWerte((alt) => ({ ...alt, ende: e.target.value, endeTag: e.target.value.slice(0, 10) || alt.endeTag }))}
+                />
+              )}
+            </Feld>
+          </>
+        )}
+
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-1 text-sm font-semibold">Wer ist dabei?</legend>
+          {waehlbar.length === 0 ? (
+            <p className="text-sm text-grau">Noch keine Mitarbeiter angelegt.</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {waehlbar.map((m) => {
+                const gewaehlt = werte.mitarbeiterIds.includes(m.id)
+                return (
+                  <label
+                    key={m.id}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 rounded-knopf border px-2.5 py-1.5 transition-colors',
+                      gewaehlt ? 'border-signal bg-signal-tint' : 'border-linie hover:bg-beton',
+                    )}
+                  >
+                    <input type="checkbox" className="h-4 w-4 accent-signal" checked={gewaehlt} onChange={() => umschalten(m.id)} />
+                    <Avatar kuerzel={initialen(m.vorname, m.nachname)} farbe={m.farbe} className="h-6 w-6 text-[10px]" />
+                    <span className="truncate">{name(m)}</span>
+                  </label>
+                )
+              })}
+            </div>
+          )}
+        </fieldset>
+
+        <Feld label="Ort" className="sm:col-span-2" hinweis="Leer lassen, wenn es die Anschrift des Kunden ist.">
+          {(id) => (
+            <Eingabe
+              id={id}
+              value={werte.ort}
+              onChange={(e) => {
+                setOrtVonHand(true)
+                setze('ort', e.target.value)
+              }}
+            />
+          )}
+        </Feld>
+        <Feld label="Notiz" className="sm:col-span-2">
+          {(id) => <Textfeld id={id} rows={2} value={werte.notiz} placeholder="Schlüssel, Material, Zugang …" onChange={(e) => setze('notiz', e.target.value)} />}
+        </Feld>
+      </div>
+
+      {fehler && (
+        <Meldung variante="fehler" className="mt-4">
+          {fehler}
+        </Meldung>
+      )}
+      <DialogAktionen>
+        {termin && (
+          <Knopf variante="gefahr" className="sm:mr-auto" onClick={() => setRueckfrage(true)}>
+            <Trash2 className="h-4 w-4" />
+            Löschen
+          </Knopf>
+        )}
+        <Knopf variante="sekundaer" onClick={onFertig}>
+          Abbrechen
+        </Knopf>
+        <Knopf type="submit" laedt={speichern.isPending}>
+          Speichern
+        </Knopf>
+      </DialogAktionen>
+
+      <Bestaetigen
+        offen={rueckfrage}
+        onOffen={setRueckfrage}
+        titel="Termin löschen?"
+        text={`„${termin?.titel}“ verschwindet von der Plantafel, auch bei allen zugeteilten Kollegen.`}
+        aktion="Löschen"
+        gefahr
+        laedt={loeschen.isPending}
+        onBestaetigt={() =>
+          termin &&
+          loeschen.mutate(termin.id, {
+            onSuccess: () => {
+              toast.success('Termin gelöscht')
+              setRueckfrage(false)
+              onFertig()
+            },
+            onError: (e) => toast.error(e.message),
+          })
+        }
+      />
+    </form>
+  )
+}
+
+/** Termin nur ansehen (Monteure, Lesemodus). */
+export function TerminAnsicht({ termin, onOffen, mitarbeiter }: { termin: PlanTermin | null; onOffen: (offen: boolean) => void; mitarbeiter: Mitarbeiter[] }) {
+  const ort = termin ? einsatzort(termin) : ''
+  const kunde = termin ? kundeVon(termin) : null
+  const telefon = kunde?.mobil ?? kunde?.telefon
+  const dabei = termin ? mitarbeiter.filter((m) => termin.termin_mitarbeiter.some((z) => z.mitarbeiter_id === m.id)) : []
+  return (
+    <Dialog offen={termin !== null} onOffen={onOffen} titel={termin?.titel ?? 'Termin'} beschreibung={termin ? TERMIN_ARTEN[termin.art] : undefined} breite="schmal">
+      {termin && (
+        <div className="flex flex-col gap-4">
+          <Angabe label="Wann">
+            {termin.ganztaegig
+              ? datum(termin.beginn) === datum(termin.ende)
+                ? `${datum(termin.beginn)}, ganztägig`
+                : `${datum(termin.beginn)} bis ${datum(termin.ende)}, ganztägig`
+              : `${datumZeit(termin.beginn)} bis ${datum(termin.beginn) === datum(termin.ende) ? format(parseISO(termin.ende), 'HH:mm') : datumZeit(termin.ende)}`}
+          </Angabe>
+          {kunde && <Angabe label="Kunde">{kunde.anzeigename}</Angabe>}
+          {ort && (
+            <Angabe label="Einsatzort">
+              <a href={kartenLink(ort)} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-2 font-semibold hover:text-signal-hover">
+                <MapPin className="mt-1 h-4 w-4 shrink-0 text-grau" strokeWidth={1.7} />
+                {ort}
+              </a>
+            </Angabe>
+          )}
+          {telefon && (
+            <Angabe label="Telefon">
+              <a href={`tel:${telefon}`} className="zahl inline-flex items-center gap-2 font-semibold hover:text-signal-hover">
+                <Phone className="h-4 w-4 text-grau" strokeWidth={1.7} />
+                {telefon}
+              </a>
+            </Angabe>
+          )}
+          <Angabe label="Wer ist dabei">{dabei.length > 0 ? dabei.map((m) => name(m)).join(', ') : 'Noch niemand zugeteilt'}</Angabe>
+          {termin.notiz && (
+            <Angabe label="Notiz">
+              <span className="whitespace-pre-wrap">{termin.notiz}</span>
+            </Angabe>
+          )}
+          {termin.auftraege && (
+            <Link
+              to="/auftraege/$auftragId"
+              params={{ auftragId: termin.auftraege.id }}
+              className="inline-flex items-center gap-2 font-semibold text-signal-hover hover:underline"
+            >
+              <ExternalLink className="h-4 w-4" strokeWidth={1.7} />
+              Auftrag {termin.auftraege.nummer} öffnen
+            </Link>
+          )}
+        </div>
+      )}
+    </Dialog>
+  )
+}

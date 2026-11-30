@@ -1,0 +1,78 @@
+# Architektur
+
+Die Entscheidungen hinter dem Neubau und ihre Gründe. Wer etwas ändern will, findet hier, worauf der Rest sich verlässt.
+
+## Leitlinien
+
+1. **Die Datenbank schützt die Daten, nicht die Oberfläche.** Mandantentrennung, Rollen und Lesemodus sind RLS-Regeln und Trigger. Die Oberfläche blendet nur aus, was ohnehin nicht geht.
+2. **Was Folgen hat, läuft als eine Transaktion in der Datenbank.** Festschreiben, Storno, Annahme, Versand und Mahnung sind Funktionen. Sie vergeben Nummern, frieren Adressen ein und setzen Folgestatus in einem Schritt.
+3. **Ein Rechenweg.** Der Editor rechnet in TypeScript (`src/lib/geld.ts`), die Datenbank in SQL (generierte Spalte, Summen-Trigger). Ein Test vergleicht beide auf den Cent.
+4. **Wenige Tabellen, eine Sprache.** 28 Tabellen statt 94, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
+
+## Stack
+
+| Schicht | Wahl | Grund |
+| --- | --- | --- |
+| App | TanStack Start, React 19, Vite | wie die übrigen BidCraft-Produkte, typsichere Routen, Server-Rendering für die öffentlichen Seiten |
+| Laufzeit | Cloudflare Workers | wie bisher, `wrangler.jsonc` liegt bei |
+| Daten | Supabase (Postgres 17, Auth, Storage) | wie bisher, RLS als Sicherheitsgrenze, lokal vollständig lauffähig |
+| Zugriff | supabase-js im Browser, TanStack Query | CRUD direkt gegen RLS, kein eigener Server dazwischen |
+| Oberfläche | Tailwind 4, Radix, Lucide | Tokens aus dem Brand Guide, wenige eigene Bausteine |
+
+Der angemeldete Bereich (`src/routes/_app.tsx`) rendert nur im Browser (`ssr: false`): Die Sitzung liegt dort. Das Kundenportal ebenfalls, damit Linkvorschauen von Mail- und Messenger-Diensten nicht als „Kunde hat geöffnet" zählen.
+
+## Mandant und Rollen
+
+- `betriebe` ist der Mandant. Jede Fachtabelle trägt `betrieb_id` mit dem Standardwert `aktueller_betrieb_id()`.
+- `mitarbeiter` verbindet Konto (`user_id`) und Betrieb und trägt die Rolle. Ein Mitarbeiter ohne Konto lässt sich trotzdem einplanen.
+- `intern.rls_standard(tabelle, lesen, schreiben)` legt die vier Policies je Tabelle einheitlich an. Abweichungen (Zeiten, Bautagebuch, Mängel, Portal-Links) stehen ausgeschrieben in den Migrationen.
+- Kindtabellen verweisen über `(id, betrieb_id)` auf ihre Eltern. Ohne diesen zusammengesetzten Fremdschlüssel könnte ein Betrieb ein Angebot auf den Kunden eines anderen ausstellen und beim Festschreiben dessen Adresse abgreifen: Fremdschlüssel prüfen an RLS vorbei.
+- `intern.rechte_haerten()` läuft am Ende jeder Migration: keine Tabellenrechte für `anon`, Funktionen nicht für `PUBLIC`. Nur `portal_ansicht` und `portal_angebot_entscheiden` sind danach wieder für `anon` freigegeben.
+
+| Rolle | sieht | schreibt |
+| --- | --- | --- |
+| Inhaber (`admin`) | alles | alles, dazu Einstellungen und Mitarbeiter |
+| Büro (`buero`) | alles außer Einstellungen | Vertrieb, Baustelle, Kaufmännisch, Service |
+| Monteur (`monteur`) | Kunden, Aufträge, Plantafel, Wartung, eigene Zeiten | eigene Zeiten, Bautagebuch, Mängel, erledigte Wartungen |
+
+Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsichtbar.
+
+## Test und Lesemodus
+
+`abos` hält je Betrieb Status und Testende. `betrieb_schreibbar()` ist Teil jeder Schreib-Policy. Nach Testende ohne Abo liest der Betrieb weiter alles und schreibt nichts mehr, ohne dass ein Cron etwas umstellen muss. Ausnahmen: Stammdaten bleiben pflegbar, eine laufende Stempeluhr lässt sich stoppen. `abos` selbst ist über die API nur lesbar.
+
+## Belege
+
+- **Angebote** (`angebote`, `angebot_positionen`): Entwurf, versendet, angenommen, abgelehnt. Ein Nachtrag ist ein Angebot mit `typ = 'nachtrag'` und Auftrag. Nach der Entscheidung ist der Inhalt gesperrt.
+- **Aufträge** (`auftraege`): entstehen bei der Annahme. Der Auftragswert ist die Summe der angenommenen Angebote, eigene Positionen hat der Auftrag nicht.
+- **Rechnungen** (`rechnungen`, `rechnung_positionen`): Entwurf bis zur Festschreibung. `rechnung_festschreiben` prüft die Pflichtangaben, vergibt die Nummer, speichert Absender und Empfänger als Abbild und zieht bei Schlussrechnungen die festgeschriebenen Abschläge ab. Danach ist die Rechnung unveränderlich, Korrektur nur per `rechnung_stornieren`.
+- **Positionen** sind eine flache, sortierte Liste aus Positionen, Titeln und Textzeilen. Zwischensummen und Nummern (1, 1.1, 1.2) entstehen bei der Anzeige.
+- **Rundung**: Zeilensumme kaufmännisch auf den Cent, Umsatzsteuer je Steuersatz auf die Nettosumme. So verlangt es EN 16931, und so stimmen Bildschirm, Papier und XRechnung überein.
+- **Nummernkreise**: `intern.naechste_nummer` läuft in der Transaktion des Aufrufers. Scheitert das Festschreiben, ist auch die Nummer nicht verbraucht.
+
+## Kundenportal
+
+`portal_links` hält ein Zufallstoken mit 192 Bit je Angebot oder Rechnung. Zwei Funktionen sind ohne Anmeldung aufrufbar: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe.
+
+## Frontend
+
+- `src/features/<modul>/abfragen.ts` hält `queryOptions` und Mutationen eines Moduls. `daten()` aus `src/lib/supabase.ts` wirft Fehler mit verständlichem Text.
+- `src/components/formular.tsx` baut Stammdaten-Dialoge aus einer Felderliste. Der Positionseditor (`src/features/belege/positionen-editor.tsx`) speichert jede Zeile beim Verlassen und reiht die Schreibzugriffe ein, damit „Versenden" und „Festschreiben" auf den letzten Stand warten.
+- `src/features/belege/beleg-blatt.tsx` ist das Papier für Bildschirm, Druck und Portal. PDF entsteht über den Druckdialog des Browsers.
+- Farben stehen in `src/styles.css` und `src/lib/design-farbwerte.ts`, ein Test hält beide gleich.
+
+## Tests
+
+| Datei | prüft |
+| --- | --- |
+| `tests/db/sicherheit.test.ts` | RLS auf jeder Tabelle, keine Rechte für `anon`, Mandantentrennung, Rollen, Lesemodus, Kontolöschung |
+| `tests/db/kette.test.ts` | Angebot, Portal, Auftrag, Abschlag, Schlussrechnung, Zahlung, Mahnung, Storno, Pflichtangaben |
+| `tests/db/rechenkern.test.ts` | TypeScript und SQL rechnen gleich |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Design-Tokens |
+
+## Bekannte Schwächen
+
+- Termin und Zuteilungen der Plantafel gehen in getrennten Aufrufen an die Datenbank.
+- Preise der Wartungsverträge sind für Monteure über die API lesbar, nur die Oberfläche blendet sie aus.
+- `rechnung_aus_auftrag` lässt sich mehrfach aufrufen und erzeugt dann mehrere Entwürfe.
+- Listen laden bis zu 1.000 Zeilen und filtern im Browser. Für größere Betriebe braucht es serverseitige Suche und Seiten.
