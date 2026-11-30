@@ -1,0 +1,1113 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "abos": {
+                  Row: {
+                    "aktualisiert_am": string,"betrieb_id": string,"erstellt_am": string,"intervall": string | null,"periode_endet_am": string | null,"plaetze": number,"status": Database["public"]['Enums']["abo_status"],"stripe_abo_id": string | null,"stripe_kunde_id": string | null,"test_endet_am": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"betrieb_id": string,"erstellt_am"?: string,"intervall"?: string | null,"periode_endet_am"?: string | null,"plaetze"?: number,"status"?: Database["public"]['Enums']["abo_status"],"stripe_abo_id"?: string | null,"stripe_kunde_id"?: string | null,"test_endet_am"?: string
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"intervall"?: string | null,"periode_endet_am"?: string | null,"plaetze"?: number,"status"?: Database["public"]['Enums']["abo_status"],"stripe_abo_id"?: string | null,"stripe_kunde_id"?: string | null,"test_endet_am"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "abos_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: true
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"aktivitaeten": {
+                  Row: {
+                    "anfrage_id": string | null,"angebot_id": string | null,"art": string,"auftrag_id": string | null,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"kunde_id": string | null,"rechnung_id": string | null,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"text": string
+                  }
+                  Update: {
+                    "anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aktivitaeten_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aktivitaeten_angebot_id_betrieb_id_fkey"
+      columns: ["angebot_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebote"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aktivitaeten_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aktivitaeten_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aktivitaeten_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aktivitaeten_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aktivitaeten_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"anfragen": {
+                  Row: {
+                    "abgeschlossen_am": string | null,"aktualisiert_am": string,"beschreibung": string | null,"besichtigung_am": string | null,"betrieb_id": string,"eingegangen_am": string,"erstellt_am": string,"id": string,"kontakt_email": string | null,"kontakt_name": string | null,"kontakt_telefon": string | null,"kunde_id": string | null,"objekt_id": string | null,"ort": string | null,"quelle": Database["public"]['Enums']["anfrage_quelle"],"rang": number,"status": Database["public"]['Enums']["anfrage_status"],"titel": string,"verlust_grund": Database["public"]['Enums']["verlust_grund"] | null,"wert_cents": number | null,"zustaendig_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abgeschlossen_am"?: string | null,"aktualisiert_am"?: string,"beschreibung"?: string | null,"besichtigung_am"?: string | null,"betrieb_id"?: string,"eingegangen_am"?: string,"erstellt_am"?: string,"id"?: string,"kontakt_email"?: string | null,"kontakt_name"?: string | null,"kontakt_telefon"?: string | null,"kunde_id"?: string | null,"objekt_id"?: string | null,"ort"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"],"rang"?: number,"status"?: Database["public"]['Enums']["anfrage_status"],"titel": string,"verlust_grund"?: Database["public"]['Enums']["verlust_grund"] | null,"wert_cents"?: number | null,"zustaendig_id"?: string | null
+                  }
+                  Update: {
+                    "abgeschlossen_am"?: string | null,"aktualisiert_am"?: string,"beschreibung"?: string | null,"besichtigung_am"?: string | null,"betrieb_id"?: string,"eingegangen_am"?: string,"erstellt_am"?: string,"id"?: string,"kontakt_email"?: string | null,"kontakt_name"?: string | null,"kontakt_telefon"?: string | null,"kunde_id"?: string | null,"objekt_id"?: string | null,"ort"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"],"rang"?: number,"status"?: Database["public"]['Enums']["anfrage_status"],"titel"?: string,"verlust_grund"?: Database["public"]['Enums']["verlust_grund"] | null,"wert_cents"?: number | null,"zustaendig_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anfragen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anfragen_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "anfragen_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "anfragen_zustaendig_id_betrieb_id_fkey"
+      columns: ["zustaendig_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"angebot_positionen": {
+                  Row: {
+                    "angebot_id": string,"art": Database["public"]['Enums']["position_art"],"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"ek_cents": number | null,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"optional": boolean,"rabatt_prozent": number,"sortierung": number,"ust_satz": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "angebot_id": string,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
+                  }
+                  Update: {
+                    "angebot_id"?: string,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "angebot_positionen_angebot_id_betrieb_id_fkey"
+      columns: ["angebot_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebote"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "angebot_positionen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "angebot_positionen_katalog_id_betrieb_id_fkey"
+      columns: ["katalog_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "katalog"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"angebote": {
+                  Row: {
+                    "abgelehnt_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"angenommen_am": string | null,"archiviert_am": string | null,"auftrag_id": string | null,"betrieb_id": string,"brutto_cents": number,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"gueltig_bis": string | null,"id": string,"kunde_id": string,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"objekt_id": string | null,"status": Database["public"]['Enums']["angebot_status"],"titel": string,"typ": Database["public"]['Enums']["angebot_typ"],"unterschrift_bild": string | null,"unterschrift_name": string | null,"ust_cents": number,"versendet_am": string | null,"vortext": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id": string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"status"?: Database["public"]['Enums']["angebot_status"],"titel": string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
+                  }
+                  Update: {
+                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id"?: string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"status"?: Database["public"]['Enums']["angebot_status"],"titel"?: string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "angebote_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "angebote_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "angebote_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "angebote_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "angebote_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "angebote_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"anlagen": {
+                  Row: {
+                    "aktualisiert_am": string,"baujahr": number | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"hersteller": string | null,"id": string,"kunde_id": string,"notiz": string | null,"objekt_id": string | null,"seriennummer": string | null,"standort": string | null,"typ": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"hersteller"?: string | null,"id"?: string,"kunde_id": string,"notiz"?: string | null,"objekt_id"?: string | null,"seriennummer"?: string | null,"standort"?: string | null,"typ"?: string | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"hersteller"?: string | null,"id"?: string,"kunde_id"?: string,"notiz"?: string | null,"objekt_id"?: string | null,"seriennummer"?: string | null,"standort"?: string | null,"typ"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anlagen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anlagen_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "anlagen_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"aufgaben": {
+                  Row: {
+                    "aktualisiert_am": string,"anfrage_id": string | null,"angebot_id": string | null,"art": string,"auftrag_id": string | null,"betrieb_id": string,"erledigt_am": string | null,"erstellt_am": string,"faellig_am": string,"id": string,"kunde_id": string | null,"notiz": string | null,"titel": string,"zugewiesen_an": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"titel": string,"zugewiesen_an"?: string | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"titel"?: string,"zugewiesen_an"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aufgaben_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_angebot_id_betrieb_id_fkey"
+      columns: ["angebot_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebote"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aufgaben_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_zugewiesen_an_betrieb_id_fkey"
+      columns: ["zugewiesen_an","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"auftraege": {
+                  Row: {
+                    "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"ende_geplant": string | null,"erstellt_am": string,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id": string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id"?: string | null
+                  }
+                  Update: {
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id"?: string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel"?: string,"verantwortlich_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "auftraege_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "auftraege_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "auftraege_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "auftraege_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "auftraege_verantwortlich_id_betrieb_id_fkey"
+      columns: ["verantwortlich_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"bautagebuch": {
+                  Row: {
+                    "aktualisiert_am": string,"auftrag_id": string,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"text": string,"wetter": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"auftrag_id": string,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"text": string,"wetter"?: string | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"auftrag_id"?: string,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"text"?: string,"wetter"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bautagebuch_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "bautagebuch_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bautagebuch_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"betriebe": {
+                  Row: {
+                    "aktualisiert_am": string,"angebot_gueltig_tage": number,"angebot_nachtext": string | null,"angebot_vortext": string | null,"bank_name": string | null,"bic": string | null,"datev_berater_nr": string | null,"datev_mandant_nr": string | null,"email": string | null,"erstellt_am": string,"gewerke": (Database["public"]['Enums']["gewerk"])[],"handelsregister": string | null,"iban": string | null,"id": string,"inhaber": string | null,"kleinunternehmer": boolean,"kontenrahmen": string,"land": string,"logo_pfad": string | null,"mahngebuehren_cents": (number)[],"name": string,"ort": string | null,"pilot_kohorte": string | null,"plz": string | null,"rechnung_nachtext": string | null,"rechnung_vortext": string | null,"steuernummer": string | null,"strasse": string | null,"stundensatz_cents": number,"telefon": string | null,"ust_id": string | null,"website": string | null,"zahlungsziel_tage": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"name": string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"name"?: string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"dateien": {
+                  Row: {
+                    "betrieb_id": string,"bezug": string,"bezug_id": string,"erstellt_am": string,"erstellt_von": string | null,"groesse": number | null,"id": string,"mime": string | null,"name": string,"pfad": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "betrieb_id"?: string,"bezug": string,"bezug_id": string,"erstellt_am"?: string,"erstellt_von"?: string | null,"groesse"?: number | null,"id"?: string,"mime"?: string | null,"name": string,"pfad": string
+                  }
+                  Update: {
+                    "betrieb_id"?: string,"bezug"?: string,"bezug_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"groesse"?: number | null,"id"?: string,"mime"?: string | null,"name"?: string,"pfad"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dateien_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dateien_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"katalog": {
+                  Row: {
+                    "aktiv": boolean,"aktualisiert_am": string,"betrieb_id": string,"einheit": string,"ek_cents": number | null,"erstellt_am": string,"id": string,"kategorie": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"nummer": string | null,"preis_cents": number,"ust_satz": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext": string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
+                  }
+                  Update: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "katalog_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"kunden": {
+                  Row: {
+                    "aktualisiert_am": string,"anrede": string | null,"anzeigename": string | null,"archiviert_am": string | null,"art": string,"betrieb_id": string,"email": string | null,"erstellt_am": string,"felder": NonNullable<Json>,"firma": string | null,"id": string,"land": string,"leitweg_id": string | null,"mobil": string | null,"nachname": string | null,"notiz": string | null,"nummer": string | null,"ort": string | null,"plz": string | null,"quelle": Database["public"]['Enums']["anfrage_quelle"] | null,"strasse": string | null,"telefon": string | null,"ust_id": string | null,"vorname": string | null,"zahlungsziel_tage": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kunden_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"maengel": {
+                  Row: {
+                    "aktualisiert_am": string,"auftrag_id": string,"behoben_am": string | null,"beschreibung": string | null,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"frist": string | null,"id": string,"titel": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"auftrag_id": string,"behoben_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"frist"?: string | null,"id"?: string,"titel": string
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"auftrag_id"?: string,"behoben_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"frist"?: string | null,"id"?: string,"titel"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maengel_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "maengel_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maengel_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"mahnungen": {
+                  Row: {
+                    "betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"frist": string,"gebuehr_cents": number,"id": string,"offen_cents": number,"rechnung_id": string,"stufe": number,"text": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"frist": string,"gebuehr_cents"?: number,"id"?: string,"offen_cents": number,"rechnung_id": string,"stufe": number,"text"?: string | null
+                  }
+                  Update: {
+                    "betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"frist"?: string,"gebuehr_cents"?: number,"id"?: string,"offen_cents"?: number,"rechnung_id"?: string,"stufe"?: number,"text"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mahnungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mahnungen_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "mahnungen_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"mitarbeiter": {
+                  Row: {
+                    "aktiv": boolean,"aktualisiert_am": string,"betrieb_id": string,"email": string | null,"erstellt_am": string,"farbe": string,"id": string,"nachname": string,"rolle": Database["public"]['Enums']["rolle"],"stundensatz_cents": number | null,"telefon": string | null,"user_id": string | null,"vorname": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"farbe"?: string,"id"?: string,"nachname"?: string,"rolle"?: Database["public"]['Enums']["rolle"],"stundensatz_cents"?: number | null,"telefon"?: string | null,"user_id"?: string | null,"vorname": string
+                  }
+                  Update: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"farbe"?: string,"id"?: string,"nachname"?: string,"rolle"?: Database["public"]['Enums']["rolle"],"stundensatz_cents"?: number | null,"telefon"?: string | null,"user_id"?: string | null,"vorname"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mitarbeiter_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"nummernkreise": {
+                  Row: {
+                    "art": string,"betrieb_id": string,"jahr": number | null,"mit_jahr": boolean,"naechste": number,"praefix": string,"stellen": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "art": string,"betrieb_id": string,"jahr"?: number | null,"mit_jahr"?: boolean,"naechste"?: number,"praefix": string,"stellen"?: number
+                  }
+                  Update: {
+                    "art"?: string,"betrieb_id"?: string,"jahr"?: number | null,"mit_jahr"?: boolean,"naechste"?: number,"praefix"?: string,"stellen"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "nummernkreise_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"objekte": {
+                  Row: {
+                    "aktualisiert_am": string,"archiviert_am": string | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"id": string,"kunde_id": string,"notiz": string | null,"ort": string | null,"plz": string | null,"strasse": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"id"?: string,"kunde_id": string,"notiz"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"id"?: string,"kunde_id"?: string,"notiz"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "objekte_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "objekte_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"portal_links": {
+                  Row: {
+                    "angebot_id": string | null,"aufrufe": number,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"erstmals_geoeffnet_am": string | null,"gueltig_bis": string,"id": string,"rechnung_id": string | null,"token": string,"widerrufen_am": string | null,"zuletzt_geoeffnet_am": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "angebot_id"?: string | null,"aufrufe"?: number,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"rechnung_id"?: string | null,"token": string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
+                  }
+                  Update: {
+                    "angebot_id"?: string | null,"aufrufe"?: number,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"rechnung_id"?: string | null,"token"?: string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portal_links_angebot_id_betrieb_id_fkey"
+      columns: ["angebot_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebote"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "portal_links_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "portal_links_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "portal_links_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"protokoll": {
+                  Row: {
+                    "aktion": string,"alt": Json | null,"betrieb_id": string,"datensatz_id": string | null,"id": number,"neu": Json | null,"tabelle": string,"user_id": string | null,"zeit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktion": string,"alt"?: Json | null,"betrieb_id": string,"datensatz_id"?: string | null,"id"?: never,"neu"?: Json | null,"tabelle": string,"user_id"?: string | null,"zeit"?: string
+                  }
+                  Update: {
+                    "aktion"?: string,"alt"?: Json | null,"betrieb_id"?: string,"datensatz_id"?: string | null,"id"?: never,"neu"?: Json | null,"tabelle"?: string,"user_id"?: string | null,"zeit"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "protokoll_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rechnung_positionen": {
+                  Row: {
+                    "art": Database["public"]['Enums']["position_art"],"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"rabatt_prozent": number,"rechnung_id": string,"sortierung": number,"ust_satz": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id": string,"sortierung"?: number,"ust_satz"?: number
+                  }
+                  Update: {
+                    "art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id"?: string,"sortierung"?: number,"ust_satz"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rechnung_positionen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rechnung_positionen_katalog_id_betrieb_id_fkey"
+      columns: ["katalog_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "katalog"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "rechnung_positionen_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"rechnungen": {
+                  Row: {
+                    "abschlaege_netto_cents": number,"abschlaege_ust_cents": number,"absender": Json | null,"aktualisiert_am": string,"auftrag_id": string | null,"bestellreferenz": string | null,"betrieb_id": string,"bezahlt_cents": number,"brutto_cents": number,"datum": string,"empfaenger": Json | null,"erstellt_am": string,"erstellt_von": string | null,"faellig_am": string | null,"festgeschrieben_am": string | null,"forderung_cents": number | null,"id": string,"kunde_id": string,"leistung_bis": string | null,"leistung_von": string | null,"leitweg_id": string | null,"letzte_mahnung_am": string | null,"mahnstufe": number,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"reverse_charge": boolean,"status": Database["public"]['Enums']["rechnung_status"],"storno_von_id": string | null,"titel": string,"typ": Database["public"]['Enums']["rechnung_typ"],"ust_cents": number,"vortext": string | null,"zahlungsziel_tage": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"brutto_cents"?: number,"datum"?: string,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id": string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
+                  }
+                  Update: {
+                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"brutto_cents"?: number,"datum"?: string,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id"?: string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rechnungen_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "rechnungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rechnungen_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "rechnungen_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "rechnungen_storno_von_id_betrieb_id_fkey"
+      columns: ["storno_von_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"termin_mitarbeiter": {
+                  Row: {
+                    "betrieb_id": string,"mitarbeiter_id": string,"termin_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "betrieb_id"?: string,"mitarbeiter_id": string,"termin_id": string
+                  }
+                  Update: {
+                    "betrieb_id"?: string,"mitarbeiter_id"?: string,"termin_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "termin_mitarbeiter_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "termin_mitarbeiter_mitarbeiter_id_betrieb_id_fkey"
+      columns: ["mitarbeiter_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "termin_mitarbeiter_termin_id_betrieb_id_fkey"
+      columns: ["termin_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "termine"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"termine": {
+                  Row: {
+                    "aktualisiert_am": string,"anfrage_id": string | null,"art": Database["public"]['Enums']["termin_art"],"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string,"erstellt_am": string,"ganztaegig": boolean,"id": string,"kunde_id": string | null,"notiz": string | null,"ort": string | null,"titel": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn": string,"betrieb_id"?: string,"ende": string,"erstellt_am"?: string,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel": string
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string,"erstellt_am"?: string,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "termine_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "termine_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "termine_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "termine_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"wartungen": {
+                  Row: {
+                    "betrieb_id": string,"datum": string,"durchgefuehrt_von": string | null,"erstellt_am": string,"id": string,"notiz": string | null,"vertrag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"vertrag_id": string
+                  }
+                  Update: {
+                    "betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"vertrag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wartungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wartungen_durchgefuehrt_von_betrieb_id_fkey"
+      columns: ["durchgefuehrt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "wartungen_vertrag_id_betrieb_id_fkey"
+      columns: ["vertrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "wartungsvertraege"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"wartungsvertraege": {
+                  Row: {
+                    "aktiv": boolean,"aktualisiert_am": string,"anlage_id": string | null,"beginn": string,"betrieb_id": string,"bezeichnung": string,"ende": string | null,"erstellt_am": string,"id": string,"intervall_monate": number,"kunde_id": string,"naechste_faelligkeit": string,"notiz": string | null,"objekt_id": string | null,"preis_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"anlage_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"bezeichnung": string,"ende"?: string | null,"erstellt_am"?: string,"id"?: string,"intervall_monate"?: number,"kunde_id": string,"naechste_faelligkeit": string,"notiz"?: string | null,"objekt_id"?: string | null,"preis_cents"?: number
+                  }
+                  Update: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"anlage_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"bezeichnung"?: string,"ende"?: string | null,"erstellt_am"?: string,"id"?: string,"intervall_monate"?: number,"kunde_id"?: string,"naechste_faelligkeit"?: string,"notiz"?: string | null,"objekt_id"?: string | null,"preis_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wartungsvertraege_anlage_id_betrieb_id_fkey"
+      columns: ["anlage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anlagen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "wartungsvertraege_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wartungsvertraege_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "wartungsvertraege_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"zahlungen": {
+                  Row: {
+                    "art": string,"betrag_cents": number,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"notiz": string | null,"rechnung_id": string,"referenz": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "art"?: string,"betrag_cents": number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id": string,"referenz"?: string | null
+                  }
+                  Update: {
+                    "art"?: string,"betrag_cents"?: number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id"?: string,"referenz"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "zahlungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "zahlungen_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "zahlungen_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"zeiten": {
+                  Row: {
+                    "aktualisiert_am": string,"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string | null,"erstellt_am": string,"id": string,"minuten": number | null,"mitarbeiter_id": string,"notiz": string | null,"pause_minuten": number,"taetigkeit": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string | null,"erstellt_am"?: string,"id"?: string,"minuten"?: never,"mitarbeiter_id"?: string,"notiz"?: string | null,"pause_minuten"?: number,"taetigkeit"?: string | null
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string | null,"erstellt_am"?: string,"id"?: string,"minuten"?: never,"mitarbeiter_id"?: string,"notiz"?: string | null,"pause_minuten"?: number,"taetigkeit"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "zeiten_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "zeiten_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "zeiten_mitarbeiter_id_betrieb_id_fkey"
+      columns: ["mitarbeiter_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "aktuelle_rolle":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["rolle"]
+                           },
+"aktueller_betrieb_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"aktueller_mitarbeiter_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"angebot_annehmen":
+{ Args: { "p_angebot_id": string }; Returns: string
+                           },
+"angebot_versenden":
+{ Args: { "p_angebot_id": string,"p_nachfassen_in_tagen"?: number }; Returns: string
+                           },
+"betrieb_anlegen":
+{ Args: { "p_gewerk": Database["public"]['Enums']["gewerk"],"p_nachname"?: string,"p_name": string,"p_quelle"?: string,"p_vorname": string }; Returns: string
+                           },
+"betrieb_schreibbar":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"dashboard_kennzahlen":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ist_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"ist_buero":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mahnung_erstellen":
+{ Args: { "p_frist_tage"?: number,"p_rechnung_id": string,"p_text"?: string }; Returns: {
+              "betrieb_id": string,
+"datum": string,
+"erstellt_am": string,
+"erstellt_von": string | null,
+"frist": string,
+"gebuehr_cents": number,
+"id": string,
+"offen_cents": number,
+"rechnung_id": string,
+"stufe": number,
+"text": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "mahnungen"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"mein_kontext":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_angebot_entscheiden":
+{ Args: { "p_annehmen": boolean,"p_name"?: string,"p_token": string,"p_unterschrift"?: string }; Returns: Json
+                           },
+"portal_ansicht":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"rechnung_aus_auftrag":
+{ Args: { "p_abschlag_prozent"?: number,"p_auftrag_id": string,"p_typ"?: Database["public"]['Enums']["rechnung_typ"] }; Returns: string
+                           },
+"rechnung_festschreiben":
+{ Args: { "p_rechnung_id": string }; Returns: string
+                           },
+"rechnung_portal_link":
+{ Args: { "p_rechnung_id": string }; Returns: string
+                           },
+"rechnung_stornieren":
+{ Args: { "p_grund"?: string,"p_rechnung_id": string }; Returns: string
+                           },
+"umsatz_verlauf":
+{ Args: { "p_monate"?: number }; Returns: {
+              "monat": string,"netto_cents": number
+            }[]
+                           }
+          }
+          Enums: {
+            "abo_status": "test"|"aktiv"|"zahlung_offen"|"gekuendigt"|"abgelaufen","anfrage_quelle": "empfehlung"|"google"|"website"|"portal"|"bestandskunde"|"social"|"sonstiges","anfrage_status": "anfrage"|"besichtigung"|"angebot"|"gewonnen"|"verloren","angebot_status": "entwurf"|"versendet"|"angenommen"|"abgelehnt"|"abgelaufen","angebot_typ": "angebot"|"nachtrag","auftrag_status": "geplant"|"in_arbeit"|"abgeschlossen"|"abgerechnet"|"storniert","gewaehrleistung_grundlage": "bgb"|"vob","gewerk": "maler"|"shk"|"elektro"|"trockenbau","leistungsart": "lohn"|"material"|"fremd"|"geraet"|"sonstiges","position_art": "position"|"titel"|"text","rechnung_status": "entwurf"|"offen"|"teilbezahlt"|"bezahlt"|"storniert","rechnung_typ": "rechnung"|"abschlag"|"schluss"|"storno","rolle": "admin"|"buero"|"monteur","termin_art": "einsatz"|"besichtigung"|"wartung"|"abwesenheit"|"sonstiges","verlust_grund": "preis"|"termin"|"kein_bedarf"|"keine_rueckmeldung"|"wettbewerb"|"sonstiges"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "abo_status": ["test", "aktiv", "zahlung_offen", "gekuendigt", "abgelaufen"],"anfrage_quelle": ["empfehlung", "google", "website", "portal", "bestandskunde", "social", "sonstiges"],"anfrage_status": ["anfrage", "besichtigung", "angebot", "gewonnen", "verloren"],"angebot_status": ["entwurf", "versendet", "angenommen", "abgelehnt", "abgelaufen"],"angebot_typ": ["angebot", "nachtrag"],"auftrag_status": ["geplant", "in_arbeit", "abgeschlossen", "abgerechnet", "storniert"],"gewaehrleistung_grundlage": ["bgb", "vob"],"gewerk": ["maler", "shk", "elektro", "trockenbau"],"leistungsart": ["lohn", "material", "fremd", "geraet", "sonstiges"],"position_art": ["position", "titel", "text"],"rechnung_status": ["entwurf", "offen", "teilbezahlt", "bezahlt", "storniert"],"rechnung_typ": ["rechnung", "abschlag", "schluss", "storno"],"rolle": ["admin", "buero", "monteur"],"termin_art": ["einsatz", "besichtigung", "wartung", "abwesenheit", "sonstiges"],"verlust_grund": ["preis", "termin", "kein_bedarf", "keine_rueckmeldung", "wettbewerb", "sonstiges"]
+          }
+        }
+} as const
