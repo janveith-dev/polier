@@ -66,6 +66,29 @@ pnpm dev
 
 Die App läuft auf http://localhost:3000. `pnpm db:demo` legt den Betrieb „Malermeister Kett" an und nennt am Ende die drei Konten (Inhaber, Büro, Monteur) samt Passwort und einen Portal-Link.
 
+## Gehostetes Supabase-Projekt
+
+Für Staging und Produktion läuft dasselbe Schema in einem Supabase-Projekt. So hängt die App daran:
+
+1. `.env.production` anlegen (nicht im Repo) mit `VITE_SUPABASE_URL` (Projekt-URL) und `VITE_SUPABASE_ANON_KEY` (der Publishable Key, `sb_publishable_…`). Beide Werte sind öffentlich. Secret- und Service-Role-Keys gehören nie ins Frontend und nie in eine Variable mit `VITE_`.
+2. Migrationen in der Reihenfolge der Dateinamen einspielen. Die Migrationshistorie im Projekt trägt dieselben Versionsnummern wie die Dateien in `supabase/migrations/`, `supabase db push` spielt deshalb nur Neues ein.
+3. `pnpm build` baut gegen das gehostete Projekt.
+
+```bash
+pnpm exec vite dev --mode production --port 3001
+```
+
+startet die App lokal gegen das gehostete Projekt.
+
+Was nicht in den Migrationen steckt und im Supabase-Dashboard eingestellt wird:
+
+- **Authentication, URL Configuration**: Site URL und Redirect URLs auf die Adresse der App. Sonst führen die Links in Bestätigungs- und Passwort-Mails ins Leere.
+- **Authentication, SMTP**: eigener Mailversand. Ohne ihn verschickt Supabase Mails nur an Mitglieder der eigenen Organisation, neue Kunden können sich dann nicht registrieren.
+- **Authentication, Passwörter**: Mindestlänge 10 wie lokal.
+- **Edge Functions, Secrets**: `ANTHROPIC_API_KEY` für den Assistenten, sobald es ihn gibt.
+
+`pnpm db:demo` verweigert alles außer der lokalen Datenbank: Die Demo-Konten haben ein bekanntes Passwort.
+
 ## Befehle
 
 | Befehl | Zweck |
