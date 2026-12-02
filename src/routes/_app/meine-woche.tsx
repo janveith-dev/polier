@@ -239,10 +239,10 @@ function EinsatzZeile({ termin, tag, mit }: { termin: MeinTermin; tag: Date; mit
         {termin.art !== 'einsatz' && <span className="text-sm text-grau">{TERMIN_ARTEN[termin.art]}</span>}
       </p>
       <p className="text-sm text-grau">
-        {[kunde?.anzeigename, mit && `mit ${mit}`].filter(Boolean).join(' · ')}
+        {[kunde?.anzeigename, mit && `mit ${mit}`, termin.fahrzeuge?.name].filter(Boolean).join(' · ')}
         {ort && (
           <>
-            {(kunde || mit) && ' · '}
+            {(kunde || mit || termin.fahrzeuge) && ' · '}
             <a href={kartenLink(ort)} target="_blank" rel="noopener noreferrer" className="underline decoration-linie-stark underline-offset-2 hover:text-graphit">
               {ort}
             </a>

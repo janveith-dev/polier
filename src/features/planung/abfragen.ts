@@ -8,7 +8,7 @@ async function ladeTermine(von: Date, bis: Date) {
   return daten(
     await supabase
       .from('termine')
-      .select(`*, termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE})`)
+      .select(`*, termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE}), fahrzeuge(name, kennzeichen)`)
       .lt('beginn', bis.toISOString())
       .gte('ende', von.toISOString())
       .order('beginn'),
@@ -30,7 +30,7 @@ async function ladeMeineTermine(mitarbeiterId: string, von: Date, bis: Date) {
     await supabase
       .from('termine')
       .select(
-        `*, eigene:termin_mitarbeiter!inner(mitarbeiter_id), termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE})`,
+        `*, eigene:termin_mitarbeiter!inner(mitarbeiter_id), termin_mitarbeiter(mitarbeiter_id), auftraege(id, nummer, titel, kunden(${KUNDE})), kunden(${KUNDE}), fahrzeuge(name, kennzeichen)`,
       )
       .eq('eigene.mitarbeiter_id', mitarbeiterId)
       .lt('beginn', bis.toISOString())
@@ -46,6 +46,17 @@ export const meineTermineAbfrage = (mitarbeiterId: string, von: Date, bis: Date)
   queryOptions({
     queryKey: ['termine', 'meine', mitarbeiterId, isoDatum(von), isoDatum(bis)],
     queryFn: () => ladeMeineTermine(mitarbeiterId, von, bis),
+  })
+
+/** Andere Termine, die dasselbe Fahrzeug im Zeitraum belegen. */
+export const fahrzeugBelegungAbfrage = (fahrzeugId: string, beginn: string, ende: string, ausser?: string) =>
+  queryOptions({
+    queryKey: ['termine', 'fahrzeug', fahrzeugId, beginn, ende, ausser ?? ''],
+    queryFn: async () => {
+      let abfrage = supabase.from('termine').select('id, titel, beginn, ende').eq('fahrzeug_id', fahrzeugId).lt('beginn', ende).gt('ende', beginn)
+      if (ausser) abfrage = abfrage.neq('id', ausser)
+      return daten(await abfrage.order('beginn').limit(3))
+    },
   })
 
 export interface TerminEingabe {

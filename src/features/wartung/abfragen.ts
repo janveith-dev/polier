@@ -29,19 +29,6 @@ export const wartungenAbfrage = (vertragId: string) =>
       daten(await supabase.from('wartungen').select('*, mitarbeiter(vorname, nachname)').eq('vertrag_id', vertragId).order('datum', { ascending: false })),
   })
 
-async function gewaehrleistungenLaden() {
-  return daten(
-    await supabase
-      .from('auftraege')
-      .select('id, nummer, titel, abnahme_am, gewaehrleistung_grundlage, gewaehrleistung_ende, kunden(id, anzeigename)')
-      .not('abnahme_am', 'is', null)
-      .order('gewaehrleistung_ende'),
-  )
-}
-export type Gewaehrleistung = Awaited<ReturnType<typeof gewaehrleistungenLaden>>[number]
-
-export const gewaehrleistungenAbfrage = queryOptions({ queryKey: ['auftraege', 'gewaehrleistung'], queryFn: gewaehrleistungenLaden })
-
 export function useVertragSpeichern() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -106,21 +93,6 @@ export function wartungAmpel(faelligAm: string): Ampel {
   if (tage === 1) return { variante: 'hinweis', stufe: 1, text: 'Morgen fällig' }
   if (tage <= 30) return { variante: 'hinweis', stufe: 1, text: `In ${tage} Tagen` }
   return { variante: 'neutral', stufe: 2, text: datum(faelligAm) }
-}
-
-/** Gewährleistung: abgelaufen, läuft in unter 90 Tagen ab, läuft. */
-export function gewaehrleistungAmpel(endeAm: string | null): Ampel {
-  const tage = tageBis(endeAm)
-  if (tage === null) return { variante: 'neutral', stufe: 2, text: 'Ohne Frist' }
-  if (tage < 0) return { variante: 'neutral', stufe: 2, text: 'Abgelaufen' }
-  if (tage < 90) return { variante: 'hinweis', stufe: 0, text: tage === 0 ? 'Endet heute' : `Noch ${tage} ${tage === 1 ? 'Tag' : 'Tage'}` }
-  const jahre = Math.floor(tage / 365)
-  const monate = Math.floor((tage % 365) / 30)
-  return {
-    variante: 'erfolg',
-    stufe: 1,
-    text: jahre > 0 ? `Noch ${jahre} ${jahre === 1 ? 'Jahr' : 'Jahre'}${monate > 0 ? `, ${monate} Mon.` : ''}` : `Noch ${Math.max(monate, 3)} Monate`,
-  }
 }
 
 export function intervallText(monate: number): string {

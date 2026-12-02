@@ -5,7 +5,23 @@ import { daten, fehlertext, supabase, type Zeile } from '#/lib/supabase'
 // "dateien" unter <betrieb>/<bezug>/<bezug_id>/…, die Tabelle dateien hält
 // Name, Größe und den Verweis. Lesen läuft über kurzlebige signierte Adressen.
 
-export type DateiBezug = 'kunde' | 'objekt' | 'anfrage' | 'angebot' | 'auftrag' | 'bautagebuch' | 'mangel' | 'rechnung' | 'aufmass' | 'aufmass_raum'
+export type DateiBezug =
+  | 'kunde'
+  | 'objekt'
+  | 'anfrage'
+  | 'angebot'
+  | 'auftrag'
+  | 'bautagebuch'
+  | 'mangel'
+  | 'rechnung'
+  | 'aufmass'
+  | 'aufmass_raum'
+  | 'fahrzeug'
+  | 'protokoll'
+  | 'subunternehmer'
+  | 'subunternehmer_nachweis'
+  | 'eingangsrechnung'
+  | 'bestellung'
 export type Datei = Zeile<'dateien'> & { url: string | null }
 
 const BUCKET = 'dateien'

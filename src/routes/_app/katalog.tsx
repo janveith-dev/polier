@@ -92,7 +92,7 @@ function Katalog() {
   return (
     <>
       <Seitenkopf
-        titel="Leistungen"
+        titel="Katalog"
         untertitel={
           positionen && positionen.length > 0
             ? `${positionen.length} ${positionen.length === 1 ? 'Position' : 'Positionen'} im Katalog`

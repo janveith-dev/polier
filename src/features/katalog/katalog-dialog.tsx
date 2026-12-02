@@ -1,8 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Dialog } from '#/components/ui/dialog'
 import { Formular, type FeldDef } from '#/components/formular'
 import { EINHEITEN, LEISTUNGSARTEN } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
+import { lieferantenAbfrage } from '#/features/einkauf/abfragen'
 import { useKatalogSpeichern, type KatalogPosition } from './abfragen'
 
 type Werte = {
@@ -16,10 +18,12 @@ type Werte = {
   // Auswahlfelder liefern Text, gespeichert wird die Zahl.
   ust_satz: string
   kategorie: string | null
+  lieferant_id: string | null
+  lieferant_artikelnummer: string | null
   aktiv: boolean
 }
 
-function felder(einheit: string): FeldDef<Werte>[] {
+function felder(einheit: string, lieferanten: { id: string; name: string }[]): FeldDef<Werte>[] {
   const einheiten = (EINHEITEN as readonly string[]).includes(einheit) ? [...EINHEITEN] : [einheit, ...EINHEITEN]
   return [
     { name: 'kurztext', label: 'Kurztext', pflicht: true, spalten: 2, platzhalter: 'z. B. Wände streichen, zweifach' },
@@ -41,6 +45,19 @@ function felder(einheit: string): FeldDef<Werte>[] {
         { wert: '0', label: '0 %' },
       ],
     },
+    {
+      name: 'lieferant_id',
+      label: 'Lieferant',
+      art: 'auswahl',
+      optionen: lieferanten.map((l) => ({ wert: l.id, label: l.name })),
+      hinweis: lieferanten.length === 0 ? 'Lieferanten legst du unter Bestellungen an.' : 'Bei wem du den Artikel bestellst.',
+      zeigen: (w) => w.leistungsart === 'material' || w.leistungsart === 'geraet',
+    },
+    {
+      name: 'lieferant_artikelnummer',
+      label: 'Artikelnummer beim Lieferanten',
+      zeigen: (w) => (w.leistungsart === 'material' || w.leistungsart === 'geraet') && w.lieferant_id !== null,
+    },
     { name: 'aktiv', label: 'Aktiv', art: 'haken', hinweis: 'Inaktive Positionen bleiben im Katalog, tauchen aber in neuen Angeboten nicht mehr auf.', spalten: 2 },
   ]
 }
@@ -58,6 +75,8 @@ export function KatalogDialog({
   standardUst: number
 }) {
   const speichern = useKatalogSpeichern()
+  const { data: lieferanten = [] } = useQuery({ ...lieferantenAbfrage, enabled: offen })
+  const waehlbar = lieferanten.filter((l) => l.aktiv || l.id === position?.lieferant_id)
   const start: Werte = {
     nummer: position?.nummer ?? null,
     kurztext: position?.kurztext ?? '',
@@ -68,13 +87,15 @@ export function KatalogDialog({
     ek_cents: position?.ek_cents ?? null,
     ust_satz: String(position?.ust_satz ?? standardUst),
     kategorie: position?.kategorie ?? null,
+    lieferant_id: position?.lieferant_id ?? null,
+    lieferant_artikelnummer: position?.lieferant_artikelnummer ?? null,
     aktiv: position?.aktiv ?? true,
   }
   return (
     <Dialog offen={offen} onOffen={onOffen} titel={position ? 'Leistung bearbeiten' : 'Neue Leistung'}>
       <Formular
         key={position?.id ?? 'neu'}
-        felder={felder(start.einheit)}
+        felder={felder(start.einheit, waehlbar)}
         start={start}
         absenden="Speichern"
         onAbbrechen={() => onOffen(false)}
@@ -92,6 +113,8 @@ export function KatalogDialog({
               ek_cents: werte.ek_cents,
               ust_satz: Number(werte.ust_satz),
               kategorie: werte.kategorie,
+              lieferant_id: werte.lieferant_id,
+              lieferant_artikelnummer: werte.lieferant_id ? werte.lieferant_artikelnummer : null,
               aktiv: werte.aktiv,
             },
           })

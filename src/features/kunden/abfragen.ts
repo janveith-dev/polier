@@ -4,6 +4,15 @@ import { daten, supabase, type Neu, type Zeile } from '#/lib/supabase'
 export type Kunde = Zeile<'kunden'>
 export type Objekt = Zeile<'objekte'>
 
+export const OBJEKT_TYPEN = {
+  einfamilienhaus: 'Einfamilienhaus',
+  mehrfamilienhaus: 'Mehrfamilienhaus',
+  wohnung: 'Wohnung',
+  gewerbe: 'Gewerbe',
+  oeffentlich: 'Öffentliches Gebäude',
+  sonstiges: 'Sonstiges',
+} as const
+
 export const kundenAbfrage = (archiv = false) =>
   queryOptions({
     queryKey: ['kunden', 'liste', { archiv }],
@@ -57,6 +66,8 @@ export function useObjektLoeschen() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => daten(await supabase.from('objekte').delete().eq('id', id).select('id')),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['objekte'] }),
+    onSuccess: (_, id) =>
+      // Die Detailseite des gelöschten Objekts ist noch offen: ihre Abfragen nicht neu laden, sie fände nichts mehr.
+      queryClient.invalidateQueries({ queryKey: ['objekte'], predicate: (q) => !q.queryKey.includes(id) }),
   })
 }

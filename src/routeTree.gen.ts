@@ -18,9 +18,14 @@ import { Route as PreiseRouteImport } from './routes/preise'
 import { Route as RegistrierenRouteImport } from './routes/registrieren'
 import { Route as WillkommenRouteImport } from './routes/willkommen'
 import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
+import { Route as AppAuswertungRouteImport } from './routes/_app/auswertung'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEingangsrechnungenRouteImport } from './routes/_app/eingangsrechnungen'
 import { Route as AppEinstellungenRouteImport } from './routes/_app/einstellungen'
+import { Route as AppFahrzeugeRouteImport } from './routes/_app/fahrzeuge'
+import { Route as AppGewaehrleistungRouteImport } from './routes/_app/gewaehrleistung'
 import { Route as AppKatalogRouteImport } from './routes/_app/katalog'
+import { Route as AppKundenlinksRouteImport } from './routes/_app/kundenlinks'
 import { Route as AppMeineWocheRouteImport } from './routes/_app/meine-woche'
 import { Route as AppPlanungRouteImport } from './routes/_app/planung'
 import { Route as AppWartungRouteImport } from './routes/_app/wartung'
@@ -32,13 +37,25 @@ import { Route as AppAufmassIndexRouteImport } from './routes/_app/aufmass/index
 import { Route as AppAufmassAufmassIdRouteImport } from './routes/_app/aufmass/$aufmassId'
 import { Route as AppAuftraegeIndexRouteImport } from './routes/_app/auftraege/index'
 import { Route as AppAuftraegeAuftragIdRouteImport } from './routes/_app/auftraege/$auftragId'
+import { Route as AppBestellungenIndexRouteImport } from './routes/_app/bestellungen/index'
+import { Route as AppBestellungenBestellungIdRouteImport } from './routes/_app/bestellungen/$bestellungId'
 import { Route as AppKundenIndexRouteImport } from './routes/_app/kunden/index'
 import { Route as AppKundenKundeIdRouteImport } from './routes/_app/kunden/$kundeId'
+import { Route as AppObjekteIndexRouteImport } from './routes/_app/objekte/index'
+import { Route as AppObjekteObjektIdRouteImport } from './routes/_app/objekte/$objektId'
 import { Route as AppPipelineIndexRouteImport } from './routes/_app/pipeline/index'
 import { Route as AppPipelineAnfrageIdRouteImport } from './routes/_app/pipeline/$anfrageId'
+import { Route as AppProtokolleIndexRouteImport } from './routes/_app/protokolle/index'
+import { Route as AppProtokolleProtokollIdRouteImport } from './routes/_app/protokolle/$protokollId'
 import { Route as AppRechnungenIndexRouteImport } from './routes/_app/rechnungen/index'
 import { Route as AppRechnungenRechnungIdRouteImport } from './routes/_app/rechnungen/$rechnungId'
+import { Route as AppRechnungenKontoauszugRouteImport } from './routes/_app/rechnungen/kontoauszug'
+import { Route as AppRechnungenOffenePostenRouteImport } from './routes/_app/rechnungen/offene-posten'
+import { Route as AppSubunternehmerIndexRouteImport } from './routes/_app/subunternehmer/index'
+import { Route as AppSubunternehmerSubIdRouteImport } from './routes/_app/subunternehmer/$subId'
 import { Route as AppAngeboteAngebotIdDruckRouteImport } from './routes/_app/angebote/$angebotId_.druck'
+import { Route as AppProtokolleProtokollIdDruckRouteImport } from './routes/_app/protokolle/$protokollId_.druck'
+import { Route as AppProtokolleVorlagenVorlageIdRouteImport } from './routes/_app/protokolle/vorlagen.$vorlageId'
 import { Route as AppRechnungenRechnungIdDruckRouteImport } from './routes/_app/rechnungen/$rechnungId_.druck'
 
 const IndexRoute = IndexRouteImport.update({
@@ -85,9 +102,19 @@ const AppAufgabenRoute = AppAufgabenRouteImport.update({
   path: '/aufgaben',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuswertungRoute = AppAuswertungRouteImport.update({
+  id: '/auswertung',
+  path: '/auswertung',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEingangsrechnungenRoute = AppEingangsrechnungenRouteImport.update({
+  id: '/eingangsrechnungen',
+  path: '/eingangsrechnungen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEinstellungenRoute = AppEinstellungenRouteImport.update({
@@ -95,9 +122,24 @@ const AppEinstellungenRoute = AppEinstellungenRouteImport.update({
   path: '/einstellungen',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFahrzeugeRoute = AppFahrzeugeRouteImport.update({
+  id: '/fahrzeuge',
+  path: '/fahrzeuge',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGewaehrleistungRoute = AppGewaehrleistungRouteImport.update({
+  id: '/gewaehrleistung',
+  path: '/gewaehrleistung',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKatalogRoute = AppKatalogRouteImport.update({
   id: '/katalog',
   path: '/katalog',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKundenlinksRoute = AppKundenlinksRouteImport.update({
+  id: '/kundenlinks',
+  path: '/kundenlinks',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMeineWocheRoute = AppMeineWocheRouteImport.update({
@@ -155,6 +197,17 @@ const AppAuftraegeAuftragIdRoute = AppAuftraegeAuftragIdRouteImport.update({
   path: '/auftraege/$auftragId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBestellungenIndexRoute = AppBestellungenIndexRouteImport.update({
+  id: '/bestellungen/',
+  path: '/bestellungen/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBestellungenBestellungIdRoute =
+  AppBestellungenBestellungIdRouteImport.update({
+    id: '/bestellungen/$bestellungId',
+    path: '/bestellungen/$bestellungId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppKundenIndexRoute = AppKundenIndexRouteImport.update({
   id: '/kunden/',
   path: '/kunden/',
@@ -163,6 +216,16 @@ const AppKundenIndexRoute = AppKundenIndexRouteImport.update({
 const AppKundenKundeIdRoute = AppKundenKundeIdRouteImport.update({
   id: '/kunden/$kundeId',
   path: '/kunden/$kundeId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppObjekteIndexRoute = AppObjekteIndexRouteImport.update({
+  id: '/objekte/',
+  path: '/objekte/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppObjekteObjektIdRoute = AppObjekteObjektIdRouteImport.update({
+  id: '/objekte/$objektId',
+  path: '/objekte/$objektId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPipelineIndexRoute = AppPipelineIndexRouteImport.update({
@@ -175,6 +238,17 @@ const AppPipelineAnfrageIdRoute = AppPipelineAnfrageIdRouteImport.update({
   path: '/pipeline/$anfrageId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProtokolleIndexRoute = AppProtokolleIndexRouteImport.update({
+  id: '/protokolle/',
+  path: '/protokolle/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProtokolleProtokollIdRoute =
+  AppProtokolleProtokollIdRouteImport.update({
+    id: '/protokolle/$protokollId',
+    path: '/protokolle/$protokollId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRechnungenIndexRoute = AppRechnungenIndexRouteImport.update({
   id: '/rechnungen/',
   path: '/rechnungen/',
@@ -185,10 +259,44 @@ const AppRechnungenRechnungIdRoute = AppRechnungenRechnungIdRouteImport.update({
   path: '/rechnungen/$rechnungId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRechnungenKontoauszugRoute =
+  AppRechnungenKontoauszugRouteImport.update({
+    id: '/rechnungen/kontoauszug',
+    path: '/rechnungen/kontoauszug',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRechnungenOffenePostenRoute =
+  AppRechnungenOffenePostenRouteImport.update({
+    id: '/rechnungen/offene-posten',
+    path: '/rechnungen/offene-posten',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSubunternehmerIndexRoute = AppSubunternehmerIndexRouteImport.update({
+  id: '/subunternehmer/',
+  path: '/subunternehmer/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubunternehmerSubIdRoute = AppSubunternehmerSubIdRouteImport.update({
+  id: '/subunternehmer/$subId',
+  path: '/subunternehmer/$subId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAngeboteAngebotIdDruckRoute =
   AppAngeboteAngebotIdDruckRouteImport.update({
     id: '/angebote/$angebotId_/druck',
     path: '/angebote/$angebotId/druck',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppProtokolleProtokollIdDruckRoute =
+  AppProtokolleProtokollIdDruckRouteImport.update({
+    id: '/protokolle/$protokollId_/druck',
+    path: '/protokolle/$protokollId/druck',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppProtokolleVorlagenVorlageIdRoute =
+  AppProtokolleVorlagenVorlageIdRouteImport.update({
+    id: '/protokolle/vorlagen/$vorlageId',
+    path: '/protokolle/vorlagen/$vorlageId',
     getParentRoute: () => AppRoute,
   } as any)
 const AppRechnungenRechnungIdDruckRoute =
@@ -207,9 +315,14 @@ export interface FileRoutesByFullPath {
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
   '/aufgaben': typeof AppAufgabenRoute
+  '/auswertung': typeof AppAuswertungRoute
   '/dashboard': typeof AppDashboardRoute
+  '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
+  '/fahrzeuge': typeof AppFahrzeugeRoute
+  '/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/katalog': typeof AppKatalogRoute
+  '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
   '/planung': typeof AppPlanungRoute
   '/wartung': typeof AppWartungRoute
@@ -218,16 +331,28 @@ export interface FileRoutesByFullPath {
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
+  '/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
+  '/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
   '/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
+  '/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
+  '/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
+  '/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
   '/angebote/': typeof AppAngeboteIndexRoute
   '/aufmass/': typeof AppAufmassIndexRoute
   '/auftraege/': typeof AppAuftraegeIndexRoute
+  '/bestellungen/': typeof AppBestellungenIndexRoute
   '/kunden/': typeof AppKundenIndexRoute
+  '/objekte/': typeof AppObjekteIndexRoute
   '/pipeline/': typeof AppPipelineIndexRoute
+  '/protokolle/': typeof AppProtokolleIndexRoute
   '/rechnungen/': typeof AppRechnungenIndexRoute
+  '/subunternehmer/': typeof AppSubunternehmerIndexRoute
   '/angebote/$angebotId/druck': typeof AppAngeboteAngebotIdDruckRoute
+  '/protokolle/$protokollId/druck': typeof AppProtokolleProtokollIdDruckRoute
+  '/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/rechnungen/$rechnungId/druck': typeof AppRechnungenRechnungIdDruckRoute
 }
 export interface FileRoutesByTo {
@@ -239,9 +364,14 @@ export interface FileRoutesByTo {
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
   '/aufgaben': typeof AppAufgabenRoute
+  '/auswertung': typeof AppAuswertungRoute
   '/dashboard': typeof AppDashboardRoute
+  '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
+  '/fahrzeuge': typeof AppFahrzeugeRoute
+  '/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/katalog': typeof AppKatalogRoute
+  '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
   '/planung': typeof AppPlanungRoute
   '/wartung': typeof AppWartungRoute
@@ -250,16 +380,28 @@ export interface FileRoutesByTo {
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
+  '/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
+  '/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
   '/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
+  '/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
+  '/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
+  '/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
   '/angebote': typeof AppAngeboteIndexRoute
   '/aufmass': typeof AppAufmassIndexRoute
   '/auftraege': typeof AppAuftraegeIndexRoute
+  '/bestellungen': typeof AppBestellungenIndexRoute
   '/kunden': typeof AppKundenIndexRoute
+  '/objekte': typeof AppObjekteIndexRoute
   '/pipeline': typeof AppPipelineIndexRoute
+  '/protokolle': typeof AppProtokolleIndexRoute
   '/rechnungen': typeof AppRechnungenIndexRoute
+  '/subunternehmer': typeof AppSubunternehmerIndexRoute
   '/angebote/$angebotId/druck': typeof AppAngeboteAngebotIdDruckRoute
+  '/protokolle/$protokollId/druck': typeof AppProtokolleProtokollIdDruckRoute
+  '/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/rechnungen/$rechnungId/druck': typeof AppRechnungenRechnungIdDruckRoute
 }
 export interface FileRoutesById {
@@ -273,9 +415,14 @@ export interface FileRoutesById {
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
   '/_app/aufgaben': typeof AppAufgabenRoute
+  '/_app/auswertung': typeof AppAuswertungRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/_app/einstellungen': typeof AppEinstellungenRoute
+  '/_app/fahrzeuge': typeof AppFahrzeugeRoute
+  '/_app/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/_app/katalog': typeof AppKatalogRoute
+  '/_app/kundenlinks': typeof AppKundenlinksRoute
   '/_app/meine-woche': typeof AppMeineWocheRoute
   '/_app/planung': typeof AppPlanungRoute
   '/_app/wartung': typeof AppWartungRoute
@@ -284,16 +431,28 @@ export interface FileRoutesById {
   '/_app/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/_app/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/_app/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
+  '/_app/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
   '/_app/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/_app/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/_app/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
+  '/_app/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
   '/_app/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
+  '/_app/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
+  '/_app/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
+  '/_app/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
   '/_app/angebote/': typeof AppAngeboteIndexRoute
   '/_app/aufmass/': typeof AppAufmassIndexRoute
   '/_app/auftraege/': typeof AppAuftraegeIndexRoute
+  '/_app/bestellungen/': typeof AppBestellungenIndexRoute
   '/_app/kunden/': typeof AppKundenIndexRoute
+  '/_app/objekte/': typeof AppObjekteIndexRoute
   '/_app/pipeline/': typeof AppPipelineIndexRoute
+  '/_app/protokolle/': typeof AppProtokolleIndexRoute
   '/_app/rechnungen/': typeof AppRechnungenIndexRoute
+  '/_app/subunternehmer/': typeof AppSubunternehmerIndexRoute
   '/_app/angebote/$angebotId_/druck': typeof AppAngeboteAngebotIdDruckRoute
+  '/_app/protokolle/$protokollId_/druck': typeof AppProtokolleProtokollIdDruckRoute
+  '/_app/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/_app/rechnungen/$rechnungId_/druck': typeof AppRechnungenRechnungIdDruckRoute
 }
 export interface FileRouteTypes {
@@ -307,9 +466,14 @@ export interface FileRouteTypes {
     | '/registrieren'
     | '/willkommen'
     | '/aufgaben'
+    | '/auswertung'
     | '/dashboard'
+    | '/eingangsrechnungen'
     | '/einstellungen'
+    | '/fahrzeuge'
+    | '/gewaehrleistung'
     | '/katalog'
+    | '/kundenlinks'
     | '/meine-woche'
     | '/planung'
     | '/wartung'
@@ -318,16 +482,28 @@ export interface FileRouteTypes {
     | '/angebote/$angebotId'
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
+    | '/bestellungen/$bestellungId'
     | '/kunden/$kundeId'
+    | '/objekte/$objektId'
     | '/pipeline/$anfrageId'
+    | '/protokolle/$protokollId'
     | '/rechnungen/$rechnungId'
+    | '/rechnungen/kontoauszug'
+    | '/rechnungen/offene-posten'
+    | '/subunternehmer/$subId'
     | '/angebote/'
     | '/aufmass/'
     | '/auftraege/'
+    | '/bestellungen/'
     | '/kunden/'
+    | '/objekte/'
     | '/pipeline/'
+    | '/protokolle/'
     | '/rechnungen/'
+    | '/subunternehmer/'
     | '/angebote/$angebotId/druck'
+    | '/protokolle/$protokollId/druck'
+    | '/protokolle/vorlagen/$vorlageId'
     | '/rechnungen/$rechnungId/druck'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -339,9 +515,14 @@ export interface FileRouteTypes {
     | '/registrieren'
     | '/willkommen'
     | '/aufgaben'
+    | '/auswertung'
     | '/dashboard'
+    | '/eingangsrechnungen'
     | '/einstellungen'
+    | '/fahrzeuge'
+    | '/gewaehrleistung'
     | '/katalog'
+    | '/kundenlinks'
     | '/meine-woche'
     | '/planung'
     | '/wartung'
@@ -350,16 +531,28 @@ export interface FileRouteTypes {
     | '/angebote/$angebotId'
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
+    | '/bestellungen/$bestellungId'
     | '/kunden/$kundeId'
+    | '/objekte/$objektId'
     | '/pipeline/$anfrageId'
+    | '/protokolle/$protokollId'
     | '/rechnungen/$rechnungId'
+    | '/rechnungen/kontoauszug'
+    | '/rechnungen/offene-posten'
+    | '/subunternehmer/$subId'
     | '/angebote'
     | '/aufmass'
     | '/auftraege'
+    | '/bestellungen'
     | '/kunden'
+    | '/objekte'
     | '/pipeline'
+    | '/protokolle'
     | '/rechnungen'
+    | '/subunternehmer'
     | '/angebote/$angebotId/druck'
+    | '/protokolle/$protokollId/druck'
+    | '/protokolle/vorlagen/$vorlageId'
     | '/rechnungen/$rechnungId/druck'
   id:
     | '__root__'
@@ -372,9 +565,14 @@ export interface FileRouteTypes {
     | '/registrieren'
     | '/willkommen'
     | '/_app/aufgaben'
+    | '/_app/auswertung'
     | '/_app/dashboard'
+    | '/_app/eingangsrechnungen'
     | '/_app/einstellungen'
+    | '/_app/fahrzeuge'
+    | '/_app/gewaehrleistung'
     | '/_app/katalog'
+    | '/_app/kundenlinks'
     | '/_app/meine-woche'
     | '/_app/planung'
     | '/_app/wartung'
@@ -383,16 +581,28 @@ export interface FileRouteTypes {
     | '/_app/angebote/$angebotId'
     | '/_app/aufmass/$aufmassId'
     | '/_app/auftraege/$auftragId'
+    | '/_app/bestellungen/$bestellungId'
     | '/_app/kunden/$kundeId'
+    | '/_app/objekte/$objektId'
     | '/_app/pipeline/$anfrageId'
+    | '/_app/protokolle/$protokollId'
     | '/_app/rechnungen/$rechnungId'
+    | '/_app/rechnungen/kontoauszug'
+    | '/_app/rechnungen/offene-posten'
+    | '/_app/subunternehmer/$subId'
     | '/_app/angebote/'
     | '/_app/aufmass/'
     | '/_app/auftraege/'
+    | '/_app/bestellungen/'
     | '/_app/kunden/'
+    | '/_app/objekte/'
     | '/_app/pipeline/'
+    | '/_app/protokolle/'
     | '/_app/rechnungen/'
+    | '/_app/subunternehmer/'
     | '/_app/angebote/$angebotId_/druck'
+    | '/_app/protokolle/$protokollId_/druck'
+    | '/_app/protokolle/vorlagen/$vorlageId'
     | '/_app/rechnungen/$rechnungId_/druck'
   fileRoutesById: FileRoutesById
 }
@@ -473,11 +683,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAufgabenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/auswertung': {
+      id: '/_app/auswertung'
+      path: '/auswertung'
+      fullPath: '/auswertung'
+      preLoaderRoute: typeof AppAuswertungRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/eingangsrechnungen': {
+      id: '/_app/eingangsrechnungen'
+      path: '/eingangsrechnungen'
+      fullPath: '/eingangsrechnungen'
+      preLoaderRoute: typeof AppEingangsrechnungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen': {
@@ -487,11 +711,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEinstellungenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/fahrzeuge': {
+      id: '/_app/fahrzeuge'
+      path: '/fahrzeuge'
+      fullPath: '/fahrzeuge'
+      preLoaderRoute: typeof AppFahrzeugeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gewaehrleistung': {
+      id: '/_app/gewaehrleistung'
+      path: '/gewaehrleistung'
+      fullPath: '/gewaehrleistung'
+      preLoaderRoute: typeof AppGewaehrleistungRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/katalog': {
       id: '/_app/katalog'
       path: '/katalog'
       fullPath: '/katalog'
       preLoaderRoute: typeof AppKatalogRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kundenlinks': {
+      id: '/_app/kundenlinks'
+      path: '/kundenlinks'
+      fullPath: '/kundenlinks'
+      preLoaderRoute: typeof AppKundenlinksRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/meine-woche': {
@@ -571,6 +816,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAuftraegeAuftragIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/bestellungen/': {
+      id: '/_app/bestellungen/'
+      path: '/bestellungen'
+      fullPath: '/bestellungen/'
+      preLoaderRoute: typeof AppBestellungenIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bestellungen/$bestellungId': {
+      id: '/_app/bestellungen/$bestellungId'
+      path: '/bestellungen/$bestellungId'
+      fullPath: '/bestellungen/$bestellungId'
+      preLoaderRoute: typeof AppBestellungenBestellungIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kunden/': {
       id: '/_app/kunden/'
       path: '/kunden'
@@ -583,6 +842,20 @@ declare module '@tanstack/react-router' {
       path: '/kunden/$kundeId'
       fullPath: '/kunden/$kundeId'
       preLoaderRoute: typeof AppKundenKundeIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/objekte/': {
+      id: '/_app/objekte/'
+      path: '/objekte'
+      fullPath: '/objekte/'
+      preLoaderRoute: typeof AppObjekteIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/objekte/$objektId': {
+      id: '/_app/objekte/$objektId'
+      path: '/objekte/$objektId'
+      fullPath: '/objekte/$objektId'
+      preLoaderRoute: typeof AppObjekteObjektIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pipeline/': {
@@ -599,6 +872,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPipelineAnfrageIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/protokolle/': {
+      id: '/_app/protokolle/'
+      path: '/protokolle'
+      fullPath: '/protokolle/'
+      preLoaderRoute: typeof AppProtokolleIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/protokolle/$protokollId': {
+      id: '/_app/protokolle/$protokollId'
+      path: '/protokolle/$protokollId'
+      fullPath: '/protokolle/$protokollId'
+      preLoaderRoute: typeof AppProtokolleProtokollIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rechnungen/': {
       id: '/_app/rechnungen/'
       path: '/rechnungen'
@@ -613,11 +900,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRechnungenRechnungIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rechnungen/kontoauszug': {
+      id: '/_app/rechnungen/kontoauszug'
+      path: '/rechnungen/kontoauszug'
+      fullPath: '/rechnungen/kontoauszug'
+      preLoaderRoute: typeof AppRechnungenKontoauszugRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rechnungen/offene-posten': {
+      id: '/_app/rechnungen/offene-posten'
+      path: '/rechnungen/offene-posten'
+      fullPath: '/rechnungen/offene-posten'
+      preLoaderRoute: typeof AppRechnungenOffenePostenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/subunternehmer/': {
+      id: '/_app/subunternehmer/'
+      path: '/subunternehmer'
+      fullPath: '/subunternehmer/'
+      preLoaderRoute: typeof AppSubunternehmerIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/subunternehmer/$subId': {
+      id: '/_app/subunternehmer/$subId'
+      path: '/subunternehmer/$subId'
+      fullPath: '/subunternehmer/$subId'
+      preLoaderRoute: typeof AppSubunternehmerSubIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/angebote/$angebotId_/druck': {
       id: '/_app/angebote/$angebotId_/druck'
       path: '/angebote/$angebotId/druck'
       fullPath: '/angebote/$angebotId/druck'
       preLoaderRoute: typeof AppAngeboteAngebotIdDruckRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/protokolle/$protokollId_/druck': {
+      id: '/_app/protokolle/$protokollId_/druck'
+      path: '/protokolle/$protokollId/druck'
+      fullPath: '/protokolle/$protokollId/druck'
+      preLoaderRoute: typeof AppProtokolleProtokollIdDruckRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/protokolle/vorlagen/$vorlageId': {
+      id: '/_app/protokolle/vorlagen/$vorlageId'
+      path: '/protokolle/vorlagen/$vorlageId'
+      fullPath: '/protokolle/vorlagen/$vorlageId'
+      preLoaderRoute: typeof AppProtokolleVorlagenVorlageIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rechnungen/$rechnungId_/druck': {
@@ -632,9 +961,14 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAufgabenRoute: typeof AppAufgabenRoute
+  AppAuswertungRoute: typeof AppAuswertungRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppEingangsrechnungenRoute: typeof AppEingangsrechnungenRoute
   AppEinstellungenRoute: typeof AppEinstellungenRoute
+  AppFahrzeugeRoute: typeof AppFahrzeugeRoute
+  AppGewaehrleistungRoute: typeof AppGewaehrleistungRoute
   AppKatalogRoute: typeof AppKatalogRoute
+  AppKundenlinksRoute: typeof AppKundenlinksRoute
   AppMeineWocheRoute: typeof AppMeineWocheRoute
   AppPlanungRoute: typeof AppPlanungRoute
   AppWartungRoute: typeof AppWartungRoute
@@ -642,24 +976,41 @@ interface AppRouteChildren {
   AppAngeboteAngebotIdRoute: typeof AppAngeboteAngebotIdRoute
   AppAufmassAufmassIdRoute: typeof AppAufmassAufmassIdRoute
   AppAuftraegeAuftragIdRoute: typeof AppAuftraegeAuftragIdRoute
+  AppBestellungenBestellungIdRoute: typeof AppBestellungenBestellungIdRoute
   AppKundenKundeIdRoute: typeof AppKundenKundeIdRoute
+  AppObjekteObjektIdRoute: typeof AppObjekteObjektIdRoute
   AppPipelineAnfrageIdRoute: typeof AppPipelineAnfrageIdRoute
+  AppProtokolleProtokollIdRoute: typeof AppProtokolleProtokollIdRoute
   AppRechnungenRechnungIdRoute: typeof AppRechnungenRechnungIdRoute
+  AppRechnungenKontoauszugRoute: typeof AppRechnungenKontoauszugRoute
+  AppRechnungenOffenePostenRoute: typeof AppRechnungenOffenePostenRoute
+  AppSubunternehmerSubIdRoute: typeof AppSubunternehmerSubIdRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
   AppAufmassIndexRoute: typeof AppAufmassIndexRoute
   AppAuftraegeIndexRoute: typeof AppAuftraegeIndexRoute
+  AppBestellungenIndexRoute: typeof AppBestellungenIndexRoute
   AppKundenIndexRoute: typeof AppKundenIndexRoute
+  AppObjekteIndexRoute: typeof AppObjekteIndexRoute
   AppPipelineIndexRoute: typeof AppPipelineIndexRoute
+  AppProtokolleIndexRoute: typeof AppProtokolleIndexRoute
   AppRechnungenIndexRoute: typeof AppRechnungenIndexRoute
+  AppSubunternehmerIndexRoute: typeof AppSubunternehmerIndexRoute
   AppAngeboteAngebotIdDruckRoute: typeof AppAngeboteAngebotIdDruckRoute
+  AppProtokolleProtokollIdDruckRoute: typeof AppProtokolleProtokollIdDruckRoute
+  AppProtokolleVorlagenVorlageIdRoute: typeof AppProtokolleVorlagenVorlageIdRoute
   AppRechnungenRechnungIdDruckRoute: typeof AppRechnungenRechnungIdDruckRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAufgabenRoute: AppAufgabenRoute,
+  AppAuswertungRoute: AppAuswertungRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppEingangsrechnungenRoute: AppEingangsrechnungenRoute,
   AppEinstellungenRoute: AppEinstellungenRoute,
+  AppFahrzeugeRoute: AppFahrzeugeRoute,
+  AppGewaehrleistungRoute: AppGewaehrleistungRoute,
   AppKatalogRoute: AppKatalogRoute,
+  AppKundenlinksRoute: AppKundenlinksRoute,
   AppMeineWocheRoute: AppMeineWocheRoute,
   AppPlanungRoute: AppPlanungRoute,
   AppWartungRoute: AppWartungRoute,
@@ -667,16 +1018,28 @@ const AppRouteChildren: AppRouteChildren = {
   AppAngeboteAngebotIdRoute: AppAngeboteAngebotIdRoute,
   AppAufmassAufmassIdRoute: AppAufmassAufmassIdRoute,
   AppAuftraegeAuftragIdRoute: AppAuftraegeAuftragIdRoute,
+  AppBestellungenBestellungIdRoute: AppBestellungenBestellungIdRoute,
   AppKundenKundeIdRoute: AppKundenKundeIdRoute,
+  AppObjekteObjektIdRoute: AppObjekteObjektIdRoute,
   AppPipelineAnfrageIdRoute: AppPipelineAnfrageIdRoute,
+  AppProtokolleProtokollIdRoute: AppProtokolleProtokollIdRoute,
   AppRechnungenRechnungIdRoute: AppRechnungenRechnungIdRoute,
+  AppRechnungenKontoauszugRoute: AppRechnungenKontoauszugRoute,
+  AppRechnungenOffenePostenRoute: AppRechnungenOffenePostenRoute,
+  AppSubunternehmerSubIdRoute: AppSubunternehmerSubIdRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
   AppAufmassIndexRoute: AppAufmassIndexRoute,
   AppAuftraegeIndexRoute: AppAuftraegeIndexRoute,
+  AppBestellungenIndexRoute: AppBestellungenIndexRoute,
   AppKundenIndexRoute: AppKundenIndexRoute,
+  AppObjekteIndexRoute: AppObjekteIndexRoute,
   AppPipelineIndexRoute: AppPipelineIndexRoute,
+  AppProtokolleIndexRoute: AppProtokolleIndexRoute,
   AppRechnungenIndexRoute: AppRechnungenIndexRoute,
+  AppSubunternehmerIndexRoute: AppSubunternehmerIndexRoute,
   AppAngeboteAngebotIdDruckRoute: AppAngeboteAngebotIdDruckRoute,
+  AppProtokolleProtokollIdDruckRoute: AppProtokolleProtokollIdDruckRoute,
+  AppProtokolleVorlagenVorlageIdRoute: AppProtokolleVorlagenVorlageIdRoute,
   AppRechnungenRechnungIdDruckRoute: AppRechnungenRechnungIdDruckRoute,
 }
 

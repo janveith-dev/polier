@@ -409,7 +409,7 @@ function KatalogDialog({ offen, onOffen, onGewaehlt }: { offen: boolean; onOffen
         <p className="py-6 text-center text-grau">Lädt …</p>
       ) : gefiltert.length === 0 ? (
         <p className="py-6 text-center text-grau">
-          {katalog.length === 0 ? 'Dein Katalog ist noch leer. Unter „Leistungen“ legst du ihn an.' : 'Nichts gefunden.'}
+          {katalog.length === 0 ? 'Dein Katalog ist noch leer. Unter „Katalog“ legst du ihn an.' : 'Nichts gefunden.'}
         </p>
       ) : (
         <ul className="-mx-2 max-h-[50vh] divide-y divide-linie overflow-y-auto">

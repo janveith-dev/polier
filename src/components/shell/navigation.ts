@@ -1,17 +1,26 @@
 import type { LinkProps } from '@tanstack/react-router'
 import {
+  BarChart3,
+  Building2,
   CalendarCheck,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   Clock,
+  FileInput,
   FileText,
   Filter,
   HardHat,
+  Handshake,
   LayoutDashboard,
+  Link2,
   ListChecks,
   Receipt,
   Ruler,
   Settings,
+  ShieldCheck,
+  ShoppingCart,
+  Truck,
   Users,
   Wrench,
   type LucideIcon,
@@ -21,6 +30,8 @@ import type { Rolle } from '#/lib/kontext'
 export interface NavPunkt {
   zu: NonNullable<LinkProps['to']>
   label: string
+  /** Kurzform für die untere Leiste auf dem Handy */
+  kurz?: string
   icon: LucideIcon
   rollen: readonly Rolle[]
 }
@@ -33,21 +44,23 @@ export interface NavGruppe {
 const ALLE = ['admin', 'buero', 'monteur'] as const
 const BUERO = ['admin', 'buero'] as const
 
+// Gruppen und Reihenfolge wie im bisherigen Polier, damit sich niemand neu
+// zurechtfinden muss. Was es hier noch nicht gibt, steht auch nicht im Menü.
 export const NAVIGATION: NavGruppe[] = [
   {
     titel: 'Start',
     punkte: [
-      { zu: '/meine-woche', label: 'Meine Woche', icon: CalendarCheck, rollen: ['monteur'] },
-      { zu: '/dashboard', label: 'Übersicht', icon: LayoutDashboard, rollen: BUERO },
+      { zu: '/meine-woche', label: 'Meine Woche', kurz: 'Woche', icon: CalendarCheck, rollen: ['monteur'] },
+      { zu: '/dashboard', label: 'Dashboard', kurz: 'Start', icon: LayoutDashboard, rollen: BUERO },
     ],
   },
   {
     titel: 'Vertrieb',
     punkte: [
-      { zu: '/pipeline', label: 'Anfragen', icon: Filter, rollen: BUERO },
+      { zu: '/pipeline', label: 'Pipeline', icon: Filter, rollen: BUERO },
       { zu: '/angebote', label: 'Angebote', icon: FileText, rollen: BUERO },
       { zu: '/kunden', label: 'Kunden', icon: Users, rollen: ALLE },
-      { zu: '/katalog', label: 'Leistungen', icon: ClipboardList, rollen: BUERO },
+      { zu: '/objekte', label: 'Objekte', icon: Building2, rollen: ALLE },
     ],
   },
   {
@@ -55,19 +68,30 @@ export const NAVIGATION: NavGruppe[] = [
     punkte: [
       { zu: '/auftraege', label: 'Aufträge', icon: HardHat, rollen: ALLE },
       { zu: '/planung', label: 'Plantafel', icon: CalendarRange, rollen: ALLE },
+      { zu: '/zeiterfassung', label: 'Zeiterfassung', kurz: 'Zeiten', icon: Clock, rollen: ALLE },
       { zu: '/aufmass', label: 'Aufmaß', icon: Ruler, rollen: ALLE },
-      { zu: '/zeiterfassung', label: 'Zeiten', icon: Clock, rollen: ALLE },
+      { zu: '/protokolle', label: 'Protokolle', icon: ClipboardCheck, rollen: ALLE },
+      { zu: '/fahrzeuge', label: 'Fahrzeuge', icon: Truck, rollen: BUERO },
+      { zu: '/subunternehmer', label: 'Subunternehmer', icon: Handshake, rollen: BUERO },
     ],
   },
   {
     titel: 'Kaufmännisch',
-    punkte: [{ zu: '/rechnungen', label: 'Rechnungen', icon: Receipt, rollen: BUERO }],
+    punkte: [
+      { zu: '/rechnungen', label: 'Rechnungen', icon: Receipt, rollen: BUERO },
+      { zu: '/eingangsrechnungen', label: 'Eingangsrechnungen', icon: FileInput, rollen: BUERO },
+      { zu: '/bestellungen', label: 'Bestellungen', icon: ShoppingCart, rollen: BUERO },
+      { zu: '/katalog', label: 'Katalog', icon: ClipboardList, rollen: BUERO },
+      { zu: '/auswertung', label: 'Auswertung', icon: BarChart3, rollen: BUERO },
+    ],
   },
   {
     titel: 'Service',
     punkte: [
       { zu: '/wartung', label: 'Wartung', icon: Wrench, rollen: ALLE },
+      { zu: '/gewaehrleistung', label: 'Gewährleistung', icon: ShieldCheck, rollen: BUERO },
       { zu: '/aufgaben', label: 'Nachfassen', icon: ListChecks, rollen: BUERO },
+      { zu: '/kundenlinks', label: 'Kundenlinks', icon: Link2, rollen: BUERO },
     ],
   },
   {
@@ -76,7 +100,7 @@ export const NAVIGATION: NavGruppe[] = [
   },
 ]
 
-/** Untere Leiste auf dem Handy: die vier häufigsten Ziele je Rolle. */
+/** Untere Leiste auf dem Handy: die vier häufigsten Ziele je Rolle. Daneben steht „Menü“ für alles andere. */
 export function leistenPunkte(rolle: Rolle): NavPunkt[] {
   const alle = NAVIGATION.flatMap((g) => g.punkte)
   const ziele: NavPunkt['zu'][] =

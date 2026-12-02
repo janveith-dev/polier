@@ -11,7 +11,10 @@ import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type Auftrag
 import { AbnahmeKarte, BautagebuchKarte, MaengelKarte, TermineKarte, ZeitenKarte } from '#/features/auftraege/baustelle-karten'
 import { AngeboteKarte, RechnungenKarte } from '#/features/auftraege/kaufmaennisch-karten'
 import { DateienKarte } from '#/features/dateien/dateien'
+import { MaterialKarte } from '#/features/material/karte'
 import { name } from '#/features/mitarbeiter/abfragen'
+import { NachkalkulationKarte } from '#/features/nachkalkulation/karte'
+import { SubunternehmerEinsaetzeKarte } from '#/features/subunternehmer/einsaetze-karte'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { istBuero, useKontext } from '#/lib/kontext'
 import { datum } from '#/lib/format'
@@ -197,6 +200,9 @@ function AuftragSeite() {
 
           {buero && <AngeboteKarte auftrag={auftrag} />}
           {buero && <RechnungenKarte auftrag={auftrag} />}
+          {buero && <NachkalkulationKarte auftragId={auftragId} auftragStatus={auftrag.status} />}
+          <MaterialKarte auftragId={auftragId} auftragStatus={auftrag.status} />
+          {buero && <SubunternehmerEinsaetzeKarte auftragId={auftragId} />}
           <BautagebuchKarte auftragId={auftragId} />
           <MaengelKarte auftragId={auftragId} />
           <DateienKarte bezug="auftrag" bezugId={auftragId} />

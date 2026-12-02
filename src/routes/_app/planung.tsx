@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { CalendarRange, Plus } from 'lucide-react'
+import { CalendarRange, Plus, Truck } from 'lucide-react'
 import { Avatar, Karte, Laden, Leer, Seitenkopf } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { mitarbeiterAbfrage, name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
@@ -346,6 +346,12 @@ function TerminChip({
       </span>
       <span className={cn('block font-semibold', gross ? '' : 'line-clamp-2')}>{termin.titel}</span>
       {ort && <span className={cn('block opacity-85', !gross && 'truncate')}>{ort}</span>}
+      {termin.fahrzeuge && (
+        <span className={cn('flex items-center gap-1 text-[0.86em] opacity-85', !gross && 'truncate')}>
+          <Truck className="h-3 w-3 shrink-0" strokeWidth={1.8} aria-hidden />
+          <span className="truncate">{termin.fahrzeuge.name}</span>
+        </span>
+      )}
       {mitarbeiter && weitere > 0 && <span className="block text-[0.86em] opacity-75">+ {weitere} weitere</span>}
     </button>
   )

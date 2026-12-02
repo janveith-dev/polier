@@ -28,7 +28,7 @@ function Pipeline() {
   return (
     <>
       <Seitenkopf
-        titel="Anfragen"
+        titel="Pipeline"
         untertitel={
           anfragen && anfragen.length > 0 ? (
             <>

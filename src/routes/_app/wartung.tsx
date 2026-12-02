@@ -1,12 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Reiter, Seitenkopf } from '#/components/ui/bausteine'
 import { AnlagenReiter } from '#/features/wartung/anlagen'
-import { GewaehrleistungReiter } from '#/features/wartung/gewaehrleistung'
 import { VertraegeReiter } from '#/features/wartung/vertraege'
 import { vertraegeAbfrage } from '#/features/wartung/abfragen'
 
-type WartungReiter = 'vertraege' | 'anlagen' | 'gewaehrleistung'
-const REITER: WartungReiter[] = ['vertraege', 'anlagen', 'gewaehrleistung']
+type WartungReiter = 'vertraege' | 'anlagen'
+const REITER: WartungReiter[] = ['vertraege', 'anlagen']
 
 export const Route = createFileRoute('/_app/wartung')({
   validateSearch: (s: Record<string, unknown>): { reiter?: WartungReiter } => ({
@@ -21,7 +20,7 @@ function Wartung() {
   const navigate = Route.useNavigate()
   return (
     <>
-      <Seitenkopf titel="Wartung" untertitel="Verträge, Anlagen und Gewährleistungsfristen" />
+      <Seitenkopf titel="Wartung" untertitel="Wartungsverträge und Anlagen" />
       <Reiter
         className="mb-5"
         aktiv={reiter}
@@ -29,12 +28,10 @@ function Wartung() {
         werte={[
           { wert: 'vertraege', label: 'Verträge' },
           { wert: 'anlagen', label: 'Anlagen' },
-          { wert: 'gewaehrleistung', label: 'Gewährleistung' },
         ]}
       />
       {reiter === 'vertraege' && <VertraegeReiter />}
       {reiter === 'anlagen' && <AnlagenReiter />}
-      {reiter === 'gewaehrleistung' && <GewaehrleistungReiter />}
     </>
   )
 }

@@ -4,7 +4,7 @@ import { kontextAbfrage } from '#/lib/kontext'
 import { mitarbeiterAbfrage } from '#/features/mitarbeiter/abfragen'
 
 export type Nummernkreis = Zeile<'nummernkreise'>
-export type NummernArt = 'kunde' | 'angebot' | 'auftrag' | 'rechnung'
+export type NummernArt = 'kunde' | 'angebot' | 'auftrag' | 'rechnung' | 'bestellung'
 
 /** Stammdaten des eigenen Betriebs. Danach lädt der Kontext neu, damit Shell und Belege den neuen Stand zeigen. */
 export function useBetriebSpeichern(betriebId: string) {

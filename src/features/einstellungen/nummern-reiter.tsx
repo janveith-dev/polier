@@ -11,8 +11,9 @@ const ARTEN: Record<NummernArt, { titel: string; text: string }> = {
   angebot: { titel: 'Angebotsnummern', text: 'Vergeben beim Anlegen eines Angebots.' },
   auftrag: { titel: 'Auftragsnummern', text: 'Vergeben, sobald aus einem Angebot ein Auftrag wird.' },
   rechnung: { titel: 'Rechnungsnummern', text: 'Vergeben beim Festschreiben. Stornorechnungen laufen im selben Kreis.' },
+  bestellung: { titel: 'Bestellnummern', text: 'Vergeben beim Anlegen einer Bestellung.' },
 }
-const REIHENFOLGE: NummernArt[] = ['kunde', 'angebot', 'auftrag', 'rechnung']
+const REIHENFOLGE: NummernArt[] = ['kunde', 'angebot', 'auftrag', 'rechnung', 'bestellung']
 
 function KreisFormular({ kreis }: { kreis: Nummernkreis }) {
   const speichern = useNummernkreisSpeichern()

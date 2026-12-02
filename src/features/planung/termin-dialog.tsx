@@ -2,19 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { endOfDay, format, parseISO, startOfDay } from 'date-fns'
-import { ExternalLink, MapPin, Phone, Trash2 } from 'lucide-react'
+import { ExternalLink, MapPin, Phone, Trash2, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Avatar, Meldung } from '#/components/ui/bausteine'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
+import { fahrzeugeAbfrage } from '#/features/fahrzeuge/abfragen'
 import { name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
 import { cn } from '#/lib/cn'
 import { anschrift, datum, datumZeit, initialen, isoDatum, lokalDatumZeit } from '#/lib/format'
 import { TERMIN_ARTEN } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
-import { einsatzort, kartenLink, kundeVon, useTerminLoeschen, useTerminSpeichern, type PlanTermin } from './abfragen'
+import { einsatzort, fahrzeugBelegungAbfrage, kartenLink, kundeVon, useTerminLoeschen, useTerminSpeichern, type PlanTermin } from './abfragen'
 
 export interface TerminVorgabe {
   tag: Date
@@ -31,6 +32,7 @@ interface Werte {
   beginnTag: string
   endeTag: string
   mitarbeiterIds: string[]
+  fahrzeug_id: string
   ort: string
   notiz: string
 }
@@ -47,6 +49,7 @@ function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | und
       beginnTag: isoDatum(parseISO(termin.beginn)),
       endeTag: isoDatum(parseISO(termin.ende)),
       mitarbeiterIds: termin.termin_mitarbeiter.map((z) => z.mitarbeiter_id),
+      fahrzeug_id: termin.fahrzeug_id ?? '',
       ort: termin.ort ?? '',
       notiz: termin.notiz ?? '',
     }
@@ -62,6 +65,7 @@ function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | und
     beginnTag: tag,
     endeTag: tag,
     mitarbeiterIds: vorgabe?.mitarbeiterId ? [vorgabe.mitarbeiterId] : [],
+    fahrzeug_id: '',
     ort: '',
     notiz: '',
   }
@@ -86,6 +90,7 @@ export function TerminDialog({ offen, onOffen, termin, vorgabe, mitarbeiter }: T
 
 function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: PlanTermin; vorgabe?: TerminVorgabe; mitarbeiter: Mitarbeiter[]; onFertig: () => void }) {
   const { data: auftraege = [] } = useQuery(auftraegeAuswahlAbfrage)
+  const { data: fahrzeuge = [] } = useQuery(fahrzeugeAbfrage)
   const speichern = useTerminSpeichern()
   const loeschen = useTerminLoeschen()
   const [werte, setWerte] = useState<Werte>(() => startwerte(termin, vorgabe))
@@ -96,6 +101,17 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
   const [ortVonHand, setOrtVonHand] = useState(Boolean(termin?.ort))
 
   const setze = <K extends keyof Werte>(feld: K, wert: Werte[K]) => setWerte((alt) => ({ ...alt, [feld]: wert }))
+
+  // Zeitraum wie beim Speichern, für die Frage, ob das Fahrzeug schon vergeben ist.
+  const von = werte.ganztaegig ? startOfDay(parseISO(werte.beginnTag)) : new Date(werte.beginn)
+  const bis = werte.ganztaegig ? endOfDay(parseISO(werte.endeTag || werte.beginnTag)) : new Date(werte.ende)
+  const zeitGueltig = !Number.isNaN(von.getTime()) && !Number.isNaN(bis.getTime()) && bis >= von
+  const { data: belegt = [] } = useQuery({
+    ...fahrzeugBelegungAbfrage(werte.fahrzeug_id, zeitGueltig ? von.toISOString() : '', zeitGueltig ? bis.toISOString() : '', termin?.id),
+    enabled: werte.fahrzeug_id !== '' && zeitGueltig,
+  })
+  // Was in Wartung oder ausgemustert ist, lässt sich nicht neu einplanen.
+  const fahrzeugWahl = fahrzeuge.filter((f) => f.status === 'verfuegbar' || f.id === werte.fahrzeug_id)
 
   // Wer zugeteilt ist, bleibt wählbar, auch wenn er inzwischen inaktiv ist.
   const waehlbar = mitarbeiter.filter((m) => m.aktiv || werte.mitarbeiterIds.includes(m.id))
@@ -151,6 +167,7 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
           beginn: beginn.toISOString(),
           ende: ende.toISOString(),
           ganztaegig: werte.ganztaegig,
+          fahrzeug_id: werte.fahrzeug_id || null,
           ort: werte.ort.trim() || null,
           notiz: werte.notiz.trim() || null,
         },
@@ -289,6 +306,28 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
           )}
         </fieldset>
 
+        {fahrzeugWahl.length > 0 && (
+          <Feld label="Fahrzeug oder Gerät" className="sm:col-span-2">
+            {(id) => (
+              <Auswahl id={id} value={werte.fahrzeug_id} onChange={(e) => setze('fahrzeug_id', e.target.value)}>
+                <option value="">Keins</option>
+                {fahrzeugWahl.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                    {f.kennzeichen ? ` · ${f.kennzeichen}` : ''}
+                    {f.status !== 'verfuegbar' ? ' (nicht verfügbar)' : ''}
+                  </option>
+                ))}
+              </Auswahl>
+            )}
+          </Feld>
+        )}
+        {werte.fahrzeug_id !== '' && belegt.length > 0 && (
+          <Meldung className="sm:col-span-2">
+            Schon eingeplant in dieser Zeit: {belegt.map((b) => `„${b.titel}“ (${datumZeit(b.beginn)})`).join(', ')}. Speichern geht trotzdem.
+          </Meldung>
+        )}
+
         <Feld label="Ort" className="sm:col-span-2" hinweis="Leer lassen, wenn es die Anschrift des Kunden ist.">
           {(id) => (
             <Eingabe
@@ -385,6 +424,15 @@ export function TerminAnsicht({ termin, onOffen, mitarbeiter }: { termin: PlanTe
             </Angabe>
           )}
           <Angabe label="Wer ist dabei">{dabei.length > 0 ? dabei.map((m) => name(m)).join(', ') : 'Noch niemand zugeteilt'}</Angabe>
+          {termin.fahrzeuge && (
+            <Angabe label="Fahrzeug oder Gerät">
+              <span className="inline-flex items-center gap-2">
+                <Truck className="h-4 w-4 text-grau" strokeWidth={1.7} />
+                {termin.fahrzeuge.name}
+                {termin.fahrzeuge.kennzeichen && <span className="zahl text-grau">{termin.fahrzeuge.kennzeichen}</span>}
+              </span>
+            </Angabe>
+          )}
           {termin.notiz && (
             <Angabe label="Notiz">
               <span className="whitespace-pre-wrap">{termin.notiz}</span>

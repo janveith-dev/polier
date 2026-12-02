@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-6 lg:px-8 lg:pb-12 print:max-w-none print:p-0">{children}</main>
 
       <nav
-        className="nicht-drucken fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-linie bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="nicht-drucken fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linie bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Schnellzugriff"
       >
         {leistenPunkte(rolle).map((p) => (
@@ -203,9 +203,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={cn('flex h-14 flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold', aktiv(p) ? 'text-signal-hover' : 'text-grau')}
           >
             <p.icon className="h-5 w-5" strokeWidth={1.7} />
-            {p.label}
+            {p.kurz ?? p.label}
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => setMenueOffen(true)}
+          className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold text-grau"
+          aria-label="Alle Bereiche öffnen"
+        >
+          <Menu className="h-5 w-5" strokeWidth={1.7} />
+          Menü
+        </button>
       </nav>
 
       <Suche offen={sucheOffen} onOffen={setSucheOffen} />

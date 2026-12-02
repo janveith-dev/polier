@@ -2,12 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Reiter, Seitenkopf } from '#/components/ui/bausteine'
 import { AboReiter } from '#/features/einstellungen/abo-reiter'
 import { BetriebReiter } from '#/features/einstellungen/betrieb-reiter'
+import { KostenReiter } from '#/features/einstellungen/kosten-reiter'
 import { MitarbeiterReiter } from '#/features/einstellungen/mitarbeiter-reiter'
 import { NummernReiter } from '#/features/einstellungen/nummern-reiter'
 import { nurAdmin, useKontext } from '#/lib/kontext'
 
-export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'nummern' | 'abo'
-const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'nummern', 'abo']
+export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'kosten' | 'nummern' | 'abo'
+const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'kosten', 'nummern', 'abo']
 
 export const Route = createFileRoute('/_app/einstellungen')({
   validateSearch: (s: Record<string, unknown>): { reiter?: EinstellungenReiter } => ({
@@ -32,12 +33,14 @@ function Einstellungen() {
         werte={[
           { wert: 'betrieb', label: 'Betrieb' },
           { wert: 'mitarbeiter', label: 'Mitarbeiter' },
+          { wert: 'kosten', label: 'Kostensätze' },
           { wert: 'nummern', label: 'Nummernkreise' },
           { wert: 'abo', label: 'Abo' },
         ]}
       />
       {reiter === 'betrieb' && <BetriebReiter />}
       {reiter === 'mitarbeiter' && <MitarbeiterReiter />}
+      {reiter === 'kosten' && <KostenReiter />}
       {reiter === 'nummern' && <NummernReiter />}
       {reiter === 'abo' && <AboReiter />}
     </>

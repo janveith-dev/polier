@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { Dialog } from '#/components/ui/dialog'
 import { Formular, type FeldDef } from '#/components/formular'
 import { ANFRAGE_QUELLEN, KUNDEN_ARTEN } from '#/lib/status'
-import { useKundeSpeichern, useObjektSpeichern, type Kunde, type Objekt } from './abfragen'
+import { OBJEKT_TYPEN, useKundeSpeichern, useObjektSpeichern, type Kunde, type Objekt } from './abfragen'
 
 type KundeWerte = {
   art: string
@@ -87,10 +87,20 @@ export function KundeDialog({ offen, onOffen, kunde, onGespeichert }: { offen: b
   )
 }
 
-type ObjektWerte = { bezeichnung: string; strasse: string | null; plz: string | null; ort: string | null; notiz: string | null }
+type ObjektWerte = {
+  bezeichnung: string
+  objekttyp: string | null
+  baujahr: number | null
+  strasse: string | null
+  plz: string | null
+  ort: string | null
+  notiz: string | null
+}
 
 const OBJEKT_FELDER: FeldDef<ObjektWerte>[] = [
   { name: 'bezeichnung', label: 'Bezeichnung', pflicht: true, platzhalter: 'z. B. Wohnhaus, Praxis, Halle 2', spalten: 2 },
+  { name: 'objekttyp', label: 'Art des Objekts', art: 'auswahl', optionen: Object.entries(OBJEKT_TYPEN).map(([wert, label]) => ({ wert, label })) },
+  { name: 'baujahr', label: 'Baujahr', art: 'ganzzahl', platzhalter: 'z. B. 1978' },
   { name: 'strasse', label: 'Straße und Hausnummer', spalten: 2 },
   { name: 'plz', label: 'PLZ' },
   { name: 'ort', label: 'Ort' },
@@ -106,6 +116,8 @@ export function ObjektDialog({ offen, onOffen, kunde, objekt }: { offen: boolean
         felder={OBJEKT_FELDER}
         start={{
           bezeichnung: objekt?.bezeichnung ?? '',
+          objekttyp: objekt?.objekttyp ?? null,
+          baujahr: objekt?.baujahr ?? null,
           strasse: objekt?.strasse ?? kunde.strasse,
           plz: objekt?.plz ?? kunde.plz,
           ort: objekt?.ort ?? kunde.ort,
@@ -114,6 +126,7 @@ export function ObjektDialog({ offen, onOffen, kunde, objekt }: { offen: boolean
         absenden="Speichern"
         onAbbrechen={() => onOffen(false)}
         onAbsenden={async (werte) => {
+          if (werte.baujahr !== null && (werte.baujahr < 1500 || werte.baujahr > 2100)) throw new Error('Das Baujahr liegt zwischen 1500 und 2100.')
           await speichern.mutateAsync({ id: objekt?.id, werte: { ...werte, kunde_id: kunde.id } })
           toast.success('Objekt gespeichert')
           onOffen(false)

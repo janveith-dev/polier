@@ -182,7 +182,9 @@ function KundeSeite() {
                   <li key={o.id} className="flex items-start gap-3 px-5 py-3">
                     <Building2 className="mt-1 h-4 w-4 shrink-0 text-grau" strokeWidth={1.7} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{o.bezeichnung}</p>
+                      <ZeilenLink to="/objekte/$objektId" params={{ objektId: o.id }}>
+                        {o.bezeichnung}
+                      </ZeilenLink>
                       <p className="text-sm text-grau">{anschrift(o) || 'Ohne Anschrift'}</p>
                       {o.notiz && <p className="mt-0.5 whitespace-pre-wrap text-sm">{o.notiz}</p>}
                     </div>

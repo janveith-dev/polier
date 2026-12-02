@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { endOfMonth, startOfMonth, subMonths } from 'date-fns'
-import { Download, Plus, Receipt } from 'lucide-react'
+import { Download, ListChecks, Plus, Receipt } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, Laden, Leer, Meldung, Reiter, Seitenkopf, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Eingabe, Feld } from '#/components/ui/eingabe'
-import { Knopf } from '#/components/ui/knopf'
+import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { KundeWahl } from '#/features/kunden/kunde-wahl'
 import { dateiSpeichern, datevRechnungenLaden, rechnungenAbfrage } from '#/features/rechnungen/abfragen'
@@ -66,6 +66,10 @@ function RechnungenListe() {
         }
         aktionen={
           <>
+            <KnopfLink to="/rechnungen/offene-posten" variante="sekundaer">
+              <ListChecks className="h-4 w-4" />
+              Offene Posten
+            </KnopfLink>
             <Knopf variante="sekundaer" onClick={() => setDatev(true)}>
               <Download className="h-4 w-4" />
               DATEV-Export
