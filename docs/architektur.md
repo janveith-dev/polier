@@ -7,7 +7,7 @@ Die Entscheidungen hinter dem Neubau und ihre Gründe. Wer etwas ändern will, f
 1. **Die Datenbank schützt die Daten, nicht die Oberfläche.** Mandantentrennung, Rollen und Lesemodus sind RLS-Regeln und Trigger. Die Oberfläche blendet nur aus, was ohnehin nicht geht.
 2. **Was Folgen hat, läuft als eine Transaktion in der Datenbank.** Festschreiben, Storno, Annahme, Versand und Mahnung sind Funktionen. Sie vergeben Nummern, frieren Adressen ein und setzen Folgestatus in einem Schritt.
 3. **Ein Rechenweg.** Der Editor rechnet in TypeScript (`src/lib/geld.ts`), die Datenbank in SQL (generierte Spalte, Summen-Trigger). Ein Test vergleicht beide auf den Cent.
-4. **Wenige Tabellen, eine Sprache.** 31 Tabellen statt 94, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
+4. **Wenige Tabellen, eine Sprache.** 47 Tabellen, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
 
 ## Stack
 
@@ -33,9 +33,9 @@ Der angemeldete Bereich (`src/routes/_app.tsx`) rendert nur im Browser (`ssr: fa
 | --- | --- | --- |
 | Inhaber (`admin`) | alles | alles, dazu Einstellungen und Mitarbeiter |
 | Büro (`buero`) | alles außer Einstellungen | Vertrieb, Baustelle, Kaufmännisch, Service |
-| Monteur (`monteur`) | Kunden, Aufträge, Plantafel, Wartung, eigene Zeiten | eigene Zeiten, Bautagebuch, Mängel, erledigte Wartungen |
+| Monteur (`monteur`) | Kunden, Objekte, Aufträge, Plantafel, Wartung, Aufmaß, Protokolle, eigene Zeiten | eigene Zeiten, Bautagebuch, Mängel, Aufmaß, Protokolle, Materialbuchungen, erledigte Wartungen |
 
-Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsichtbar.
+Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerbestand, Eingangsrechnungen, Kostenbuchungen, Subunternehmer und Kontoumsätze sind für Monteure per RLS unsichtbar. Fahrzeuge, Gewährleistungsfristen und Protokollvorlagen lesen alle, pflegen darf sie das Büro. Die Kostensätze sieht nur der Inhaber; das Büro bekommt die Summe je Auftrag über die Nachkalkulation.
 
 ## Test und Lesemodus
 
@@ -56,6 +56,32 @@ Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsi
 - Gespeichert werden nur die Maße. Flächen rechnet `src/features/aufmass/rechnen.ts` bei der Anzeige: Wand = Umfang × Höhe + Zuschlag − Abzüge, Decke und Boden = Länge × Breite + Zuschlag, Umfang abzüglich der Türbreiten (für Sockelleisten). Jeder Raum wird auf zwei Stellen gerundet, die Summe addiert die gerundeten Raumwerte. So stimmt das Aufmaßblatt mit dem Taschenrechner überein.
 - `vob_uebermessen` am Aufmaß: Öffnungen bis 2,5 m² Einzelgröße werden nicht abgezogen (VOB/C DIN 18363). Der Schalter gilt für das ganze Aufmaß.
 - Das Blitzangebot (`blitz.ts`, `blitz-dialog.tsx`) ordnet jeder gewählten Katalogleistung eine Mengenquelle zu: Wand, Decke, Boden, Umfang, Türen, Fenster, Räume oder eine feste Menge. Der Vorschlag kommt aus Einheit und Kurztext. Daraus entsteht ein normales Angebot im Entwurf, auf Wunsch je Raum mit Titel. Das Aufmaß merkt sich das Angebot, das Angebot weiß nichts vom Aufmaß und bleibt frei bearbeitbar.
+
+## Einkauf und Lager
+
+- `lieferanten`, `bestellungen`, `bestell_positionen`, `lagerbestand`. Eine Bestellung hängt am Auftrag oder geht ans Lager. Positionen lassen sich nur im Entwurf ändern.
+- `wareneingang_buchen` bucht gelieferte Mengen in einer Transaktion: Mit Auftrag entsteht eine Kostenbuchung zum Einkaufspreis, ohne Auftrag wächst der Lagerbestand. Der Status der Bestellung (teilgeliefert, geliefert) folgt daraus.
+- `material_buchungen` hält, was auf der Baustelle verbraucht wurde. Kommt es aus dem Lager, sinkt der Bestand und es entsteht die Kostenbuchung zum Einkaufspreis aus dem Katalog; beim Löschen geht beides zurück. Monteure buchen Material, sehen aber keine Preise: Namen und Einheiten liefert `katalog_namen()`.
+- Der Bestellvorschlag (`src/features/einkauf/rechnen.ts`) rechnet im Browser: Material aus dem angenommenen Angebot, abzüglich schon Bestelltem und Lagerbestand, gruppiert nach Lieferant.
+
+## Kosten und Nachkalkulation
+
+- Soll kommt aus den Positionen der angenommenen Angebote: Einkaufspreis mal Menge, bei Lohn die Stunden mal Kostensatz. Stunden stehen in der Position oder ergeben sich aus dem Positionswert geteilt durch den Verrechnungssatz des Betriebs.
+- Ist kommt aus erfassten Zeiten mal Kostensatz (`kostensaetze`, je Mitarbeiter oder Standard), aus `kostenbuchungen` und aus `eingangsrechnungen` mit Auftrag. Liegt zur Bestellung eine Eingangsrechnung am selben Auftrag vor, zählt die Rechnung und der Wareneingang nicht mehr.
+- Gerechnet wird in der Datenbank (`intern.nachkalkulation`), ausgeliefert nur an das Büro über `auftrag_nachkalkulation` und `auswertung_auftraege`. So stimmen Auftragsseite und Auswertung überein, und Kostensätze verlassen die Datenbank nicht einzeln.
+- Die Ampel steht in `src/features/nachkalkulation/rechnen.ts`: bis 5 % über Soll grün, bis 15 % gelb, darüber rot. Solange ein Auftrag läuft, zeigt die Karte den Verbrauch vom Soll statt einer Ersparnis und rechnet den Deckungsbeitrag je Kostenart mit dem höheren Wert aus Soll und Ist. In die Summen der Auswertung zählen nur fertige Aufträge.
+- Eingangsrechnungen ohne Auftrag sind Betriebskosten und erscheinen in der Auswertung nach Kategorie.
+
+## Kontoauszug
+
+- Die CSV-Datei liest der Browser (`src/features/bank/kontoauszug.ts`): Trennzeichen und Zeichensatz erkennt er selbst, die Spalten findet er über die Überschriften. Übernommen werden nur gebuchte Zahlungseingänge. Jede Zeile bekommt eine Referenz aus ihrem Inhalt, ein zweiter Import derselben Datei legt nichts doppelt an.
+- Der Vorschlag vergleicht Rechnungsnummer im Verwendungszweck, Betrag und Name. „Sicher" ist nur Nummer und Betrag zusammen. Das Buchen selbst macht `bankbuchung_zuordnen`: Zahlung anlegen und Umsatz verknüpfen in einer Transaktion.
+
+## Protokolle
+
+- `protokoll_vorlagen` und `protokolle` halten Felder, Werte und Mängelliste als jsonb. Ein Protokoll kopiert die Felder der Vorlage beim Anlegen; spätere Änderungen an der Vorlage ändern alte Protokolle nicht.
+- `src/features/protokolle/typen.ts` liest das jsonb in feste Typen und wirft weg, was nicht passt. Die Oberfläche speichert beim Tippen zwischen und holt das Speichern nach, wenn das Netz wieder da ist.
+- Nach dem Abschluss steht der Inhalt fest, nur die Mängelliste lebt weiter. Wieder öffnen und die Freigabe fürs Kundenportal sind dem Büro vorbehalten, beides prüft ein Trigger. Unterschriften nimmt die Tabelle nur als gezeichnetes PNG an.
 
 ## Fotos und Dateien
 
@@ -83,7 +109,9 @@ Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsi
 | `tests/db/kette.test.ts` | Angebot, Portal, Auftrag, Abschlag, Schlussrechnung, Zahlung, Mahnung, Storno, Pflichtangaben |
 | `tests/db/rechenkern.test.ts` | TypeScript und SQL rechnen gleich |
 | `tests/db/aufmass-dateien.test.ts` | Aufmaß für alle Rollen, Mandantentrennung, Upload nur in den eigenen Ordner, Löschregeln, Lesemodus, Aufräumen der Verweise |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Design-Tokens |
+| `tests/db/baustelle-erweitert.test.ts` | Fahrzeuge, Subunternehmer, Protokolle (Abschluss, Wieder öffnen, Unterschrift nur als PNG), Gewährleistung, Rollen und Mandantentrennung |
+| `tests/db/einkauf-kosten.test.ts` | Bestellung und Wareneingang, Lager, Materialbuchung, Eingangsrechnungen, Kostensätze nur für den Inhaber, Nachkalkulation, Auswertung, Zuordnung von Kontoumsätzen |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens |
 
 ## Bekannte Schwächen
 
@@ -93,3 +121,8 @@ Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsi
 - Dateien im Storage können ohne Verweis zurückbleiben, wenn der Browser zwischen dem Löschen des Datensatzes und dem Löschen der Datei abbricht. Ein Aufräumlauf fehlt.
 - Das Blitzangebot legt Angebot, Positionen und die Verknüpfung in drei Aufrufen an, nicht in einer Transaktion.
 - Listen laden bis zu 1.000 Zeilen und filtern im Browser. Für größere Betriebe braucht es serverseitige Suche und Seiten.
+- Der Verrechnungssatz am Mitarbeiter (`stundensatz_cents`) ist für Monteure über die API lesbar. Die Kostensätze sind es nicht.
+- Der Bestellvorschlag legt Bestellung und Positionen in zwei Aufrufen an und räumt die leere Bestellung auf, wenn der zweite scheitert.
+- Der Kontoauszug-Import kennt nur CSV und nur Zahlungseingänge. Ausgänge lassen sich den Eingangsrechnungen nicht zuordnen.
+- Bearbeiten zwei Leute dasselbe Protokoll, gewinnt der letzte Schreiber. Der Mangel im Protokoll und der daraus angelegte Mangel am Auftrag werden danach nicht abgeglichen.
+- Fotos an einem abgeschlossenen Protokoll sperrt nur die Oberfläche; die Tabelle `dateien` kennt den Protokollstatus nicht.

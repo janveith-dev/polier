@@ -7,12 +7,16 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Bereich | Umfang |
 | --- | --- |
 | Konto und Betrieb | Registrierung, Onboarding, 30-Tage-Test, Lesemodus nach Testende, Rollen Inhaber, Büro, Monteur, Einladung per E-Mail-Adresse |
-| Vertrieb | Kunden mit Objekten, Anfrage-Pipeline (Kanban mit Verlustgründen und Auswertung je Quelle), Leistungskatalog mit Starter-Katalog je Gewerk, Angebote und Nachträge mit Positionseditor, Druckansicht, Nachfassen |
+| Vertrieb | Kunden, Objekte mit eigener Liste und Detailseite, Anfrage-Pipeline (Kanban mit Verlustgründen und Auswertung je Quelle), Katalog mit Starter-Katalog je Gewerk, Angebote und Nachträge mit Positionseditor, Druckansicht, Nachfassen |
 | Aufmaß | Räume mit Länge, Breite, Höhe, Zuschlägen und Abzügen für Türen, Fenster und Öffnungen, wahlweise nach VOB übermessen, Fotos je Raum, Aufmaßblatt zum Drucken. Blitzangebot: Leistungen aus dem Katalog wählen, die Mengen kommen aus den Flächen |
-| Kundenportal | Angebot per Link ohne Konto ansehen, mit Unterschrift annehmen oder ablehnen, Öffnungen im Verlauf, Rechnung mit GiroCode |
-| Baustelle | Aufträge mit Abnahme und Gewährleistung (BGB, VOB), Plantafel, Zeiterfassung mit Stempeluhr, Meine Woche für Monteure, Bautagebuch, Mängel, Fotos und Dateien an Auftrag, Bautagebuch und Mangel |
-| Kaufmännisch | Rechnung, Abschlag, Schlussrechnung, Storno, Festschreibung mit fortlaufender Nummer, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel |
-| Service | Wartungsverträge mit Fälligkeitsautomatik, Anlagen, Gewährleistungsübersicht |
+| Kundenportal | Angebot per Link ohne Konto ansehen, mit Unterschrift annehmen oder ablehnen, Öffnungen im Verlauf, Rechnung mit GiroCode. Übersicht aller Kundenlinks mit Sperren und Verlängern |
+| Baustelle | Aufträge mit Abnahme und Gewährleistung (BGB, VOB), Plantafel mit Fahrzeugen und Geräten, Zeiterfassung mit Stempeluhr, Meine Woche für Monteure, Bautagebuch, Mängel, Material buchen, Fotos und Dateien |
+| Protokolle | Vorlagen mit frei definierten Feldern (sieben mitgeliefert), Ausfüllen auf dem Handy, Mängelliste, Fotos, Unterschrift von Monteur und Kunde, Abschluss, Druck |
+| Fuhrpark und Partner | Fahrzeuge und Geräte mit Prüftermin, Subunternehmer mit Nachweisen (Freistellung nach § 48b, A1, Unbedenklichkeit, Haftpflicht) und Einsätzen je Auftrag |
+| Einkauf | Lieferanten, Bestellungen mit Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot |
+| Kaufmännisch | Rechnung, Abschlag, Schlussrechnung, Storno, Festschreibung mit fortlaufender Nummer, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel. Offene Posten nach Alter, Kontoauszug als CSV einlesen und Zahlungen zuordnen. Eingangsrechnungen mit Beleg |
+| Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung mit Deckungsbeitrag, Marge und Betriebskosten, CSV-Export |
+| Service | Wartungsverträge mit Fälligkeitsautomatik, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand |
 | Übersicht | Dashboard mit Kennzahlen, Umsatzverlauf und offenen Punkten, Suche über alles (⌘K) |
 | Öffentlich | Landing und Preisseite, auf dem Server gerendert |
 
@@ -21,13 +25,13 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der Bauplan in fünf Wellen stehen in [docs/umfang.md](docs/umfang.md). Die größten Lücken:
 
 - **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild, Regeln und Freigaben: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
-- **Ganze Bereiche**: Posteingang, Visualisierung, Protokolle, Tagesrouten, Fahrzeuge, Subunternehmer, Eingangsrechnungen, Bestellungen, Auswertung, Bewertungen, Online-Termine.
+- **Ganze Bereiche**: Posteingang, Visualisierung, Tagesrouten, Bewertungen, Online-Termine.
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
 - **E-Mail**: Polier verschickt und empfängt keine Mails. Angebote gehen als Link über das eigene Mailprogramm raus.
-- **Bank und Buchhaltung**: kein Kontoauszug-Import, kein Bankabruf, keine Übertragung an Lexware Office. DATEV-Export und XRechnung stehen.
+- **Bank und Buchhaltung**: kein automatischer Bankabruf, keine Übertragung an Lexware Office. Kontoauszug als CSV, DATEV-Export und XRechnung stehen. Eingangsrechnungen werden von Hand erfasst, Belege liest noch niemand aus.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
 - **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Zeilen mit Katalogbezug und der Laser-Anschluss fehlen.
-- **Fotos** hängen an Auftrag, Bautagebuch, Mangel und Aufmaß. An Kunde, Objekt, Anfrage, Angebot und Rechnung lässt das Schema sie zu, die Oberfläche zeigt sie dort noch nicht. Im Kundenportal erscheinen keine Fotos.
+- **Fotos** hängen an Auftrag, Bautagebuch, Mangel, Aufmaß, Objekt, Protokoll, Fahrzeug, Subunternehmer, Bestellung und Eingangsrechnung. An Kunde, Anfrage, Angebot und Rechnung lässt das Schema sie zu, die Oberfläche zeigt sie dort noch nicht. Im Kundenportal erscheinen keine Fotos und keine Protokolle.
 - **App und Offline**: nicht installierbar, kein Puffer ohne Netz.
 - **Datenübernahme** aus dem bisherigen Polier: nicht gebaut. Das Schema ist neu geschnitten, eine Übernahme braucht ein eigenes Skript.
 
@@ -99,8 +103,8 @@ Was nicht in den Migrationen steckt und im Supabase-Dashboard eingestellt wird:
 | `pnpm build` | Produktions-Build für Cloudflare Workers |
 | `pnpm typecheck` | Typprüfung |
 | `pnpm test` | alle Tests (die Integrationstests brauchen die lokale Supabase) |
-| `pnpm test:unit` | nur Rechenkern, Exporte, Design-Tokens |
-| `pnpm test:db` | nur Integrationstests: Mandantentrennung, Rollen, Lesemodus, Kernkette |
+| `pnpm test:unit` | nur Rechenkern, Exporte, Kontoauszug, Nachkalkulation, Design-Tokens |
+| `pnpm test:db` | nur Integrationstests: Mandantentrennung, Rollen, Lesemodus, Kernkette, Einkauf und Kosten |
 | `pnpm db:reset` | Datenbank neu aus den Migrationen aufbauen |
 | `pnpm db:types` | TypeScript-Typen aus dem Schema erzeugen |
 | `pnpm db:demo` | Demo-Betrieb anlegen (nur lokal) |
