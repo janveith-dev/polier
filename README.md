@@ -18,15 +18,17 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 
 ## Was noch fehlt
 
-Bewusst nicht in diesem Stand, damit nichts halb fertig ausgeliefert wird:
+Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der Bauplan in fünf Wellen stehen in [docs/umfang.md](docs/umfang.md). Die größten Lücken:
 
-- **Der Polier (KI-Assistent)**: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
-- **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt.
-- **E-Mail-Versand**: Polier verschickt keine Mails. Angebote gehen als Link über das eigene Mailprogramm raus.
+- **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild, Regeln und Freigaben: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
+- **Ganze Bereiche**: Posteingang, Visualisierung, Protokolle, Tagesrouten, Fahrzeuge, Subunternehmer, Eingangsrechnungen, Bestellungen, Auswertung, Bewertungen, Online-Termine.
+- **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
+- **E-Mail**: Polier verschickt und empfängt keine Mails. Angebote gehen als Link über das eigene Mailprogramm raus.
+- **Bank und Buchhaltung**: kein Kontoauszug-Import, kein Bankabruf, keine Übertragung an Lexware Office. DATEV-Export und XRechnung stehen.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
-- **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Eine Skizze oder ein Laser-Anschluss fehlt.
+- **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Zeilen mit Katalogbezug und der Laser-Anschluss fehlen.
 - **Fotos** hängen an Auftrag, Bautagebuch, Mangel und Aufmaß. An Kunde, Objekt, Anfrage, Angebot und Rechnung lässt das Schema sie zu, die Oberfläche zeigt sie dort noch nicht. Im Kundenportal erscheinen keine Fotos.
-- Offline-Modus, Bestellwesen, Subunternehmer, Eingangsrechnungen, Bankabgleich, Lexware, Bewertungen, Terminbuchung, Aria-Anbindung.
+- **App und Offline**: nicht installierbar, kein Puffer ohne Netz.
 - **Datenübernahme** aus dem bisherigen Polier: nicht gebaut. Das Schema ist neu geschnitten, eine Übernahme braucht ein eigenes Skript.
 
 ## Technik
@@ -36,7 +38,7 @@ Bewusst nicht in diesem Stand, damit nichts halb fertig ausgeliefert wird:
 - Tailwind 4 mit den Tokens aus dem Brand Guide, eigene Komponenten auf Radix, Schriften im Paket statt von fremden Servern.
 - Vitest für Rechenkern und Exporte, Integrationstests gegen die lokale Supabase.
 
-Mehr dazu in [docs/architektur.md](docs/architektur.md), zur E-Rechnung in [docs/e-rechnung.md](docs/e-rechnung.md).
+Mehr dazu in [docs/architektur.md](docs/architektur.md), zur E-Rechnung in [docs/e-rechnung.md](docs/e-rechnung.md), zum Umfang in [docs/umfang.md](docs/umfang.md).
 
 ## Loslegen
 
