@@ -307,6 +307,41 @@ async function main() {
   ok(await mo.from('bautagebuch').insert({ auftrag_id: auftragLaeuft, datum: tag(vergangen.at(-1) ?? heute), wetter: 'trocken, 9 °C', text: '4. und 3. OG fertig gestrichen. Geländer 4. OG angeschliffen. Material für morgen reicht.' }).select('id'), 'Bautagebuch')
   ok(await mo.from('maengel').insert({ auftrag_id: auftragLaeuft, titel: 'Wasserfleck an der Decke 2. OG', beschreibung: 'Alter Wasserschaden links neben dem Fenster. Vor dem Streichen mit Isoliergrund sperren, Hausverwaltung informieren.', frist: tag(addDays(heute, 3)) }).select('id'), 'Mangel')
 
+  // Aufmaß, vom Monteur vor Ort aufgenommen
+  const aufmass = ok(
+    await mo.from('aufmasse').insert({ kunde_id: k('Seidel'), anfrage_id: anfrage('Büroetage'), titel: 'Büroetage Praxis Dr. Seidel', notiz: 'Raufaser in gutem Zustand, Decken abgehängt. Empfang hat eine Akzentwand.' }).select('id').single(),
+    'Aufmaß',
+  )
+  const raeume = ok(
+    await mo
+      .from('aufmass_raeume')
+      .insert([
+        { aufmass_id: aufmass.id, sortierung: 1, bezeichnung: 'Empfang', laenge_m: 6.4, breite_m: 4.8, hoehe_m: 2.75 },
+        { aufmass_id: aufmass.id, sortierung: 2, bezeichnung: 'Wartezimmer', laenge_m: 5.1, breite_m: 4.2, hoehe_m: 2.75 },
+        { aufmass_id: aufmass.id, sortierung: 3, bezeichnung: 'Behandlung 1', laenge_m: 4.6, breite_m: 3.9, hoehe_m: 2.75, zusatz_wand_m2: 1.8 },
+      ], { defaultToNull: false })
+      .select('id, bezeichnung'),
+    'Räume',
+  )
+  const raum = (name: string) => raeume.find((r) => r.bezeichnung === name)!.id
+  ok(
+    await mo
+      .from('aufmass_abzuege')
+      .insert(
+        [
+          { raum_id: raum('Empfang'), art: 'tuer', bezeichnung: 'Tür', breite_m: 1.01, hoehe_m: 2.135, anzahl: 2 },
+          { raum_id: raum('Empfang'), art: 'fenster', bezeichnung: 'Fensterfront', breite_m: 3.2, hoehe_m: 1.6 },
+          { raum_id: raum('Wartezimmer'), art: 'tuer', bezeichnung: 'Tür', breite_m: 0.885, hoehe_m: 2.01 },
+          { raum_id: raum('Wartezimmer'), art: 'fenster', bezeichnung: 'Fenster', breite_m: 1.2, hoehe_m: 1.4, anzahl: 2 },
+          { raum_id: raum('Behandlung 1'), art: 'tuer', bezeichnung: 'Tür', breite_m: 0.885, hoehe_m: 2.01 },
+          { raum_id: raum('Behandlung 1'), art: 'fenster', bezeichnung: 'Fenster', breite_m: 1.2, hoehe_m: 1.4 },
+        ],
+        { defaultToNull: false },
+      )
+      .select('id'),
+    'Abzüge',
+  )
+
   // Service
   const anlage = ok(await chef.from('anlagen').insert({ kunde_id: k('Wagner'), objekt_id: objekt('Einfamilienhaus'), bezeichnung: 'Holzfassade Gartenseite', hersteller: 'Lärche, lasiert', baujahr: 2019, standort: 'Gartenseite, Westen' }).select('id').single(), 'Anlage')
   ok(

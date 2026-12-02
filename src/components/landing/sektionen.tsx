@@ -90,8 +90,8 @@ const MODULE: { icon: LucideIcon; titel: string; leitsatz: string; punkte: strin
   {
     icon: FileSignature,
     titel: 'Angebot & Kundenportal',
-    leitsatz: 'Vom Angebot zur Unterschrift – ohne Papier.',
-    punkte: ['Positionen aus deinem Leistungskatalog', 'Kunde nimmt online mit Unterschrift an', 'Du siehst, wann er es geöffnet hat', 'Aus der Annahme wird der Auftrag'],
+    leitsatz: 'Vom Aufmaß zum unterschriebenen Angebot – ohne Papier.',
+    punkte: ['Blitzangebot aus Aufmaß und Katalog', 'Kunde nimmt online mit Unterschrift an', 'Du siehst, wann er es geöffnet hat', 'Aus der Annahme wird der Auftrag'],
   },
   {
     icon: CalendarRange,
@@ -103,7 +103,7 @@ const MODULE: { icon: LucideIcon; titel: string; leitsatz: string; punkte: strin
     icon: HardHat,
     titel: 'Baustelle',
     leitsatz: 'Nachweise, die im Streitfall halten.',
-    punkte: ['Bautagebuch je Auftrag', 'Mängel mit Frist', 'Abnahme mit Datum', 'Nachträge am Auftrag'],
+    punkte: ['Aufmaß je Raum, vor Ort am Handy', 'Bautagebuch mit Fotos', 'Mängel mit Foto und Frist', 'Abnahme und Nachträge am Auftrag'],
   },
   {
     icon: Receipt,

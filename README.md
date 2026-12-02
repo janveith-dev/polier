@@ -8,8 +8,9 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | --- | --- |
 | Konto und Betrieb | Registrierung, Onboarding, 30-Tage-Test, Lesemodus nach Testende, Rollen Inhaber, Büro, Monteur, Einladung per E-Mail-Adresse |
 | Vertrieb | Kunden mit Objekten, Anfrage-Pipeline (Kanban mit Verlustgründen und Auswertung je Quelle), Leistungskatalog mit Starter-Katalog je Gewerk, Angebote und Nachträge mit Positionseditor, Druckansicht, Nachfassen |
+| Aufmaß | Räume mit Länge, Breite, Höhe, Zuschlägen und Abzügen für Türen, Fenster und Öffnungen, wahlweise nach VOB übermessen, Fotos je Raum, Aufmaßblatt zum Drucken. Blitzangebot: Leistungen aus dem Katalog wählen, die Mengen kommen aus den Flächen |
 | Kundenportal | Angebot per Link ohne Konto ansehen, mit Unterschrift annehmen oder ablehnen, Öffnungen im Verlauf, Rechnung mit GiroCode |
-| Baustelle | Aufträge mit Abnahme und Gewährleistung (BGB, VOB), Plantafel, Zeiterfassung mit Stempeluhr, Meine Woche für Monteure, Bautagebuch, Mängel |
+| Baustelle | Aufträge mit Abnahme und Gewährleistung (BGB, VOB), Plantafel, Zeiterfassung mit Stempeluhr, Meine Woche für Monteure, Bautagebuch, Mängel, Fotos und Dateien an Auftrag, Bautagebuch und Mangel |
 | Kaufmännisch | Rechnung, Abschlag, Schlussrechnung, Storno, Festschreibung mit fortlaufender Nummer, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel |
 | Service | Wartungsverträge mit Fälligkeitsautomatik, Anlagen, Gewährleistungsübersicht |
 | Übersicht | Dashboard mit Kennzahlen, Umsatzverlauf und offenen Punkten, Suche über alles (⌘K) |
@@ -23,7 +24,9 @@ Bewusst nicht in diesem Stand, damit nichts halb fertig ausgeliefert wird:
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt.
 - **E-Mail-Versand**: Polier verschickt keine Mails. Angebote gehen als Link über das eigene Mailprogramm raus.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
-- Aufmaß und Blitzangebot, Offline-Modus, Datei- und Foto-Upload (Tabelle und Storage-Regeln stehen, die Oberfläche fehlt), Bestellwesen, Subunternehmer, Eingangsrechnungen, Bankabgleich, Lexware, Bewertungen, Terminbuchung, Aria-Anbindung.
+- **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Eine Skizze oder ein Laser-Anschluss fehlt.
+- **Fotos** hängen an Auftrag, Bautagebuch, Mangel und Aufmaß. An Kunde, Objekt, Anfrage, Angebot und Rechnung lässt das Schema sie zu, die Oberfläche zeigt sie dort noch nicht. Im Kundenportal erscheinen keine Fotos.
+- Offline-Modus, Bestellwesen, Subunternehmer, Eingangsrechnungen, Bankabgleich, Lexware, Bewertungen, Terminbuchung, Aria-Anbindung.
 - **Datenübernahme** aus dem bisherigen Polier: nicht gebaut. Das Schema ist neu geschnitten, eine Übernahme braucht ein eigenes Skript.
 
 ## Technik
@@ -86,7 +89,7 @@ src/
   components/      ui/ (Design-System), shell/ (Rahmen, Navigation, Suche), landing/
   lib/             Supabase-Client, Kontext und Rollen, Rechenkern (geld.ts), Formate, Farbwerte
 supabase/
-  migrations/      das Schema, sechs Dateien nach Fachgebiet
+  migrations/      das Schema, je Fachgebiet eine Datei
 tests/db/          Integrationstests gegen die lokale Supabase
 scripts/           Demo-Daten, Beispiel-XRechnungen
 ```

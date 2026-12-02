@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Receipt,
+  Ruler,
   Settings,
   Users,
   Wrench,
@@ -54,6 +55,7 @@ export const NAVIGATION: NavGruppe[] = [
     punkte: [
       { zu: '/auftraege', label: 'Aufträge', icon: HardHat, rollen: ALLE },
       { zu: '/planung', label: 'Plantafel', icon: CalendarRange, rollen: ALLE },
+      { zu: '/aufmass', label: 'Aufmaß', icon: Ruler, rollen: ALLE },
       { zu: '/zeiterfassung', label: 'Zeiten', icon: Clock, rollen: ALLE },
     ],
   },
@@ -78,6 +80,6 @@ export const NAVIGATION: NavGruppe[] = [
 export function leistenPunkte(rolle: Rolle): NavPunkt[] {
   const alle = NAVIGATION.flatMap((g) => g.punkte)
   const ziele: NavPunkt['zu'][] =
-    rolle === 'monteur' ? ['/meine-woche', '/auftraege', '/zeiterfassung', '/kunden'] : ['/dashboard', '/angebote', '/auftraege', '/rechnungen']
+    rolle === 'monteur' ? ['/meine-woche', '/auftraege', '/aufmass', '/zeiterfassung'] : ['/dashboard', '/angebote', '/auftraege', '/rechnungen']
   return ziele.map((z) => alle.find((p) => p.zu === z)!).filter(Boolean)
 }

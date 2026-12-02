@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { daten, supabase, type Aenderung, type Enums, type Neu, type Zeile } from '#/lib/supabase'
+import { loeschenMitDateien } from '#/features/dateien/abfragen'
 import { anschrift } from '#/lib/format'
 
 export type Auftrag = Zeile<'auftraege'>
@@ -188,7 +189,7 @@ export function useBautagebuchSpeichern(auftragId: string) {
 export function useBautagebuchLoeschen() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => daten(await supabase.from('bautagebuch').delete().eq('id', id).select('id')),
+    mutationFn: (id: string) => loeschenMitDateien('bautagebuch', [id], async () => daten(await supabase.from('bautagebuch').delete().eq('id', id).select('id'))),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bautagebuch'] }),
   })
 }
@@ -230,7 +231,7 @@ export function useMangelSpeichern(auftragId: string) {
 export function useMangelLoeschen() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => daten(await supabase.from('maengel').delete().eq('id', id).select('id')),
+    mutationFn: (id: string) => loeschenMitDateien('mangel', [id], async () => daten(await supabase.from('maengel').delete().eq('id', id).select('id'))),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['maengel'] }),
   })
 }

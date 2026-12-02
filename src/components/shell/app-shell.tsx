@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div className="min-h-dvh lg:pl-[236px]">
+    <div className="min-h-dvh lg:pl-[236px] print:pl-0">
       <aside className="nicht-drucken fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col overflow-y-auto bg-graphit lg:flex">
         <Motiv />
         <Navigation rolle={rolle} />
@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Lesemodus />
 
-      <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-6 lg:px-8 lg:pb-12">{children}</main>
+      <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-6 lg:px-8 lg:pb-12 print:max-w-none print:p-0">{children}</main>
 
       <nav
         className="nicht-drucken fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-linie bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"

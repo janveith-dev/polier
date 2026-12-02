@@ -7,7 +7,7 @@ Die Entscheidungen hinter dem Neubau und ihre Gründe. Wer etwas ändern will, f
 1. **Die Datenbank schützt die Daten, nicht die Oberfläche.** Mandantentrennung, Rollen und Lesemodus sind RLS-Regeln und Trigger. Die Oberfläche blendet nur aus, was ohnehin nicht geht.
 2. **Was Folgen hat, läuft als eine Transaktion in der Datenbank.** Festschreiben, Storno, Annahme, Versand und Mahnung sind Funktionen. Sie vergeben Nummern, frieren Adressen ein und setzen Folgestatus in einem Schritt.
 3. **Ein Rechenweg.** Der Editor rechnet in TypeScript (`src/lib/geld.ts`), die Datenbank in SQL (generierte Spalte, Summen-Trigger). Ein Test vergleicht beide auf den Cent.
-4. **Wenige Tabellen, eine Sprache.** 28 Tabellen statt 94, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
+4. **Wenige Tabellen, eine Sprache.** 31 Tabellen statt 94, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
 
 ## Stack
 
@@ -50,6 +50,20 @@ Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsi
 - **Rundung**: Zeilensumme kaufmännisch auf den Cent, Umsatzsteuer je Steuersatz auf die Nettosumme. So verlangt es EN 16931, und so stimmen Bildschirm, Papier und XRechnung überein.
 - **Nummernkreise**: `intern.naechste_nummer` läuft in der Transaktion des Aufrufers. Scheitert das Festschreiben, ist auch die Nummer nicht verbraucht.
 
+## Aufmaß und Blitzangebot
+
+- `aufmasse`, `aufmass_raeume`, `aufmass_abzuege`. Alle Rollen lesen und schreiben, denn gemessen wird auf der Baustelle. Ein Aufmaß hängt am Kunden und wahlweise an Objekt, Anfrage oder Auftrag.
+- Gespeichert werden nur die Maße. Flächen rechnet `src/features/aufmass/rechnen.ts` bei der Anzeige: Wand = Umfang × Höhe + Zuschlag − Abzüge, Decke und Boden = Länge × Breite + Zuschlag, Umfang abzüglich der Türbreiten (für Sockelleisten). Jeder Raum wird auf zwei Stellen gerundet, die Summe addiert die gerundeten Raumwerte. So stimmt das Aufmaßblatt mit dem Taschenrechner überein.
+- `vob_uebermessen` am Aufmaß: Öffnungen bis 2,5 m² Einzelgröße werden nicht abgezogen (VOB/C DIN 18363). Der Schalter gilt für das ganze Aufmaß.
+- Das Blitzangebot (`blitz.ts`, `blitz-dialog.tsx`) ordnet jeder gewählten Katalogleistung eine Mengenquelle zu: Wand, Decke, Boden, Umfang, Türen, Fenster, Räume oder eine feste Menge. Der Vorschlag kommt aus Einheit und Kurztext. Daraus entsteht ein normales Angebot im Entwurf, auf Wunsch je Raum mit Titel. Das Aufmaß merkt sich das Angebot, das Angebot weiß nichts vom Aufmaß und bleibt frei bearbeitbar.
+
+## Fotos und Dateien
+
+- Die Datei liegt im Storage-Bucket `dateien` unter `<betrieb>/<bezug>/<bezug_id>/<uuid>-<name>`, die Tabelle `dateien` hält Name, Typ, Größe und den Verweis. Ein Check erzwingt, dass der Pfad mit der eigenen Betriebs-ID beginnt.
+- Regeln in Tabelle und Storage sind gleich geschnitten: lesen und hochladen darf jeder im Betrieb, hochladen nur mit Schreibrecht (kein Upload im Lesemodus) und nur im eigenen Namen. Löschen darf das Büro alles, Monteure nur Eigenes. Ändern geht nicht.
+- Der Browser verkleinert Bilder vor dem Hochladen auf höchstens 2000 px Kantenlänge (JPEG). Angezeigt wird über signierte Adressen, die eine Stunde gelten.
+- Wird der Datensatz gelöscht, räumt ein Trigger die Verweise weg. Die Dateien selbst löscht die Oberfläche (`loeschenMitDateien`), weil Postgres den Storage nicht leeren kann. Bricht der Browser dazwischen ab, bleibt eine Datei ohne Verweis liegen.
+
 ## Kundenportal
 
 `portal_links` hält ein Zufallstoken mit 192 Bit je Angebot oder Rechnung. Zwei Funktionen sind ohne Anmeldung aufrufbar: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe.
@@ -68,11 +82,14 @@ Angebote, Rechnungen, Katalogpreise und Anfragen sind für Monteure per RLS unsi
 | `tests/db/sicherheit.test.ts` | RLS auf jeder Tabelle, keine Rechte für `anon`, Mandantentrennung, Rollen, Lesemodus, Kontolöschung |
 | `tests/db/kette.test.ts` | Angebot, Portal, Auftrag, Abschlag, Schlussrechnung, Zahlung, Mahnung, Storno, Pflichtangaben |
 | `tests/db/rechenkern.test.ts` | TypeScript und SQL rechnen gleich |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Design-Tokens |
+| `tests/db/aufmass-dateien.test.ts` | Aufmaß für alle Rollen, Mandantentrennung, Upload nur in den eigenen Ordner, Löschregeln, Lesemodus, Aufräumen der Verweise |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Design-Tokens |
 
 ## Bekannte Schwächen
 
 - Termin und Zuteilungen der Plantafel gehen in getrennten Aufrufen an die Datenbank.
 - Preise der Wartungsverträge sind für Monteure über die API lesbar, nur die Oberfläche blendet sie aus.
 - `rechnung_aus_auftrag` lässt sich mehrfach aufrufen und erzeugt dann mehrere Entwürfe.
+- Dateien im Storage können ohne Verweis zurückbleiben, wenn der Browser zwischen dem Löschen des Datensatzes und dem Löschen der Datei abbricht. Ein Aufräumlauf fehlt.
+- Das Blitzangebot legt Angebot, Positionen und die Verknüpfung in drei Aufrufen an, nicht in einer Transaktion.
 - Listen laden bis zu 1.000 Zeilen und filtern im Browser. Für größere Betriebe braucht es serverseitige Suche und Seiten.

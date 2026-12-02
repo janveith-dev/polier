@@ -283,6 +283,114 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
+                },"aufmass_abzuege": {
+                  Row: {
+                    "anzahl": number,"art": string,"betrieb_id": string,"bezeichnung": string | null,"breite_m": number,"hoehe_m": number,"id": string,"raum_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anzahl"?: number,"art"?: string,"betrieb_id"?: string,"bezeichnung"?: string | null,"breite_m": number,"hoehe_m": number,"id"?: string,"raum_id": string
+                  }
+                  Update: {
+                    "anzahl"?: number,"art"?: string,"betrieb_id"?: string,"bezeichnung"?: string | null,"breite_m"?: number,"hoehe_m"?: number,"id"?: string,"raum_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aufmass_abzuege_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aufmass_abzuege_raum_id_betrieb_id_fkey"
+      columns: ["raum_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "aufmass_raeume"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"aufmass_raeume": {
+                  Row: {
+                    "aufmass_id": string,"betrieb_id": string,"bezeichnung": string,"breite_m": number,"hoehe_m": number,"id": string,"laenge_m": number,"notiz": string | null,"sortierung": number,"zusatz_decke_m2": number,"zusatz_wand_m2": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aufmass_id": string,"betrieb_id"?: string,"bezeichnung"?: string,"breite_m"?: number,"hoehe_m"?: number,"id"?: string,"laenge_m"?: number,"notiz"?: string | null,"sortierung"?: number,"zusatz_decke_m2"?: number,"zusatz_wand_m2"?: number
+                  }
+                  Update: {
+                    "aufmass_id"?: string,"betrieb_id"?: string,"bezeichnung"?: string,"breite_m"?: number,"hoehe_m"?: number,"id"?: string,"laenge_m"?: number,"notiz"?: string | null,"sortierung"?: number,"zusatz_decke_m2"?: number,"zusatz_wand_m2"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aufmass_raeume_aufmass_id_betrieb_id_fkey"
+      columns: ["aufmass_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "aufmasse"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmass_raeume_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"aufmasse": {
+                  Row: {
+                    "aktualisiert_am": string,"anfrage_id": string | null,"angebot_id": string | null,"auftrag_id": string | null,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"kunde_id": string,"notiz": string | null,"objekt_id": string | null,"titel": string,"vob_uebermessen": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"kunde_id": string,"notiz"?: string | null,"objekt_id"?: string | null,"titel": string,"vob_uebermessen"?: boolean
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"kunde_id"?: string,"notiz"?: string | null,"objekt_id"?: string | null,"titel"?: string,"vob_uebermessen"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aufmasse_anfrage_id_betrieb_id_fkey"
+      columns: ["anfrage_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "anfragen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmasse_angebot_id_betrieb_id_fkey"
+      columns: ["angebot_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebote"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmasse_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmasse_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aufmasse_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmasse_kunde_id_betrieb_id_fkey"
+      columns: ["kunde_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmasse_objekt_id_betrieb_id_fkey"
+      columns: ["objekt_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "objekte"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
                 },"auftraege": {
                   Row: {
                     "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"ende_geplant": string | null,"erstellt_am": string,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null

@@ -10,6 +10,7 @@ import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Formular, type FeldDef } from '#/components/formular'
+import { Dateien } from '#/features/dateien/dateien'
 import { name } from '#/features/mitarbeiter/abfragen'
 import { datum, datumKurz, dauer, initialen, isoDatum, relativ, tageBis, uhrzeit } from '#/lib/format'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -382,6 +383,7 @@ export function BautagebuchKarte({ auftragId }: { auftragId: string }) {
                   {e.mitarbeiter && ` · ${name(e.mitarbeiter)}`}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap break-words">{e.text}</p>
+                <Dateien bezug="bautagebuch" bezugId={e.id} kompakt className="mt-2" />
               </div>
               {darfAendern(e) && (
                 <div className="flex shrink-0 gap-1">
@@ -514,6 +516,7 @@ export function MaengelKarte({ auftragId }: { auftragId: string }) {
                       <span>Ohne Frist</span>
                     )}
                   </p>
+                  <Dateien bezug="mangel" bezugId={m.id} kompakt className="mt-2" />
                 </div>
                 {abo.schreibbar && (buero || m.erstellt_von === mitarbeiter.id) && (
                   <div className="flex shrink-0 gap-1">

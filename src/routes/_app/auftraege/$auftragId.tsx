@@ -10,6 +10,7 @@ import { AuftragDialog } from '#/features/auftraege/auftrag-dialog'
 import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type AuftragStatus } from '#/features/auftraege/abfragen'
 import { AbnahmeKarte, BautagebuchKarte, MaengelKarte, TermineKarte, ZeitenKarte } from '#/features/auftraege/baustelle-karten'
 import { AngeboteKarte, RechnungenKarte } from '#/features/auftraege/kaufmaennisch-karten'
+import { DateienKarte } from '#/features/dateien/dateien'
 import { name } from '#/features/mitarbeiter/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -198,6 +199,7 @@ function AuftragSeite() {
           {buero && <RechnungenKarte auftrag={auftrag} />}
           <BautagebuchKarte auftragId={auftragId} />
           <MaengelKarte auftragId={auftragId} />
+          <DateienKarte bezug="auftrag" bezugId={auftragId} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">

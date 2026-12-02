@@ -28,6 +28,8 @@ import { Route as AppZeiterfassungRouteImport } from './routes/_app/zeiterfassun
 import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 import { Route as AppAngeboteIndexRouteImport } from './routes/_app/angebote/index'
 import { Route as AppAngeboteAngebotIdRouteImport } from './routes/_app/angebote/$angebotId'
+import { Route as AppAufmassIndexRouteImport } from './routes/_app/aufmass/index'
+import { Route as AppAufmassAufmassIdRouteImport } from './routes/_app/aufmass/$aufmassId'
 import { Route as AppAuftraegeIndexRouteImport } from './routes/_app/auftraege/index'
 import { Route as AppAuftraegeAuftragIdRouteImport } from './routes/_app/auftraege/$auftragId'
 import { Route as AppKundenIndexRouteImport } from './routes/_app/kunden/index'
@@ -133,6 +135,16 @@ const AppAngeboteAngebotIdRoute = AppAngeboteAngebotIdRouteImport.update({
   path: '/angebote/$angebotId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAufmassIndexRoute = AppAufmassIndexRouteImport.update({
+  id: '/aufmass/',
+  path: '/aufmass/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAufmassAufmassIdRoute = AppAufmassAufmassIdRouteImport.update({
+  id: '/aufmass/$aufmassId',
+  path: '/aufmass/$aufmassId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAuftraegeIndexRoute = AppAuftraegeIndexRouteImport.update({
   id: '/auftraege/',
   path: '/auftraege/',
@@ -204,11 +216,13 @@ export interface FileRoutesByFullPath {
   '/zeiterfassung': typeof AppZeiterfassungRoute
   '/portal/$token': typeof PortalTokenRoute
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
+  '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
   '/angebote/': typeof AppAngeboteIndexRoute
+  '/aufmass/': typeof AppAufmassIndexRoute
   '/auftraege/': typeof AppAuftraegeIndexRoute
   '/kunden/': typeof AppKundenIndexRoute
   '/pipeline/': typeof AppPipelineIndexRoute
@@ -234,11 +248,13 @@ export interface FileRoutesByTo {
   '/zeiterfassung': typeof AppZeiterfassungRoute
   '/portal/$token': typeof PortalTokenRoute
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
+  '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
   '/angebote': typeof AppAngeboteIndexRoute
+  '/aufmass': typeof AppAufmassIndexRoute
   '/auftraege': typeof AppAuftraegeIndexRoute
   '/kunden': typeof AppKundenIndexRoute
   '/pipeline': typeof AppPipelineIndexRoute
@@ -266,11 +282,13 @@ export interface FileRoutesById {
   '/_app/zeiterfassung': typeof AppZeiterfassungRoute
   '/portal/$token': typeof PortalTokenRoute
   '/_app/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
+  '/_app/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/_app/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/_app/kunden/$kundeId': typeof AppKundenKundeIdRoute
   '/_app/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/_app/rechnungen/$rechnungId': typeof AppRechnungenRechnungIdRoute
   '/_app/angebote/': typeof AppAngeboteIndexRoute
+  '/_app/aufmass/': typeof AppAufmassIndexRoute
   '/_app/auftraege/': typeof AppAuftraegeIndexRoute
   '/_app/kunden/': typeof AppKundenIndexRoute
   '/_app/pipeline/': typeof AppPipelineIndexRoute
@@ -298,11 +316,13 @@ export interface FileRouteTypes {
     | '/zeiterfassung'
     | '/portal/$token'
     | '/angebote/$angebotId'
+    | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
     | '/kunden/$kundeId'
     | '/pipeline/$anfrageId'
     | '/rechnungen/$rechnungId'
     | '/angebote/'
+    | '/aufmass/'
     | '/auftraege/'
     | '/kunden/'
     | '/pipeline/'
@@ -328,11 +348,13 @@ export interface FileRouteTypes {
     | '/zeiterfassung'
     | '/portal/$token'
     | '/angebote/$angebotId'
+    | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
     | '/kunden/$kundeId'
     | '/pipeline/$anfrageId'
     | '/rechnungen/$rechnungId'
     | '/angebote'
+    | '/aufmass'
     | '/auftraege'
     | '/kunden'
     | '/pipeline'
@@ -359,11 +381,13 @@ export interface FileRouteTypes {
     | '/_app/zeiterfassung'
     | '/portal/$token'
     | '/_app/angebote/$angebotId'
+    | '/_app/aufmass/$aufmassId'
     | '/_app/auftraege/$auftragId'
     | '/_app/kunden/$kundeId'
     | '/_app/pipeline/$anfrageId'
     | '/_app/rechnungen/$rechnungId'
     | '/_app/angebote/'
+    | '/_app/aufmass/'
     | '/_app/auftraege/'
     | '/_app/kunden/'
     | '/_app/pipeline/'
@@ -519,6 +543,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAngeboteAngebotIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/aufmass/': {
+      id: '/_app/aufmass/'
+      path: '/aufmass'
+      fullPath: '/aufmass/'
+      preLoaderRoute: typeof AppAufmassIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/aufmass/$aufmassId': {
+      id: '/_app/aufmass/$aufmassId'
+      path: '/aufmass/$aufmassId'
+      fullPath: '/aufmass/$aufmassId'
+      preLoaderRoute: typeof AppAufmassAufmassIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/auftraege/': {
       id: '/_app/auftraege/'
       path: '/auftraege'
@@ -602,11 +640,13 @@ interface AppRouteChildren {
   AppWartungRoute: typeof AppWartungRoute
   AppZeiterfassungRoute: typeof AppZeiterfassungRoute
   AppAngeboteAngebotIdRoute: typeof AppAngeboteAngebotIdRoute
+  AppAufmassAufmassIdRoute: typeof AppAufmassAufmassIdRoute
   AppAuftraegeAuftragIdRoute: typeof AppAuftraegeAuftragIdRoute
   AppKundenKundeIdRoute: typeof AppKundenKundeIdRoute
   AppPipelineAnfrageIdRoute: typeof AppPipelineAnfrageIdRoute
   AppRechnungenRechnungIdRoute: typeof AppRechnungenRechnungIdRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
+  AppAufmassIndexRoute: typeof AppAufmassIndexRoute
   AppAuftraegeIndexRoute: typeof AppAuftraegeIndexRoute
   AppKundenIndexRoute: typeof AppKundenIndexRoute
   AppPipelineIndexRoute: typeof AppPipelineIndexRoute
@@ -625,11 +665,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppWartungRoute: AppWartungRoute,
   AppZeiterfassungRoute: AppZeiterfassungRoute,
   AppAngeboteAngebotIdRoute: AppAngeboteAngebotIdRoute,
+  AppAufmassAufmassIdRoute: AppAufmassAufmassIdRoute,
   AppAuftraegeAuftragIdRoute: AppAuftraegeAuftragIdRoute,
   AppKundenKundeIdRoute: AppKundenKundeIdRoute,
   AppPipelineAnfrageIdRoute: AppPipelineAnfrageIdRoute,
   AppRechnungenRechnungIdRoute: AppRechnungenRechnungIdRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
+  AppAufmassIndexRoute: AppAufmassIndexRoute,
   AppAuftraegeIndexRoute: AppAuftraegeIndexRoute,
   AppKundenIndexRoute: AppKundenIndexRoute,
   AppPipelineIndexRoute: AppPipelineIndexRoute,
