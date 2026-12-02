@@ -21,7 +21,7 @@ import {
   useKostenbuchungSpeichern,
   type KostenbuchungZeile,
 } from './abfragen'
-import { abweichung, auftragErgebnis, prozent, stunden, zeilen, type Ampel, type Kostenart } from './rechnen'
+import { abweichung, auftragErgebnis, laeuftNoch, prognoseKosten, prozent, stunden, verbraucht, zeilen, type Ampel, type Kostenart } from './rechnen'
 
 // Nur für Büro-Rollen. Die Datenbank rechnet und verweigert Monteuren die Auskunft.
 
@@ -38,9 +38,17 @@ export function SollIstBalken({ soll, ist, ampel }: { soll: number; ist: number;
   )
 }
 
-export function AbweichungText({ soll, ist, ampel }: { soll: number; ist: number; ampel: Ampel }) {
+/** Bei laufenden Aufträgen (`laeuft`) steht unter Soll der Verbrauch statt einer Ersparnis. */
+export function AbweichungText({ soll, ist, ampel, laeuft }: { soll: number; ist: number; ampel: Ampel; laeuft?: boolean }) {
   const wert = abweichung(soll, ist)
   if (wert === null) return <span className="text-grau-hell">{ist > 0 ? 'ohne Soll' : '–'}</span>
+  if (laeuft && wert <= 0) {
+    return (
+      <span className="text-grau">
+        <span className="zahl">{verbraucht(soll, ist)}</span> % verbraucht
+      </span>
+    )
+  }
   return (
     <span className={cn('zahl font-semibold', AMPEL_TEXT[ampel])}>
       {wert > 0 ? '+' : ''}
@@ -118,6 +126,11 @@ export function NachkalkulationKarte({ auftragId, auftragStatus }: { auftragId: 
   const e = auftragErgebnis(n)
   const z = zeilen(n)
   const leer = e.soll === 0 && e.ist === 0 && e.erloes === 0
+  // Läuft der Auftrag noch, wäre „Erlös minus bisherige Kosten" zu schön gerechnet.
+  const laeuft = laeuftNoch(auftragStatus)
+  const db = laeuft ? e.erloes - prognoseKosten(n) : e.dbIst
+  const margeWert = e.erloes > 0 ? Math.round((db / e.erloes) * 1000) / 10 : null
+  const stand = e.soll > 0 ? 'voraussichtlich' : 'Stand heute'
   // Wareneingänge, deren Rechnung schon am Auftrag hängt, zählen nicht mehr mit.
   const ersetzt = new Set(belege.map((b) => b.bestellung_id).filter(Boolean))
 
@@ -139,15 +152,25 @@ export function NachkalkulationKarte({ auftragId, auftragStatus }: { auftragId: 
             <Kennzahl label="Kosten bisher" wert={euro(e.ist)} zusatz={e.soll > 0 ? `Soll ${euro(e.soll)}` : undefined} />
             <Kennzahl
               label="Deckungsbeitrag"
-              wert={euro(e.dbIst)}
-              zusatz={e.soll > 0 ? `geplant ${euro(e.dbSoll)}` : undefined}
-              farbe={e.dbIst < 0 ? 'text-fehler' : undefined}
+              wert={euro(db)}
+              zusatz={
+                laeuft
+                  ? e.soll > 0 && db !== e.dbSoll
+                    ? `${stand}, geplant ${euro(e.dbSoll)}`
+                    : stand
+                  : e.soll > 0
+                    ? `geplant ${euro(e.dbSoll)}`
+                    : undefined
+              }
+              farbe={db < 0 ? 'text-fehler' : undefined}
             />
             <Kennzahl
               label="Marge"
-              wert={prozent(e.margeIst)}
-              zusatz={e.soll > 0 && e.margeSoll !== null ? `geplant ${prozent(e.margeSoll)}` : undefined}
-              farbe={e.dbIst < 0 ? 'text-fehler' : undefined}
+              wert={prozent(margeWert)}
+              zusatz={
+                e.soll > 0 && e.margeSoll !== null && (!laeuft || db !== e.dbSoll) ? `geplant ${prozent(e.margeSoll)}` : laeuft ? stand : undefined
+              }
+              farbe={db < 0 ? 'text-fehler' : undefined}
             />
           </div>
 
@@ -156,7 +179,7 @@ export function NachkalkulationKarte({ auftragId, auftragStatus }: { auftragId: 
               <span>Kostenart</span>
               <span className="text-right">Soll</span>
               <span className="text-right">Ist</span>
-              <span className="text-right">Abweichung</span>
+              <span className="text-right">{laeuft ? 'Stand' : 'Abweichung'}</span>
             </div>
             <ul>
               {z
@@ -182,7 +205,7 @@ export function NachkalkulationKarte({ auftragId, auftragStatus }: { auftragId: 
                     </span>
                     <span className="col-span-2 flex items-center gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:gap-1">
                       <span className="order-2 shrink-0 text-sm sm:order-1">
-                        <AbweichungText soll={x.soll} ist={x.ist} ampel={x.ampel} />
+                        <AbweichungText soll={x.soll} ist={x.ist} ampel={x.ampel} laeuft={laeuft} />
                       </span>
                       <span className="order-1 min-w-0 flex-1 sm:order-2 sm:w-full sm:flex-none">
                         <SollIstBalken soll={x.soll} ist={x.ist} ampel={x.ampel} />
@@ -201,7 +224,7 @@ export function NachkalkulationKarte({ auftragId, auftragStatus }: { auftragId: 
                   {euro(e.ist)}
                 </span>
                 <span className="col-span-2 text-sm sm:col-span-1 sm:text-right">
-                  <AbweichungText soll={e.soll} ist={e.ist} ampel={e.ampel} />
+                  <AbweichungText soll={e.soll} ist={e.ist} ampel={e.ampel} laeuft={laeuft} />
                 </span>
               </li>
             </ul>

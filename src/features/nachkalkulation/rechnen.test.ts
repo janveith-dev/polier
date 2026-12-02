@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abweichung, ampel, auftragErgebnis, ergebnis, prozent, zeilen, zeitraum, type Nachkalkulation } from './rechnen'
+import { abweichung, ampel, auftragErgebnis, ergebnis, laeuftNoch, prognoseKosten, prozent, verbraucht, zeilen, zeitraum, type Nachkalkulation } from './rechnen'
 
 const basis: Nachkalkulation = {
   auftrag_id: 'a',
@@ -40,6 +40,26 @@ describe('ampel', () => {
     expect(abweichung(300_000, 330_000)).toBe(10)
     expect(abweichung(200_000, 190_000)).toBe(-5)
     expect(abweichung(3000, 3100)).toBe(3.3)
+  })
+})
+
+describe('laufender Auftrag', () => {
+  it('gilt bis zum Abschluss als laufend', () => {
+    expect(laeuftNoch('geplant')).toBe(true)
+    expect(laeuftNoch('in_arbeit')).toBe(true)
+    expect(laeuftNoch('abgeschlossen')).toBe(false)
+    expect(laeuftNoch('abgerechnet')).toBe(false)
+  })
+  it('sagt, wie viel vom Soll verbraucht ist', () => {
+    expect(verbraucht(545_038, 65_876)).toBe(12)
+    expect(verbraucht(1000, 1300)).toBe(130)
+    expect(verbraucht(0, 500)).toBeNull()
+  })
+  it('rechnet die Prognose je Kostenart mit dem höheren Wert', () => {
+    // Lohn 330 über Soll 300, Material 250 über 200, Fremd 40 ohne Soll.
+    expect(prognoseKosten(basis)).toBe(330_000 + 250_000 + 40_000)
+    // Noch kaum etwas gebucht: Prognose ist das Soll.
+    expect(prognoseKosten({ ...basis, ist_lohn_cents: 10_000, ist_material_cents: 0, ist_fremd_cents: 0 })).toBe(500_000)
   })
 })
 

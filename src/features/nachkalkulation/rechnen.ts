@@ -46,6 +46,20 @@ export function abweichung(sollCents: number, istCents: number): number | null {
   return Math.round(((istCents - sollCents) / sollCents) * 1000) / 10
 }
 
+/** Anteil des Solls, der schon verbraucht ist, in ganzen Prozent. Ohne Soll null. */
+export function verbraucht(sollCents: number, istCents: number): number | null {
+  if (sollCents <= 0) return null
+  return Math.round((istCents / sollCents) * 100)
+}
+
+/**
+ * Solange ein Auftrag läuft, ist „Ist unter Soll" kein Gewinn, sondern ein
+ * Zwischenstand. Fertig ist er ab „abgeschlossen".
+ */
+export function laeuftNoch(status: string): boolean {
+  return status === 'geplant' || status === 'in_arbeit'
+}
+
 export function zeilen(n: Nachkalkulation): { art: Kostenart; soll: number; ist: number; ampel: Ampel }[] {
   return KOSTENARTEN.map((art) => {
     const soll = n[`soll_${art}_cents`]
@@ -101,6 +115,14 @@ export function auftragErgebnis(n: Nachkalkulation): Ergebnis {
     soll: z.reduce((s, x) => s + x.soll, 0),
     ist: z.reduce((s, x) => s + x.ist, 0),
   })
+}
+
+/**
+ * Kosten, mit denen ein laufender Auftrag voraussichtlich endet: je Kostenart
+ * das Soll, oder das Ist, wenn es schon darüber liegt.
+ */
+export function prognoseKosten(n: Nachkalkulation): number {
+  return zeilen(n).reduce((s, x) => s + Math.max(x.soll, x.ist), 0)
 }
 
 /** Prozent mit deutschem Komma, z. B. „12,5 %“. */

@@ -3,9 +3,9 @@ export type Altersklasse = 'nicht_faellig' | 'bis30' | 'bis60' | 'ueber60'
 
 export const ALTERSKLASSEN: Record<Altersklasse, string> = {
   nicht_faellig: 'Noch nicht fällig',
-  bis30: '1 bis 30 Tage drüber',
-  bis60: '31 bis 60 Tage drüber',
-  ueber60: 'Über 60 Tage drüber',
+  bis30: '1 bis 30 Tage überfällig',
+  bis60: '31 bis 60 Tage überfällig',
+  ueber60: 'Über 60 Tage überfällig',
 }
 
 /** Tage seit Fälligkeit. Negativ oder null heißt: noch nicht fällig. Ohne Fälligkeit 0. */
