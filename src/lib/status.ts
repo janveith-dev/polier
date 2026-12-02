@@ -77,8 +77,15 @@ export const TERMIN_ARTEN: Record<Enums['termin_art'], string> = {
   einsatz: 'Einsatz',
   besichtigung: 'Besichtigung',
   wartung: 'Wartung',
+  urlaub: 'Urlaub',
+  krankheit: 'Krank',
   abwesenheit: 'Abwesenheit',
   sonstiges: 'Sonstiges',
+}
+
+/** Urlaub, Krankheit und sonstige Abwesenheit: keine Arbeitszeit, keine Auslastung. */
+export function istAbwesenheit(art: Enums['termin_art']): boolean {
+  return art === 'abwesenheit' || art === 'urlaub' || art === 'krankheit'
 }
 
 export const KUNDEN_ARTEN: Record<string, string> = {

@@ -14,7 +14,7 @@ import { beruehrtTag, zeitAmTag } from '#/features/planung/woche'
 import { Stempeluhr } from '#/features/zeiten/stempeluhr'
 import { isoDatum, wochenstart } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
-import { TERMIN_ARTEN } from '#/lib/status'
+import { TERMIN_ARTEN, istAbwesenheit } from '#/lib/status'
 
 export const Route = createFileRoute('/_app/meine-woche')({ component: MeineWoche })
 
@@ -53,7 +53,7 @@ function MeineWoche() {
       .map((k) => k.vorname)
       .join(', ')
 
-  const anzahl = heutige.filter((t) => t.art !== 'abwesenheit').length
+  const anzahl = heutige.filter((t) => !istAbwesenheit(t.art)).length
 
   return (
     <>
@@ -190,7 +190,7 @@ function EinsatzKarte({
       <div className="flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="zahl text-[17px] font-medium">{zeitAmTag(termin, tag)}</span>
-          {termin.art !== 'einsatz' && <Badge variante={termin.art === 'abwesenheit' ? 'neutral' : 'stahl'}>{TERMIN_ARTEN[termin.art]}</Badge>}
+          {termin.art !== 'einsatz' && <Badge variante={istAbwesenheit(termin.art) ? 'neutral' : 'stahl'}>{TERMIN_ARTEN[termin.art]}</Badge>}
         </div>
         <div>
           <h3 className="text-[22px]">{termin.titel}</h3>

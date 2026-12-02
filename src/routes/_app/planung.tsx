@@ -15,7 +15,7 @@ import { cn } from '#/lib/cn'
 import { DESIGN_FARBWERTE, textfarbeAuf } from '#/lib/design-farbwerte'
 import { initialen, isoDatum, wochenstart, wochentage } from '#/lib/format'
 import { istBuero, useKontext } from '#/lib/kontext'
-import { TERMIN_ARTEN } from '#/lib/status'
+import { TERMIN_ARTEN, istAbwesenheit } from '#/lib/status'
 
 export const Route = createFileRoute('/_app/planung')({
   validateSearch: (s: Record<string, unknown>): { woche?: string } => ({
@@ -219,7 +219,7 @@ function Plantafel() {
 function ZeilenKopf({ zeile, tage, kompakt }: { zeile: Zeile; tage: Date[]; kompakt?: boolean }) {
   const m = zeile.mitarbeiter
   // Abwesenheit ist keine Arbeit und zählt nicht zur Auslastung.
-  const minuten = zeile.termine.filter((t) => t.art !== 'abwesenheit').reduce((summe, t) => summe + geplanteMinuten(t, tage), 0)
+  const minuten = zeile.termine.filter((t) => !istAbwesenheit(t.art)).reduce((summe, t) => summe + geplanteMinuten(t, tage), 0)
   const anteil = Math.min(1, minuten / WOCHENMINUTEN)
   if (!m) {
     return (
@@ -321,7 +321,7 @@ function TerminChip({
   onOeffnen: (termin: PlanTermin) => void
   gross?: boolean
 }) {
-  const abwesend = termin.art === 'abwesenheit'
+  const abwesend = istAbwesenheit(termin.art)
   const farbe = mitarbeiter && !abwesend ? mitarbeiter.farbe : null
   const ort = einsatzort(termin)
   const weitere = termin.termin_mitarbeiter.length - (mitarbeiter ? 1 : 0)
