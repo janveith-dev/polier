@@ -164,9 +164,13 @@ create table public.protokolle (
   mit_maengelliste boolean not null default true,
   maengel jsonb not null default '[]' check (jsonb_typeof(maengel) = 'array'),
   monteur_name text,
-  monteur_unterschrift text check (monteur_unterschrift is null or length(monteur_unterschrift) <= 400000),
+  -- Nur ein gezeichnetes PNG, keine fremde Adresse: das Bild landet im <img> der Kollegen.
+  monteur_unterschrift text check (monteur_unterschrift is null
+    or (length(monteur_unterschrift) <= 400000 and monteur_unterschrift like 'data:image/png;base64,%')),
   kunde_name text,
-  kunde_unterschrift text check (kunde_unterschrift is null or length(kunde_unterschrift) <= 400000),
+  -- Nur ein gezeichnetes PNG, keine fremde Adresse: das Bild landet im <img> der Kollegen.
+  kunde_unterschrift text check (kunde_unterschrift is null
+    or (length(kunde_unterschrift) <= 400000 and kunde_unterschrift like 'data:image/png;base64,%')),
   portal_sichtbar boolean not null default false,
   abgeschlossen_am timestamptz,
   erstellt_von uuid default public.aktueller_mitarbeiter_id(),

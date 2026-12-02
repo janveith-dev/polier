@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Check, FileText, Loader2, LockOpen, MoreHorizontal, Pencil, Printer, Trash2, TriangleAlert } from 'lucide-react'
@@ -73,6 +73,8 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
 
   const felder = useMemo(() => felderLesen(protokoll.felder), [protokoll.felder])
   const gruppen = useMemo(() => abschnitte(felder), [felder])
+  // Zum Ansehen zählt allein, was in der Datenbank steht, nicht die lokale Vorbelegung.
+  const festeWerte = useMemo(() => werteLesen(protokoll.werte), [protokoll.werte])
 
   // Die Eingaben leben lokal und speichern sich von selbst. Was die Datenbank
   // meldet, ersetzt sie nur, solange hier nichts Ungespeichertes liegt.
@@ -317,7 +319,7 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
             {nurLesen ? (
               <dl className="divide-y divide-linie px-4 py-1.5 sm:px-5">
                 {gruppe.felder.map((feld) => (
-                  <FeldAnzeige key={feld.schluessel} feld={feld} wert={werte[feld.schluessel]} />
+                  <FeldAnzeige key={feld.schluessel} feld={feld} wert={festeWerte[feld.schluessel]} />
                 ))}
               </dl>
             ) : (
@@ -361,12 +363,12 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
             <div ref={merken(MONTEUR)} className="min-w-0">
               <UnterschriftFeld
                 rolle="Monteur"
-                name={monteurName}
+                name={nurLesen ? (protokoll.monteur_name ?? '') : monteurName}
                 onName={(name) => {
                   setMonteurName(name)
                   speicher.vormerken({ monteur_name: name || null })
                 }}
-                bild={monteurBild}
+                bild={nurLesen ? protokoll.monteur_unterschrift : monteurBild}
                 onBild={(bild) => {
                   setMonteurBild(bild)
                   // Wer unterschreibt, steht mit Namen dabei, auch wenn der nur vorbelegt war.
@@ -381,12 +383,12 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
             <div className="min-w-0">
               <UnterschriftFeld
                 rolle="Kunde"
-                name={kundeName}
+                name={nurLesen ? (protokoll.kunde_name ?? '') : kundeName}
                 onName={(name) => {
                   setKundeName(name)
                   speicher.vormerken({ kunde_name: name || null })
                 }}
-                bild={kundeBild}
+                bild={nurLesen ? protokoll.kunde_unterschrift : kundeBild}
                 onBild={(bild) => {
                   setKundeBild(bild)
                   speicher.vormerken({ kunde_unterschrift: bild })
@@ -492,20 +494,34 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
 /** Worum es geht: Kunde, Objekt, Auftrag und Datum. */
 function Bezug({ protokoll }: { protokoll: ProtokollDetail }) {
   const { kunden: kunde, objekte: objekt, auftraege: auftrag } = protokoll
+  const teile = [
+    kunde && (
+      <Link key="kunde" to="/kunden/$kundeId" params={{ kundeId: kunde.id }} className="font-semibold text-stahl hover:underline">
+        {kunde.anzeigename}
+      </Link>
+    ),
+    objekt && <span key="objekt">{objekt.bezeichnung}</span>,
+    auftrag && (
+      <Link key="auftrag" to="/auftraege/$auftragId" params={{ auftragId: auftrag.id }} className="font-semibold text-stahl hover:underline" title={auftrag.titel}>
+        Auftrag <span className="zahl">{auftrag.nummer}</span>
+      </Link>
+    ),
+    <span key="datum" className="zahl">
+      {datum(protokoll.durchgefuehrt_am)}
+    </span>,
+  ].filter(Boolean)
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      {kunde && (
-        <Link to="/kunden/$kundeId" params={{ kundeId: kunde.id }} className="font-semibold text-stahl hover:underline">
-          {kunde.anzeigename}
-        </Link>
-      )}
-      {objekt && <span>{objekt.bezeichnung}</span>}
-      {auftrag && (
-        <Link to="/auftraege/$auftragId" params={{ auftragId: auftrag.id }} className="font-semibold text-stahl hover:underline" title={auftrag.titel}>
-          Auftrag <span className="zahl">{auftrag.nummer}</span>
-        </Link>
-      )}
-      <span className="zahl">{datum(protokoll.durchgefuehrt_am)}</span>
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-x-1.5">
+      {teile.map((teil, i) => (
+        <Fragment key={i}>
+          {i > 0 && (
+            <span aria-hidden className="hidden text-grau-hell sm:inline">
+              ·
+            </span>
+          )}
+          {teil}
+        </Fragment>
+      ))}
     </span>
   )
 }
@@ -543,10 +559,18 @@ function FotosAnsicht({ protokollId }: { protokollId: string }) {
 
 /** Kleine Marke unten rechts: zeigt, ob die letzte Eingabe schon in der Datenbank ist. */
 function Speicheranzeige({ stand }: { stand: Speicherstand }) {
-  // Erst zeigen, wenn hier etwas geändert wurde. Ein frisch geöffnetes Protokoll ist einfach gespeichert.
+  // Erst zeigen, wenn hier etwas geändert wurde. „Gespeichert“ blendet sich
+  // nach einem Moment wieder aus; alles Ungespeicherte bleibt stehen.
   const [benutzt, setBenutzt] = useState(false)
+  const [sichtbar, setSichtbar] = useState(false)
   useEffect(() => {
-    if (stand !== 'gespeichert') setBenutzt(true)
+    if (stand !== 'gespeichert') {
+      setBenutzt(true)
+      setSichtbar(true)
+      return
+    }
+    const zeitgeber = setTimeout(() => setSichtbar(false), 2500)
+    return () => clearTimeout(zeitgeber)
   }, [stand])
   if (!benutzt) return null
   return (
@@ -554,8 +578,9 @@ function Speicheranzeige({ stand }: { stand: Speicherstand }) {
       role="status"
       aria-live="polite"
       className={cn(
-        'nicht-drucken pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-3 z-10 inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-sm font-semibold shadow-karte lg:bottom-4 lg:right-6',
+        'nicht-drucken pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-3 z-10 inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-sm font-semibold shadow-karte transition-opacity duration-500 lg:bottom-4 lg:right-6',
         stand === 'fehler' ? 'border-fehler/40 text-fehler' : 'border-linie text-grau',
+        !sichtbar && 'opacity-0',
       )}
     >
       {stand === 'gespeichert' && (

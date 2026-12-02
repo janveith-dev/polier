@@ -264,10 +264,13 @@ export function useProtokollLoeschen() {
  * gibt dessen id zurück. Den Verweis am Protokoll setzt der Aufrufer.
  */
 export async function mangelAmAuftragAnlegen(auftragId: string, mangel: ProtokollMangel): Promise<string> {
+  const titel = mangelTitel(mangel.beschreibung)
+  // Die Beschreibung nur mitgeben, wenn sie mehr sagt als der Titel: Sonst stünde am Auftrag zweimal dasselbe.
+  const beschreibung = mangel.beschreibung.trim() === titel ? null : mangel.beschreibung
   const zeile = daten(
     await supabase
       .from('maengel')
-      .insert({ auftrag_id: auftragId, titel: mangelTitel(mangel.beschreibung), beschreibung: mangel.beschreibung, frist: mangel.frist ?? null })
+      .insert({ auftrag_id: auftragId, titel, beschreibung, frist: mangel.frist ?? null })
       .select('id')
       .single(),
   )

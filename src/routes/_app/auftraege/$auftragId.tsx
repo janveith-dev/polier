@@ -14,6 +14,7 @@ import { DateienKarte } from '#/features/dateien/dateien'
 import { MaterialKarte } from '#/features/material/karte'
 import { name } from '#/features/mitarbeiter/abfragen'
 import { NachkalkulationKarte } from '#/features/nachkalkulation/karte'
+import { ProtokolleKarte } from '#/features/protokolle/protokolle-karte'
 import { SubunternehmerEinsaetzeKarte } from '#/features/subunternehmer/einsaetze-karte'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -203,6 +204,7 @@ function AuftragSeite() {
           {buero && <NachkalkulationKarte auftragId={auftragId} auftragStatus={auftrag.status} />}
           <MaterialKarte auftragId={auftragId} auftragStatus={auftrag.status} />
           {buero && <SubunternehmerEinsaetzeKarte auftragId={auftragId} />}
+          <ProtokolleKarte auftragId={auftragId} kundeId={auftrag.kunde_id} objektId={auftrag.objekt_id} />
           <BautagebuchKarte auftragId={auftragId} />
           <MaengelKarte auftragId={auftragId} />
           <DateienKarte bezug="auftrag" bezugId={auftragId} />

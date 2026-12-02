@@ -69,11 +69,11 @@ export function MaengelListe({ maengel, onAendern, schreibbar, abgeschlossen, au
                   disabled={!schreibbar}
                   onClick={() => onAendern(maengel.map((x) => (x.id === m.id ? { ...x, behoben: !x.behoben } : x)))}
                   className={cn(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 transition-colors disabled:cursor-not-allowed',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors disabled:cursor-not-allowed',
                     m.behoben ? 'border-erfolg bg-erfolg text-white' : 'border-linie-stark bg-white hover:border-erfolg',
                   )}
                 >
-                  {m.behoben && <Check className="h-5 w-5" strokeWidth={3} />}
+                  {m.behoben && <Check className="h-6 w-6" strokeWidth={3} />}
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className={cn('whitespace-pre-wrap break-words', m.behoben ? 'text-grau line-through' : 'font-semibold')}>{m.beschreibung}</p>

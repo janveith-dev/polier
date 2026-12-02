@@ -129,12 +129,18 @@ describe('Baustelle erweitert', () => {
       expect(neu.data).toMatchObject({ status: 'entwurf', erstellt_von: monteur.mitarbeiterId, abgeschlossen_am: null })
       protokollId = neu.data!.id
 
+      // Als Unterschrift geht nur ein gezeichnetes PNG, keine fremde Bildadresse.
+      for (const bild of ['https://example.test/pixel.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'javascript:alert(1)']) {
+        expect(fehlerVon(await monteur.client.from('protokolle').update({ kunde_unterschrift: bild }).eq('id', protokollId))).toMatch(/check constraint/)
+      }
+
       const fertig = await monteur.client
         .from('protokolle')
         .update({
           werte: { druck: 6, dicht: true },
           maengel: [{ id: 'm1', beschreibung: 'Silikonfuge Wanne offen', behoben: false }],
           monteur_name: 'Mo Test',
+          monteur_unterschrift: 'data:image/png;base64,iVBORw0KGgo=',
           status: 'abgeschlossen',
         })
         .eq('id', protokollId)

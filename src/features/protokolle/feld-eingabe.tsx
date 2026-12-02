@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Auswahl, Eingabe, Feld, Textfeld, eingabeKlassen } from '#/components/ui/eingabe'
 import { cn } from '#/lib/cn'
 import { zahlAusEingabe } from '#/lib/geld'
@@ -50,10 +50,57 @@ export function FeldEingabe({ feld, wert, onWert, onVerlassen, fehlt }: FeldEing
           case 'notiz':
             return <Textfeld id={id} rows={3} className={cn('text-base', rot)} value={typeof wert === 'string' ? wert : ''} onChange={(e) => onWert(e.target.value || undefined)} onBlur={onVerlassen} />
           default:
-            return <Eingabe id={id} className={cn(GROSS, rot)} value={typeof wert === 'string' ? wert : ''} onChange={(e) => onWert(e.target.value || undefined)} onBlur={onVerlassen} />
+            return <TextZeile id={id} wert={typeof wert === 'string' ? wert : ''} onWert={onWert} onVerlassen={onVerlassen} className={rot || undefined} />
         }
       }}
     </Feld>
+  )
+}
+
+/** Einzeiliger Text, der mit dem Inhalt wächst: So bleibt auch ein langer Eintrag auf dem Handy ganz lesbar. */
+function TextZeile({
+  id,
+  wert,
+  onWert,
+  onVerlassen,
+  className,
+}: {
+  id: string
+  wert: string
+  onWert: (wert: string | undefined) => void
+  onVerlassen: () => void
+  className?: string
+}) {
+  const feld = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const anpassen = () => {
+      const element = feld.current
+      if (!element) return
+      element.style.height = 'auto'
+      // scrollHeight zählt den Rahmen nicht mit.
+      element.style.height = `${element.scrollHeight + 2}px`
+    }
+    anpassen()
+    window.addEventListener('resize', anpassen)
+    return () => window.removeEventListener('resize', anpassen)
+  }, [wert])
+  return (
+    <textarea
+      ref={feld}
+      id={id}
+      rows={1}
+      className={cn(eingabeKlassen, 'h-auto min-h-12 resize-none overflow-hidden py-[11px] text-base leading-snug', className)}
+      value={wert}
+      // Eine Zeile bleibt eine Zeile: Für mehrere gibt es den Feldtyp Notiz.
+      onChange={(e) => onWert(e.target.value.replace(/\s*\n\s*/g, ' ') || undefined)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          e.currentTarget.blur()
+        }
+      }}
+      onBlur={onVerlassen}
+    />
   )
 }
 

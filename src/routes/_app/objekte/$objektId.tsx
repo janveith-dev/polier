@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { MapPin, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -149,10 +149,9 @@ function ObjektSeite() {
                 const status = PROTOKOLL_STATUS[p.status] ?? { label: p.status, variante: 'neutral' as const }
                 return (
                   <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                    {/* Route /protokolle/$protokollId kommt aus einem anderen Modul, daher normaler Link. */}
-                    <a href={`/protokolle/${p.id}`} className="min-w-0 flex-1 break-words font-semibold hover:text-signal-hover">
+                    <Link to="/protokolle/$protokollId" params={{ protokollId: p.id }} className="min-w-0 flex-1 break-words font-semibold hover:text-signal-hover">
                       {p.titel}
-                    </a>
+                    </Link>
                     <span className="zahl text-sm text-grau">{datum(p.durchgefuehrt_am)}</span>
                     <Badge variante={status.variante}>{status.label}</Badge>
                   </li>

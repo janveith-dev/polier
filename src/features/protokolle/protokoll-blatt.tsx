@@ -6,7 +6,8 @@ import { protokollStatus, type ProtokollDetail } from './abfragen'
 import { abschnitte, felderLesen, maengelLesen, werteLesen, wertText } from './typen'
 
 // Das Protokoll als Papier, im Aufbau wie Angebot und Rechnung (BelegBlatt):
-// Kopf mit dem Betrieb, darunter Kunde und Angaben, dann der Inhalt.
+// Kopf mit dem Betrieb, darunter Kunde und Angaben, dann der Inhalt. Eine
+// Fußzeile mit Steuer- und Bankdaten braucht ein Protokoll nicht.
 
 interface ProtokollBlattProps {
   protokoll: ProtokollDetail
@@ -25,10 +26,10 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
   const objekt = protokoll.objekte
   const ortszeile = (o: { plz: string | null; ort: string | null }) => [o.plz, o.ort].filter(Boolean).join(' ')
 
-  const angaben: { label: string; wert: string }[] = [
-    { label: 'Datum', wert: datum(protokoll.durchgefuehrt_am) },
-    ...(protokoll.auftraege ? [{ label: 'Auftrag', wert: protokoll.auftraege.nummer ?? protokoll.auftraege.titel }] : []),
-    { label: 'Status', wert: abgeschlossen ? `abgeschlossen am ${datum(protokoll.abgeschlossen_am)}` : 'Entwurf' },
+  const angaben: { label: string; wert: string; zahl?: boolean }[] = [
+    { label: 'Datum', wert: datum(protokoll.durchgefuehrt_am), zahl: true },
+    ...(protokoll.auftraege ? [{ label: 'Auftrag', wert: protokoll.auftraege.nummer ?? protokoll.auftraege.titel, zahl: true }] : []),
+    { label: 'Status', wert: abgeschlossen ? `Abgeschlossen am ${datum(protokoll.abgeschlossen_am)}` : 'Entwurf' },
   ]
 
   return (
@@ -51,7 +52,7 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
         </address>
       </header>
 
-      <div className="mt-10 grid gap-8 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+      <div className="mt-8 grid gap-8 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
         <div className="grid content-start gap-5 sm:grid-cols-2 print:grid-cols-2">
           <div>
             <p className="eyebrow">Kunde</p>
@@ -80,17 +81,17 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
           {angaben.map((a) => (
             <div key={a.label} className="contents">
               <dt className="text-grau">{a.label}</dt>
-              <dd className="zahl text-right">{a.wert}</dd>
+              <dd className={cn('text-right', a.zahl && 'zahl')}>{a.wert}</dd>
             </div>
           ))}
         </dl>
       </div>
 
-      <h1 className="mt-10 text-[24px]">{protokoll.titel}</h1>
+      <h1 className="mt-8 text-[24px]">{protokoll.titel}</h1>
       {protokoll.auftraege && protokoll.auftraege.titel !== protokoll.titel && <p className="mt-1 text-grau">Zum Auftrag: {protokoll.auftraege.titel}</p>}
 
       {gruppen.map((gruppe, i) => (
-        <section key={gruppe.titel ?? i} className="mt-6">
+        <section key={gruppe.titel ?? i} className="mt-5">
           {gruppe.titel && <h2 className="border-b-2 border-graphit pb-1 text-[11px] font-semibold uppercase tracking-wide text-grau font-sans">{gruppe.titel}</h2>}
           <table className={cn('w-full border-collapse', !gruppe.titel && 'border-t-2 border-graphit')}>
             <tbody>
@@ -98,8 +99,8 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
                 const text = wertText(feld, werte[feld.schluessel])
                 return (
                   <tr key={feld.schluessel} className="border-b border-linie align-top">
-                    <td className="w-[45%] py-2 pr-4 text-grau">{feld.label}</td>
-                    <td className={cn('whitespace-pre-wrap break-words py-2 font-medium', feld.typ === 'zahl' && 'zahl')}>{text || '–'}</td>
+                    <td className="w-[45%] py-1.5 pr-4 text-grau">{feld.label}</td>
+                    <td className={cn('whitespace-pre-wrap break-words py-1.5 font-medium', feld.typ === 'zahl' && 'zahl')}>{text || '–'}</td>
                   </tr>
                 )
               })}
@@ -109,10 +110,10 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
       ))}
 
       {protokoll.mit_maengelliste && (
-        <section className="mt-8">
+        <section className="mt-6">
           <h2 className="border-b-2 border-graphit pb-1 text-[11px] font-semibold uppercase tracking-wide text-grau font-sans">Mängel</h2>
           {maengel.length === 0 ? (
-            <p className="border-b border-linie py-2">Keine Mängel festgestellt.</p>
+            <p className="border-b border-linie py-1.5">{abgeschlossen ? 'Keine Mängel notiert.' : 'Bisher keine Mängel notiert.'}</p>
           ) : (
             <table className="w-full border-collapse">
               <thead>
@@ -126,10 +127,10 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
               <tbody>
                 {maengel.map((m, i) => (
                   <tr key={m.id} className="border-b border-linie align-top">
-                    <td className="zahl py-2 pr-2 text-grau">{i + 1}</td>
-                    <td className="whitespace-pre-wrap break-words py-2 pr-2">{m.beschreibung}</td>
-                    <td className="zahl whitespace-nowrap py-2 pl-2 text-right">{m.frist ? datum(m.frist) : '–'}</td>
-                    <td className="whitespace-nowrap py-2 pl-4 text-right font-medium">{m.behoben ? 'behoben' : 'offen'}</td>
+                    <td className="zahl py-1.5 pr-2 text-grau">{i + 1}</td>
+                    <td className="whitespace-pre-wrap break-words py-1.5 pr-2">{m.beschreibung}</td>
+                    <td className="zahl whitespace-nowrap py-1.5 pl-2 text-right">{m.frist ? datum(m.frist) : '–'}</td>
+                    <td className="whitespace-nowrap py-1.5 pl-4 text-right font-medium">{m.behoben ? 'behoben' : 'offen'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -138,13 +139,13 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
         </section>
       )}
 
-      <section className="zusammenhalten mt-10 grid grid-cols-2 gap-8">
+      <section className="zusammenhalten mt-6 grid grid-cols-2 gap-8 pt-2">
         <UnterschriftBlock rolle="Monteur" name={protokoll.monteur_name} bild={protokoll.monteur_unterschrift} />
         <UnterschriftBlock rolle="Kunde" name={protokoll.kunde_name} bild={protokoll.kunde_unterschrift} />
       </section>
 
       {fotos.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="border-b-2 border-graphit pb-1 text-[11px] font-semibold uppercase tracking-wide text-grau font-sans">Fotos</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 print:grid-cols-4">
             {fotos.map((f) => (
@@ -153,13 +154,6 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
           </div>
         </section>
       )}
-
-      <footer className="mt-12 border-t border-linie pt-4 text-[11.5px] text-grau">
-        <span className="font-semibold text-graphit">{absender.name}</span>
-        {[absender.strasse, [absender.plz, absender.ort].filter(Boolean).join(' '), absender.telefon, absender.email].filter(Boolean).map((teil) => (
-          <span key={teil}> · {teil}</span>
-        ))}
-      </footer>
     </article>
   )
 }
@@ -167,7 +161,7 @@ export function ProtokollBlatt({ protokoll, absender, fotos }: ProtokollBlattPro
 function UnterschriftBlock({ rolle, name, bild }: { rolle: string; name: string | null; bild: string | null }) {
   return (
     <div>
-      <div className="flex h-24 items-end border-b border-graphit">{bild && <img src={bild} alt={`Unterschrift ${rolle}`} className="max-h-full max-w-full" />}</div>
+      <div className="flex h-16 items-end border-b border-graphit">{bild && <img src={bild} alt={`Unterschrift ${rolle}`} className="max-h-full max-w-full" />}</div>
       <p className="mt-1.5 font-semibold">{name?.trim() || ' '}</p>
       <p className="text-[12px] text-grau">{rolle}</p>
     </div>

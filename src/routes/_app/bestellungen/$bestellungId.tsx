@@ -203,7 +203,46 @@ function BestellungSeite() {
             <p className="px-5 py-8 text-center text-grau">Noch keine Position. Nimm Artikel aus dem Katalog oder trag frei ein, was du brauchst.</p>
           ) : (
             <>
-              <Tabelle>
+              {/* Auf dem Handy als Liste: fünf Spalten passen nicht nebeneinander. */}
+              <ul className="divide-y divide-linie sm:hidden print:hidden">
+                {positionen.map((p) => (
+                  <li key={p.id} className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block break-words font-semibold">{p.bezeichnung}</span>
+                        {p.artikelnummer && <span className="zahl block text-sm text-grau">Art.-Nr. {p.artikelnummer}</span>}
+                      </span>
+                      <span className="zahl shrink-0 font-semibold">{euro(Math.round(p.menge * p.ek_cents))}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                      <span className="zahl text-grau">
+                        {mengeText(p.menge)} {p.einheit} × {euro(p.ek_cents)}
+                      </span>
+                      {!entwurf && (
+                        <span className={p.geliefert >= p.menge ? 'text-erfolg' : p.geliefert > 0 ? 'text-hinweis' : 'text-grau'}>
+                          <span className="zahl">{mengeText(p.geliefert)}</span> geliefert
+                        </span>
+                      )}
+                      {entwurf && schreibbar && (
+                        <span className="-mr-2 flex">
+                          <Knopf variante="still" groesse="klein" aria-label={`${p.bezeichnung} bearbeiten`} onClick={() => setPosition({ offen: true, position: p })}>
+                            <Pencil className="h-4 w-4" />
+                          </Knopf>
+                          <Knopf
+                            variante="still"
+                            groesse="klein"
+                            aria-label={`${p.bezeichnung} entfernen`}
+                            onClick={() => positionLoeschen.mutate(p.id, { onError: (e) => toast.error(e.message) })}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Knopf>
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Tabelle className="hidden sm:table print:table">
                 <thead>
                   <tr>
                     <Th>Artikel</Th>
