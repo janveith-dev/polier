@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { belegSummen, betrag, centsAusEingabe, euro, ustBetrag, zahlAusEingabe, zeilenSumme } from './geld'
+import { belegSummen, betrag, centsAusEingabe, euro, prozentVon, ustBetrag, zahlAusEingabe, zeilenSumme } from './geld'
 
 describe('zeilenSumme', () => {
   it('rechnet Menge mal Einzelpreis', () => {
@@ -52,7 +52,7 @@ describe('belegSummen', () => {
   })
 
   it('kommt mit einem leeren Beleg zurecht', () => {
-    expect(belegSummen([])).toEqual({ netto: 0, ust: 0, brutto: 0, jeSatz: [] })
+    expect(belegSummen([])).toEqual({ netto: 0, ust: 0, brutto: 0, positionen: 0, rabatt: 0, jeSatz: [] })
   })
 })
 
@@ -96,5 +96,38 @@ describe('Eingabe und Ausgabe', () => {
     expect(centsAusEingabe('0,29')).toBe(29)
     expect(centsAusEingabe('19,999')).toBe(2000)
     expect(centsAusEingabe('1.800')).toBe(180000)
+  })
+})
+
+describe('Rabatt auf den Beleg', () => {
+  const zeilen = [
+    { art: 'position' as const, menge: 10, einzelpreis_cents: 3333, rabatt_prozent: 0, ust_satz: 19 },
+    { art: 'position' as const, menge: 1, einzelpreis_cents: 999, rabatt_prozent: 0, ust_satz: 7 },
+    { art: 'position' as const, menge: 5, einzelpreis_cents: 10000, rabatt_prozent: 0, ust_satz: 19, optional: true },
+  ]
+
+  it('zieht den Rabatt je Steuersatz ab und rechnet die Steuer auf den Rest', () => {
+    const s = belegSummen(zeilen, 3)
+    // 19 %: 333,30 − 10,00 = 323,30 · 7 %: 9,99 − 0,30 = 9,69
+    expect(s.positionen).toBe(34329)
+    expect(s.rabatt).toBe(1030)
+    expect(s.netto).toBe(33299)
+    expect(s.jeSatz).toEqual([
+      { satz: 19, netto: 32330, ust: 6143 },
+      { satz: 7, netto: 969, ust: 68 },
+    ])
+    expect(s.brutto).toBe(33299 + 6143 + 68)
+  })
+
+  it('lässt ohne Rabatt alles beim Alten', () => {
+    const s = belegSummen(zeilen)
+    expect(s.rabatt).toBe(0)
+    expect(s.netto).toBe(s.positionen)
+  })
+
+  it('rechnet Anteile kaufmännisch gerundet', () => {
+    expect(prozentVon(1000, 2.5)).toBe(25)
+    expect(prozentVon(333, 50)).toBe(167)
+    expect(prozentVon(-333, 50)).toBe(-167)
   })
 })

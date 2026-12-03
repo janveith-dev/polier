@@ -22,9 +22,14 @@ export interface SteuerZeile {
 }
 
 export interface BelegSummen {
+  /** Nettosumme nach Rabatt auf den Beleg. */
   netto: number
   ust: number
   brutto: number
+  /** Summe der Positionen vor dem Rabatt auf den Beleg. */
+  positionen: number
+  /** Rabatt auf den Beleg in Cent (positiv). */
+  rabatt: number
   jeSatz: SteuerZeile[]
 }
 
@@ -49,23 +54,38 @@ export function ustBetrag(nettoCents: number, satz: number): number {
   return rundeBruch(BigInt(nettoCents) * BigInt(Math.round(satz * 100)), 10000n)
 }
 
+/** Anteil in Prozent (zwei Nachkommastellen) von einem Betrag, etwa Rabatt, Skonto oder Einbehalt. */
+export function prozentVon(cents: number, prozent: number): number {
+  return rundeBruch(BigInt(Math.round(cents)) * BigInt(Math.round(prozent * 100)), 10000n)
+}
+
 /**
  * Summen eines Belegs. Die Umsatzsteuer wird je Steuersatz auf die Nettosumme
- * gerechnet, nicht je Zeile (EN 16931, BR-CO-17). Bedarfspositionen zählen nicht.
+ * gerechnet, nicht je Zeile (EN 16931, BR-CO-17). Bedarfs- und
+ * Alternativpositionen zählen nicht. Ein Rabatt auf den Beleg geht je
+ * Steuersatz von der Nettosumme ab, die Umsatzsteuer rechnet auf den Rest.
  */
-export function belegSummen(positionen: readonly RechenPosition[]): BelegSummen {
+export function belegSummen(positionen: readonly RechenPosition[], rabattProzent = 0): BelegSummen {
   const nettoJeSatz = new Map<number, number>()
   for (const p of positionen) {
     if (p.art !== 'position' || p.optional) continue
     const zeile = zeilenSumme(p.menge, p.einzelpreis_cents, p.rabatt_prozent)
     nettoJeSatz.set(p.ust_satz, (nettoJeSatz.get(p.ust_satz) ?? 0) + zeile)
   }
+  let positionenNetto = 0
+  let rabatt = 0
   const jeSatz = [...nettoJeSatz.entries()]
     .sort((a, b) => b[0] - a[0])
-    .map(([satz, netto]) => ({ satz, netto, ust: ustBetrag(netto, satz) }))
+    .map(([satz, summe]) => {
+      const nachlass = rabattProzent ? prozentVon(summe, rabattProzent) : 0
+      positionenNetto += summe
+      rabatt += nachlass
+      const netto = summe - nachlass
+      return { satz, netto, ust: ustBetrag(netto, satz) }
+    })
   const netto = jeSatz.reduce((s, z) => s + z.netto, 0)
   const ust = jeSatz.reduce((s, z) => s + z.ust, 0)
-  return { netto, ust, brutto: netto + ust, jeSatz }
+  return { netto, ust, brutto: netto + ust, positionen: positionenNetto, rabatt, jeSatz }
 }
 
 const EURO = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })

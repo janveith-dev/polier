@@ -32,7 +32,7 @@ export interface ERechnungPosition {
 
 export interface ERechnungDaten {
   nummer: string
-  typ: 'rechnung' | 'abschlag' | 'schluss' | 'storno'
+  typ: 'rechnung' | 'abschlag' | 'schluss' | 'teil' | 'gutschrift' | 'storno'
   datum: string
   faellig_am?: string | null
   leistung_von?: string | null
@@ -51,7 +51,7 @@ export interface ERechnungDaten {
   positionen: readonly ERechnungPosition[]
   /** Bereits gestellte Abschläge (brutto), nur bei Schlussrechnungen. */
   abschlaege_brutto_cents?: number
-  /** Nummer und Datum der stornierten Rechnung. */
+  /** Nummer und Datum der Rechnung, auf die sich ein Storno oder eine Gutschrift bezieht. */
   storno_von?: { nummer: string; datum: string } | null
 }
 
@@ -85,6 +85,8 @@ const TYPCODES: Record<ERechnungDaten['typ'], string> = {
   rechnung: '380',
   abschlag: '326',
   schluss: '380',
+  teil: '326',
+  gutschrift: '381',
   storno: '381',
 }
 
@@ -125,8 +127,8 @@ export function erechnungPruefen(d: ERechnungDaten): string[] {
 }
 
 export function xrechnungXml(d: ERechnungDaten): string {
-  // Eine Stornorechnung wird als Gutschrift (381) mit positiven Beträgen übermittelt.
-  const vz = d.typ === 'storno' ? -1 : 1
+  // Stornorechnung und Gutschrift gehen als Gutschrift (381) mit positiven Beträgen hinaus.
+  const vz = d.typ === 'storno' || d.typ === 'gutschrift' ? -1 : 1
   const positionen = d.positionen.filter((p) => p.art === 'position')
 
   const zeilen = positionen.map((p, i) => {

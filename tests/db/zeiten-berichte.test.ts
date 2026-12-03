@@ -126,7 +126,9 @@ describe('Zeiten, Tagesbericht, Tagesrouten', () => {
     it('zeigt Stunden aller Kollegen und das Material des Tages', async () => {
       const vorschau = await monteur.client.rpc('tagesbericht_vorschau', { p_auftrag_id: auftragId, p_datum: '2026-11-05' })
       const daten = vorschau.data as Record<string, any>
-      expect(daten.zeiten.map((z: any) => [z.name, z.minuten])).toEqual([['Mo Test', 300], ['Mo Test', 450]])
+      // Beide beginnen um sieben und heißen gleich: Die Reihenfolge untereinander ist offen.
+      const zeiten = daten.zeiten.map((z: any) => [z.name, z.minuten]).sort((x: [string, number], y: [string, number]) => x[1] - y[1])
+      expect(zeiten).toEqual([['Mo Test', 300], ['Mo Test', 450]])
       expect(daten.minuten).toBe(750)
       expect(daten.material).toEqual([{ bezeichnung: 'Spachtelmasse', menge: 2, einheit: 'Sack' }])
       expect(fehlerVon(await fremd.client.rpc('tagesbericht_vorschau', { p_auftrag_id: auftragId, p_datum: '2026-11-05' }))).toMatch(/nicht gefunden/)

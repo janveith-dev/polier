@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"angebot_positionen": {
                   Row: {
-                    "angebot_id": string,"art": Database["public"]['Enums']["position_art"],"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"ek_cents": number | null,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"optional": boolean,"rabatt_prozent": number,"sortierung": number,"ust_satz": number
+                    "alternativ": boolean,"angebot_id": string,"art": Database["public"]['Enums']["position_art"],"aufschlag_prozent": number | null,"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"ek_cents": number | null,"eltern_id": string | null,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"minuten": number | null,"optional": boolean,"rabatt_prozent": number,"sortierung": number,"ust_satz": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "angebot_id": string,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
+                    "alternativ"?: boolean,"angebot_id": string,"art"?: Database["public"]['Enums']["position_art"],"aufschlag_prozent"?: number | null,"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"eltern_id"?: string | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"minuten"?: number | null,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
                   }
                   Update: {
-                    "angebot_id"?: string,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
+                    "alternativ"?: boolean,"angebot_id"?: string,"art"?: Database["public"]['Enums']["position_art"],"aufschlag_prozent"?: number | null,"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"ek_cents"?: number | null,"eltern_id"?: string | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"minuten"?: number | null,"optional"?: boolean,"rabatt_prozent"?: number,"sortierung"?: number,"ust_satz"?: number
                   }
                   Relationships: [
                     {
@@ -176,6 +176,12 @@ isOneToOne: false
       referencedRelation: "betriebe"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "angebot_positionen_eltern_id_betrieb_id_fkey"
+      columns: ["eltern_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebot_positionen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
       foreignKeyName: "angebot_positionen_katalog_id_betrieb_id_fkey"
       columns: ["katalog_id","betrieb_id"]
 isOneToOne: false
@@ -183,16 +189,42 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
-                },"angebote": {
+                },"angebot_vorlagen": {
                   Row: {
-                    "abgelehnt_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"angenommen_am": string | null,"archiviert_am": string | null,"auftrag_id": string | null,"betrieb_id": string,"brutto_cents": number,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"gueltig_bis": string | null,"id": string,"kunde_id": string,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"objekt_id": string | null,"status": Database["public"]['Enums']["angebot_status"],"titel": string,"typ": Database["public"]['Enums']["angebot_typ"],"unterschrift_bild": string | null,"unterschrift_name": string | null,"ust_cents": number,"versendet_am": string | null,"vortext": string | null
+                    "aktualisiert_am": string,"beschreibung": string | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"nachtext": string | null,"netto_cents": number,"positionen": NonNullable<Json>,"rabatt_prozent": number,"titel": string,"vortext": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id": string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"status"?: Database["public"]['Enums']["angebot_status"],"titel": string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
+                    "aktualisiert_am"?: string,"beschreibung"?: string | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"nachtext"?: string | null,"netto_cents"?: number,"positionen"?: NonNullable<Json>,"rabatt_prozent"?: number,"titel": string,"vortext"?: string | null
                   }
                   Update: {
-                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id"?: string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"status"?: Database["public"]['Enums']["angebot_status"],"titel"?: string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
+                    "aktualisiert_am"?: string,"beschreibung"?: string | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"nachtext"?: string | null,"netto_cents"?: number,"positionen"?: NonNullable<Json>,"rabatt_prozent"?: number,"titel"?: string,"vortext"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "angebot_vorlagen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "angebot_vorlagen_erstellt_von_betrieb_id_fkey"
+      columns: ["erstellt_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"angebote": {
+                  Row: {
+                    "abgelehnt_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"angenommen_am": string | null,"archiviert_am": string | null,"auftrag_id": string | null,"betrieb_id": string,"brutto_cents": number,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"gueltig_bis": string | null,"id": string,"kunde_id": string,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"objekt_id": string | null,"rabatt_cents": number,"rabatt_prozent": number,"status": Database["public"]['Enums']["angebot_status"],"titel": string,"typ": Database["public"]['Enums']["angebot_typ"],"unterschrift_bild": string | null,"unterschrift_name": string | null,"ust_cents": number,"versendet_am": string | null,"vortext": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id": string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"rabatt_cents"?: number,"rabatt_prozent"?: number,"status"?: Database["public"]['Enums']["angebot_status"],"titel": string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
+                  }
+                  Update: {
+                    "abgelehnt_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"angenommen_am"?: string | null,"archiviert_am"?: string | null,"auftrag_id"?: string | null,"betrieb_id"?: string,"brutto_cents"?: number,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"gueltig_bis"?: string | null,"id"?: string,"kunde_id"?: string,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"objekt_id"?: string | null,"rabatt_cents"?: number,"rabatt_prozent"?: number,"status"?: Database["public"]['Enums']["angebot_status"],"titel"?: string,"typ"?: Database["public"]['Enums']["angebot_typ"],"unterschrift_bild"?: string | null,"unterschrift_name"?: string | null,"ust_cents"?: number,"versendet_am"?: string | null,"vortext"?: string | null
                   }
                   Relationships: [
                     {
@@ -425,14 +457,14 @@ isOneToOne: false
                   ]
                 },"auftraege": {
                   Row: {
-                    "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"ende_geplant": string | null,"erstellt_am": string,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null
+                    "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"einbehalt_prozent": number,"ende_geplant": string | null,"erstellt_am": string,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id": string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id"?: string | null
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id": string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id"?: string | null
                   }
                   Update: {
-                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id"?: string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel"?: string,"verantwortlich_id"?: string | null
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id"?: string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel"?: string,"verantwortlich_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -597,14 +629,14 @@ isOneToOne: false
                   ]
                 },"betriebe": {
                   Row: {
-                    "aktualisiert_am": string,"angebot_gueltig_tage": number,"angebot_nachtext": string | null,"angebot_vortext": string | null,"bank_name": string | null,"bewertung_google_url": string | null,"bic": string | null,"datev_berater_nr": string | null,"datev_mandant_nr": string | null,"email": string | null,"erstellt_am": string,"gewerke": (Database["public"]['Enums']["gewerk"])[],"handelsregister": string | null,"iban": string | null,"id": string,"inhaber": string | null,"kleinunternehmer": boolean,"kontenrahmen": string,"land": string,"logo_pfad": string | null,"mahngebuehren_cents": (number)[],"name": string,"ort": string | null,"pilot_kohorte": string | null,"plz": string | null,"rechnung_nachtext": string | null,"rechnung_vortext": string | null,"steuernummer": string | null,"strasse": string | null,"stundensatz_cents": number,"telefon": string | null,"ust_id": string | null,"website": string | null,"zahlungsziel_tage": number
+                    "aktualisiert_am": string,"angebot_gueltig_tage": number,"angebot_nachtext": string | null,"angebot_vortext": string | null,"bank_name": string | null,"bewertung_google_url": string | null,"bic": string | null,"datev_berater_nr": string | null,"datev_mandant_nr": string | null,"email": string | null,"erstellt_am": string,"gewerke": (Database["public"]['Enums']["gewerk"])[],"handelsregister": string | null,"iban": string | null,"id": string,"inhaber": string | null,"kleinunternehmer": boolean,"kontenrahmen": string,"land": string,"logo_pfad": string | null,"mahngebuehren_cents": (number)[],"material_aufschlag_prozent": number,"name": string,"ort": string | null,"pilot_kohorte": string | null,"plz": string | null,"rechnung_nachtext": string | null,"rechnung_vortext": string | null,"skonto_prozent": number,"skonto_tage": number,"steuernummer": string | null,"strasse": string | null,"stundensatz_cents": number,"telefon": string | null,"ust_id": string | null,"website": string | null,"zahlungsziel_tage": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bewertung_google_url"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"name": string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
+                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bewertung_google_url"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"material_aufschlag_prozent"?: number,"name": string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"skonto_prozent"?: number,"skonto_tage"?: number,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bewertung_google_url"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"name"?: string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
+                    "aktualisiert_am"?: string,"angebot_gueltig_tage"?: number,"angebot_nachtext"?: string | null,"angebot_vortext"?: string | null,"bank_name"?: string | null,"bewertung_google_url"?: string | null,"bic"?: string | null,"datev_berater_nr"?: string | null,"datev_mandant_nr"?: string | null,"email"?: string | null,"erstellt_am"?: string,"gewerke"?: (Database["public"]['Enums']["gewerk"])[],"handelsregister"?: string | null,"iban"?: string | null,"id"?: string,"inhaber"?: string | null,"kleinunternehmer"?: boolean,"kontenrahmen"?: string,"land"?: string,"logo_pfad"?: string | null,"mahngebuehren_cents"?: (number)[],"material_aufschlag_prozent"?: number,"name"?: string,"ort"?: string | null,"pilot_kohorte"?: string | null,"plz"?: string | null,"rechnung_nachtext"?: string | null,"rechnung_vortext"?: string | null,"skonto_prozent"?: number,"skonto_tage"?: number,"steuernummer"?: string | null,"strasse"?: string | null,"stundensatz_cents"?: number,"telefon"?: string | null,"ust_id"?: string | null,"website"?: string | null,"zahlungsziel_tage"?: number
                   }
                   Relationships: [
                     
@@ -829,14 +861,14 @@ isOneToOne: false
                   ]
                 },"katalog": {
                   Row: {
-                    "aktiv": boolean,"aktualisiert_am": string,"betrieb_id": string,"einheit": string,"ek_cents": number | null,"erstellt_am": string,"id": string,"kategorie": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer": string | null,"lieferant_id": string | null,"nummer": string | null,"preis_cents": number,"ust_satz": number
+                    "aktiv": boolean,"aktualisiert_am": string,"aufschlag_prozent": number | null,"betrieb_id": string,"einheit": string,"ek_cents": number | null,"erstellt_am": string,"id": string,"kategorie": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer": string | null,"lieferant_id": string | null,"minuten": number | null,"nummer": string | null,"preis_cents": number,"ust_satz": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext": string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer"?: string | null,"lieferant_id"?: string | null,"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"aufschlag_prozent"?: number | null,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext": string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer"?: string | null,"lieferant_id"?: string | null,"minuten"?: number | null,"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
                   }
                   Update: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer"?: string | null,"lieferant_id"?: string | null,"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"aufschlag_prozent"?: number | null,"betrieb_id"?: string,"einheit"?: string,"ek_cents"?: number | null,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"lieferant_artikelnummer"?: string | null,"lieferant_id"?: string | null,"minuten"?: number | null,"nummer"?: string | null,"preis_cents"?: number,"ust_satz"?: number
                   }
                   Relationships: [
                     {
@@ -851,6 +883,58 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "lieferanten"
       referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"katalog_set_positionen": {
+                  Row: {
+                    "betrieb_id": string,"id": string,"katalog_id": string,"menge": number,"set_id": string,"sortierung": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "betrieb_id"?: string,"id"?: string,"katalog_id": string,"menge"?: number,"set_id": string,"sortierung"?: number
+                  }
+                  Update: {
+                    "betrieb_id"?: string,"id"?: string,"katalog_id"?: string,"menge"?: number,"set_id"?: string,"sortierung"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "katalog_set_positionen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "katalog_set_positionen_katalog_id_betrieb_id_fkey"
+      columns: ["katalog_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "katalog"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "katalog_set_positionen_set_id_betrieb_id_fkey"
+      columns: ["set_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "katalog_sets"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"katalog_sets": {
+                  Row: {
+                    "aktiv": boolean,"aktualisiert_am": string,"beschreibung": string | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"id": string,"kategorie": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"beschreibung"?: string | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null
+                  }
+                  Update: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"beschreibung"?: string | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"id"?: string,"kategorie"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "katalog_sets_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
     }
                   ]
                 },"kostenbuchungen": {
@@ -1299,22 +1383,34 @@ isOneToOne: false
                   ]
                 },"rechnung_positionen": {
                   Row: {
-                    "art": Database["public"]['Enums']["position_art"],"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"rabatt_prozent": number,"rechnung_id": string,"sortierung": number,"ust_satz": number
+                    "angebot_position_id": string | null,"art": Database["public"]['Enums']["position_art"],"betrieb_id": string,"einheit": string,"einzelpreis_cents": number,"eltern_id": string | null,"gesamt_cents": number | null,"id": string,"katalog_id": string | null,"kurztext": string,"langtext": string | null,"leistungsart": Database["public"]['Enums']["leistungsart"],"menge": number,"rabatt_prozent": number,"rechnung_id": string,"sortierung": number,"ust_satz": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id": string,"sortierung"?: number,"ust_satz"?: number
+                    "angebot_position_id"?: string | null,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"eltern_id"?: string | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id": string,"sortierung"?: number,"ust_satz"?: number
                   }
                   Update: {
-                    "art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id"?: string,"sortierung"?: number,"ust_satz"?: number
+                    "angebot_position_id"?: string | null,"art"?: Database["public"]['Enums']["position_art"],"betrieb_id"?: string,"einheit"?: string,"einzelpreis_cents"?: number,"eltern_id"?: string | null,"gesamt_cents"?: never,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"langtext"?: string | null,"leistungsart"?: Database["public"]['Enums']["leistungsart"],"menge"?: number,"rabatt_prozent"?: number,"rechnung_id"?: string,"sortierung"?: number,"ust_satz"?: number
                   }
                   Relationships: [
                     {
+      foreignKeyName: "rechnung_positionen_angebot_position_id_betrieb_id_fkey"
+      columns: ["angebot_position_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "angebot_positionen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
       foreignKeyName: "rechnung_positionen_betrieb_id_fkey"
       columns: ["betrieb_id"]
 isOneToOne: false
       referencedRelation: "betriebe"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rechnung_positionen_eltern_id_betrieb_id_fkey"
+      columns: ["eltern_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnung_positionen"
+      referencedColumns: ["id","betrieb_id"]
     },{
       foreignKeyName: "rechnung_positionen_katalog_id_betrieb_id_fkey"
       columns: ["katalog_id","betrieb_id"]
@@ -1331,14 +1427,14 @@ isOneToOne: false
                   ]
                 },"rechnungen": {
                   Row: {
-                    "abschlaege_netto_cents": number,"abschlaege_ust_cents": number,"absender": Json | null,"aktualisiert_am": string,"auftrag_id": string | null,"bestellreferenz": string | null,"betrieb_id": string,"bezahlt_cents": number,"brutto_cents": number,"datum": string,"empfaenger": Json | null,"erstellt_am": string,"erstellt_von": string | null,"faellig_am": string | null,"festgeschrieben_am": string | null,"forderung_cents": number | null,"id": string,"kunde_id": string,"leistung_bis": string | null,"leistung_von": string | null,"leitweg_id": string | null,"letzte_mahnung_am": string | null,"mahnstufe": number,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"reverse_charge": boolean,"status": Database["public"]['Enums']["rechnung_status"],"storno_von_id": string | null,"titel": string,"typ": Database["public"]['Enums']["rechnung_typ"],"ust_cents": number,"vortext": string | null,"zahlungsziel_tage": number | null
+                    "abschlaege_netto_cents": number,"abschlaege_ust_cents": number,"absender": Json | null,"aktualisiert_am": string,"auftrag_id": string | null,"bestellreferenz": string | null,"betrieb_id": string,"bezahlt_cents": number,"bezug_rechnung_id": string | null,"brutto_cents": number,"datum": string,"einbehalt_bezahlt_cents": number,"einbehalt_cents": number,"einbehalt_faellig_am": string | null,"einbehalt_prozent": number,"empfaenger": Json | null,"erstellt_am": string,"erstellt_von": string | null,"faellig_am": string | null,"festgeschrieben_am": string | null,"forderung_cents": number | null,"id": string,"kunde_id": string,"leistung_bis": string | null,"leistung_von": string | null,"leitweg_id": string | null,"letzte_mahnung_am": string | null,"lohnanteil_zeigen": boolean | null,"mahnstufe": number,"nachtext": string | null,"netto_cents": number,"nummer": string | null,"reverse_charge": boolean,"skonto_bis": string | null,"skonto_prozent": number | null,"skonto_tage": number | null,"status": Database["public"]['Enums']["rechnung_status"],"storno_von_id": string | null,"titel": string,"typ": Database["public"]['Enums']["rechnung_typ"],"ust_cents": number,"vortext": string | null,"zahlungsziel_tage": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"brutto_cents"?: number,"datum"?: string,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id": string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
+                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"bezug_rechnung_id"?: string | null,"brutto_cents"?: number,"datum"?: string,"einbehalt_bezahlt_cents"?: number,"einbehalt_cents"?: number,"einbehalt_faellig_am"?: string | null,"einbehalt_prozent"?: number,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id": string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"lohnanteil_zeigen"?: boolean | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"skonto_bis"?: string | null,"skonto_prozent"?: number | null,"skonto_tage"?: number | null,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
                   }
                   Update: {
-                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"brutto_cents"?: number,"datum"?: string,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id"?: string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
+                    "abschlaege_netto_cents"?: number,"abschlaege_ust_cents"?: number,"absender"?: Json | null,"aktualisiert_am"?: string,"auftrag_id"?: string | null,"bestellreferenz"?: string | null,"betrieb_id"?: string,"bezahlt_cents"?: number,"bezug_rechnung_id"?: string | null,"brutto_cents"?: number,"datum"?: string,"einbehalt_bezahlt_cents"?: number,"einbehalt_cents"?: number,"einbehalt_faellig_am"?: string | null,"einbehalt_prozent"?: number,"empfaenger"?: Json | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"faellig_am"?: string | null,"festgeschrieben_am"?: string | null,"forderung_cents"?: never,"id"?: string,"kunde_id"?: string,"leistung_bis"?: string | null,"leistung_von"?: string | null,"leitweg_id"?: string | null,"letzte_mahnung_am"?: string | null,"lohnanteil_zeigen"?: boolean | null,"mahnstufe"?: number,"nachtext"?: string | null,"netto_cents"?: number,"nummer"?: string | null,"reverse_charge"?: boolean,"skonto_bis"?: string | null,"skonto_prozent"?: number | null,"skonto_tage"?: number | null,"status"?: Database["public"]['Enums']["rechnung_status"],"storno_von_id"?: string | null,"titel"?: string,"typ"?: Database["public"]['Enums']["rechnung_typ"],"ust_cents"?: number,"vortext"?: string | null,"zahlungsziel_tage"?: number | null
                   }
                   Relationships: [
                     {
@@ -1353,6 +1449,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "betriebe"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rechnungen_bezug_rechnung_id_betrieb_id_fkey"
+      columns: ["bezug_rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
     },{
       foreignKeyName: "rechnungen_erstellt_von_betrieb_id_fkey"
       columns: ["erstellt_von","betrieb_id"]
@@ -1611,6 +1713,26 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
+                },"textbausteine": {
+                  Row: {
+                    "aktualisiert_am": string,"art": string,"beleg": string,"betrieb_id": string,"erstellt_am": string,"id": string,"sortierung": number,"text": string,"titel": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"art": string,"beleg"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"id"?: string,"sortierung"?: number,"text": string,"titel": string
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"art"?: string,"beleg"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"id"?: string,"sortierung"?: number,"text"?: string,"titel"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "textbausteine_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"wartungen": {
                   Row: {
                     "betrieb_id": string,"datum": string,"durchgefuehrt_von": string | null,"erstellt_am": string,"id": string,"notiz": string | null,"vertrag_id": string
@@ -1683,14 +1805,14 @@ isOneToOne: false
                   ]
                 },"zahlungen": {
                   Row: {
-                    "art": string,"betrag_cents": number,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"notiz": string | null,"rechnung_id": string,"referenz": string | null
+                    "art": string,"betrag_cents": number,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"notiz": string | null,"rechnung_id": string,"referenz": string | null,"verrechnung_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "art"?: string,"betrag_cents": number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id": string,"referenz"?: string | null
+                    "art"?: string,"betrag_cents": number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id": string,"referenz"?: string | null,"verrechnung_id"?: string | null
                   }
                   Update: {
-                    "art"?: string,"betrag_cents"?: number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id"?: string,"referenz"?: string | null
+                    "art"?: string,"betrag_cents"?: number,"betrieb_id"?: string,"datum"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"id"?: string,"notiz"?: string | null,"rechnung_id"?: string,"referenz"?: string | null,"verrechnung_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1786,8 +1908,17 @@ isOneToOne: false
 "angebot_annehmen":
 { Args: { "p_angebot_id": string }; Returns: string
                            },
+"angebot_aus_vorlage":
+{ Args: { "p_anfrage_id"?: string,"p_kunde_id": string,"p_objekt_id"?: string,"p_vorlage_id": string }; Returns: string
+                           },
+"angebot_kopieren":
+{ Args: { "p_angebot_id": string }; Returns: string
+                           },
 "angebot_versenden":
 { Args: { "p_angebot_id": string,"p_nachfassen_in_tagen"?: number }; Returns: string
+                           },
+"angebot_vorlage_speichern":
+{ Args: { "p_angebot_id": string,"p_beschreibung"?: string,"p_bezeichnung": string }; Returns: string
                            },
 "auftrag_nachkalkulation":
 { Args: { "p_auftrag_id": string }; Returns: Json
@@ -1844,6 +1975,12 @@ isOneToOne: false
                            },
 "datei_bezug_sichtbar":
 { Args: { "p_bezug": string }; Returns: boolean
+                           },
+"gutschrift_erstellen":
+{ Args: { "p_rechnung_id": string }; Returns: string
+                           },
+"gutschrift_verrechnen":
+{ Args: { "p_gutschrift_id": string }; Returns: number
                            },
 "ist_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1903,6 +2040,11 @@ isOneToOne: false
 "rechnung_stornieren":
 { Args: { "p_grund"?: string,"p_rechnung_id": string }; Returns: string
                            },
+"rechnung_verlauf":
+{ Args: { "p_rechnung_id": string }; Returns: {
+              "details": Json,"ereignis": string,"wer": string,"zeit": string
+            }[]
+                           },
 "tagesbericht_abschliessen":
 { Args: { "p_kunde_name"?: string,"p_kunde_unterschrift"?: string,"p_monteur_name": string,"p_monteur_unterschrift": string,"p_tagesbericht_id": string }; Returns: {
               "abgeschlossen_am": string | null,
@@ -1959,7 +2101,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "abo_status": "test"|"aktiv"|"zahlung_offen"|"gekuendigt"|"abgelaufen","anfrage_quelle": "empfehlung"|"google"|"website"|"portal"|"bestandskunde"|"social"|"sonstiges","anfrage_status": "anfrage"|"besichtigung"|"angebot"|"gewonnen"|"verloren","angebot_status": "entwurf"|"versendet"|"angenommen"|"abgelehnt"|"abgelaufen","angebot_typ": "angebot"|"nachtrag","auftrag_status": "geplant"|"in_arbeit"|"abgeschlossen"|"abgerechnet"|"storniert","gewaehrleistung_grundlage": "bgb"|"vob","gewerk": "maler"|"shk"|"elektro"|"trockenbau","leistungsart": "lohn"|"material"|"fremd"|"geraet"|"sonstiges","position_art": "position"|"titel"|"text","rechnung_status": "entwurf"|"offen"|"teilbezahlt"|"bezahlt"|"storniert","rechnung_typ": "rechnung"|"abschlag"|"schluss"|"storno","rolle": "admin"|"buero"|"monteur","termin_art": "einsatz"|"besichtigung"|"wartung"|"abwesenheit"|"sonstiges"|"urlaub"|"krankheit","verlust_grund": "preis"|"termin"|"kein_bedarf"|"keine_rueckmeldung"|"wettbewerb"|"sonstiges"
+            "abo_status": "test"|"aktiv"|"zahlung_offen"|"gekuendigt"|"abgelaufen","anfrage_quelle": "empfehlung"|"google"|"website"|"portal"|"bestandskunde"|"social"|"sonstiges","anfrage_status": "anfrage"|"besichtigung"|"angebot"|"gewonnen"|"verloren","angebot_status": "entwurf"|"versendet"|"angenommen"|"abgelehnt"|"abgelaufen","angebot_typ": "angebot"|"nachtrag","auftrag_status": "geplant"|"in_arbeit"|"abgeschlossen"|"abgerechnet"|"storniert","gewaehrleistung_grundlage": "bgb"|"vob","gewerk": "maler"|"shk"|"elektro"|"trockenbau","leistungsart": "lohn"|"material"|"fremd"|"geraet"|"sonstiges","position_art": "position"|"titel"|"text","rechnung_status": "entwurf"|"offen"|"teilbezahlt"|"bezahlt"|"storniert","rechnung_typ": "rechnung"|"abschlag"|"schluss"|"storno"|"teil"|"gutschrift","rolle": "admin"|"buero"|"monteur","termin_art": "einsatz"|"besichtigung"|"wartung"|"abwesenheit"|"sonstiges"|"urlaub"|"krankheit","verlust_grund": "preis"|"termin"|"kein_bedarf"|"keine_rueckmeldung"|"wettbewerb"|"sonstiges"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2075,7 +2217,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "abo_status": ["test", "aktiv", "zahlung_offen", "gekuendigt", "abgelaufen"],"anfrage_quelle": ["empfehlung", "google", "website", "portal", "bestandskunde", "social", "sonstiges"],"anfrage_status": ["anfrage", "besichtigung", "angebot", "gewonnen", "verloren"],"angebot_status": ["entwurf", "versendet", "angenommen", "abgelehnt", "abgelaufen"],"angebot_typ": ["angebot", "nachtrag"],"auftrag_status": ["geplant", "in_arbeit", "abgeschlossen", "abgerechnet", "storniert"],"gewaehrleistung_grundlage": ["bgb", "vob"],"gewerk": ["maler", "shk", "elektro", "trockenbau"],"leistungsart": ["lohn", "material", "fremd", "geraet", "sonstiges"],"position_art": ["position", "titel", "text"],"rechnung_status": ["entwurf", "offen", "teilbezahlt", "bezahlt", "storniert"],"rechnung_typ": ["rechnung", "abschlag", "schluss", "storno"],"rolle": ["admin", "buero", "monteur"],"termin_art": ["einsatz", "besichtigung", "wartung", "abwesenheit", "sonstiges", "urlaub", "krankheit"],"verlust_grund": ["preis", "termin", "kein_bedarf", "keine_rueckmeldung", "wettbewerb", "sonstiges"]
+            "abo_status": ["test", "aktiv", "zahlung_offen", "gekuendigt", "abgelaufen"],"anfrage_quelle": ["empfehlung", "google", "website", "portal", "bestandskunde", "social", "sonstiges"],"anfrage_status": ["anfrage", "besichtigung", "angebot", "gewonnen", "verloren"],"angebot_status": ["entwurf", "versendet", "angenommen", "abgelehnt", "abgelaufen"],"angebot_typ": ["angebot", "nachtrag"],"auftrag_status": ["geplant", "in_arbeit", "abgeschlossen", "abgerechnet", "storniert"],"gewaehrleistung_grundlage": ["bgb", "vob"],"gewerk": ["maler", "shk", "elektro", "trockenbau"],"leistungsart": ["lohn", "material", "fremd", "geraet", "sonstiges"],"position_art": ["position", "titel", "text"],"rechnung_status": ["entwurf", "offen", "teilbezahlt", "bezahlt", "storniert"],"rechnung_typ": ["rechnung", "abschlag", "schluss", "storno", "teil", "gutschrift"],"rolle": ["admin", "buero", "monteur"],"termin_art": ["einsatz", "besichtigung", "wartung", "abwesenheit", "sonstiges", "urlaub", "krankheit"],"verlust_grund": ["preis", "termin", "kein_bedarf", "keine_rueckmeldung", "wettbewerb", "sonstiges"]
           }
         }
 } as const

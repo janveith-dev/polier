@@ -9,7 +9,7 @@ import { giroCodeMatrix } from './girocode'
 
 interface RechnungBlattDaten {
   nummer: string | null
-  typ: 'rechnung' | 'abschlag' | 'schluss' | 'storno'
+  typ: 'rechnung' | 'abschlag' | 'schluss' | 'teil' | 'gutschrift' | 'storno'
   status: string
   titel: string
   datum: string

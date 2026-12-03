@@ -62,6 +62,8 @@ export const RECHNUNG_TYPEN: Record<Enums['rechnung_typ'], string> = {
   rechnung: 'Rechnung',
   abschlag: 'Abschlagsrechnung',
   schluss: 'Schlussrechnung',
+  teil: 'Teilrechnung',
+  gutschrift: 'Gutschrift',
   storno: 'Stornorechnung',
 }
 

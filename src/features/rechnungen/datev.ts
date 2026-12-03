@@ -7,6 +7,8 @@
 //   Abschlagsrechnung   Debitor an Erhaltene Anzahlungen
 //   Schlussrechnung     Debitor an Erlöse über die volle Leistung,
 //                       danach Erhaltene Anzahlungen an Debitor
+//   Teilrechnung        wie eine Rechnung
+//   Gutschrift          Erlöse an Debitor (Beträge im Minus)
 //   Stornorechnung      wie das Original mit getauschtem Soll/Haben
 //
 // Die Kontenzuordnung folgt den Standardkonten von SKR03 und SKR04 und sollte
@@ -22,14 +24,14 @@ export interface DatevSteuerzeile {
 
 export interface DatevRechnung {
   nummer: string
-  typ: 'rechnung' | 'abschlag' | 'schluss' | 'storno'
+  typ: 'rechnung' | 'abschlag' | 'schluss' | 'teil' | 'gutschrift' | 'storno'
   /** Typ der stornierten Rechnung, damit der Storno auf dieselben Konten läuft. */
-  storno_typ?: 'rechnung' | 'abschlag' | 'schluss' | null
+  storno_typ?: 'rechnung' | 'abschlag' | 'schluss' | 'teil' | 'gutschrift' | null
   datum: string
   kunde_nummer: string | null
   kunde_name: string
   reverse_charge: boolean
-  /** Netto und Umsatzsteuer je Steuersatz. Bei Stornos negativ. */
+  /** Netto und Umsatzsteuer je Steuersatz. Bei Stornos und Gutschriften negativ. */
   steuern: DatevSteuerzeile[]
   abschlaege_netto_cents: number
   abschlaege_ust_cents: number
@@ -85,7 +87,8 @@ export function datevBuchungen(rechnungen: readonly DatevRechnung[], o: DatevOpt
   for (const r of rechnungen) {
     const debitor = debitorenkonto(r.kunde_nummer)
     const basisTyp = r.typ === 'storno' ? (r.storno_typ ?? 'rechnung') : r.typ
-    const text = `${r.typ === 'storno' ? 'Storno ' : ''}${r.kunde_name}`.slice(0, 60)
+    const vorsatz = r.typ === 'storno' ? 'Storno ' : r.typ === 'gutschrift' ? 'Gutschrift ' : ''
+    const text = `${vorsatz}${r.kunde_name}`.slice(0, 60)
     for (const s of r.steuern) {
       const brutto = s.netto_cents + s.ust_cents
       if (brutto === 0) continue
@@ -179,7 +182,7 @@ export function datevBuchungsstapel(rechnungen: readonly DatevRechnung[], o: Dat
   const zeilen = datevBuchungen(rechnungen, o).map((b) =>
     [
       betrag(b.umsatz_cents),
-      // Positiver Umsatz: Konto im Soll. Negativer Umsatz (Storno): Konto im Haben.
+      // Positiver Umsatz: Konto im Soll. Negativer Umsatz (Storno, Gutschrift): Konto im Haben.
       feld(b.umsatz_cents >= 0 ? 'S' : 'H'),
       feld('EUR'),
       '',
