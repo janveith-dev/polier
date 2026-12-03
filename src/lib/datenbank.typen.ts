@@ -457,14 +457,14 @@ isOneToOne: false
                   ]
                 },"auftraege": {
                   Row: {
-                    "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"einbehalt_prozent": number,"ende_geplant": string | null,"erstellt_am": string,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null
+                    "abgeschlossen_am": string | null,"abnahme_am": string | null,"aktualisiert_am": string,"anfrage_id": string | null,"archiviert_am": string | null,"beschreibung": string | null,"betrieb_id": string,"einbehalt_prozent": number,"ende_geplant": string | null,"erstellt_am": string,"felder": NonNullable<Json>,"gewaehrleistung_ende": string | null,"gewaehrleistung_grundlage": Database["public"]['Enums']["gewaehrleistung_grundlage"],"id": string,"kunde_id": string,"nummer": string | null,"objekt_id": string | null,"start_geplant": string | null,"status": Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id": string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id"?: string | null
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id": string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel": string,"verantwortlich_id"?: string | null
                   }
                   Update: {
-                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id"?: string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel"?: string,"verantwortlich_id"?: string | null
+                    "abgeschlossen_am"?: string | null,"abnahme_am"?: string | null,"aktualisiert_am"?: string,"anfrage_id"?: string | null,"archiviert_am"?: string | null,"beschreibung"?: string | null,"betrieb_id"?: string,"einbehalt_prozent"?: number,"ende_geplant"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"gewaehrleistung_ende"?: string | null,"gewaehrleistung_grundlage"?: Database["public"]['Enums']["gewaehrleistung_grundlage"],"id"?: string,"kunde_id"?: string,"nummer"?: string | null,"objekt_id"?: string | null,"start_geplant"?: string | null,"status"?: Database["public"]['Enums']["auftrag_status"],"titel"?: string,"verantwortlich_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -763,6 +763,26 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
+                },"eigene_felder": {
+                  Row: {
+                    "aktiv": boolean,"aktualisiert_am": string,"bereich": string,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"hilfe": string | null,"id": string,"optionen": NonNullable<Json>,"schluessel": string,"sortierung": number,"typ": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"bereich": string,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"hilfe"?: string | null,"id"?: string,"optionen"?: NonNullable<Json>,"schluessel": string,"sortierung"?: number,"typ"?: string
+                  }
+                  Update: {
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"bereich"?: string,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"hilfe"?: string | null,"id"?: string,"optionen"?: NonNullable<Json>,"schluessel"?: string,"sortierung"?: number,"typ"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "eigene_felder_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"eingangsrechnungen": {
                   Row: {
                     "aktualisiert_am": string,"auftrag_id": string | null,"bestellung_id": string | null,"betrieb_id": string,"bezahlt_am": string | null,"brutto_cents": number,"erstellt_am": string,"erstellt_von": string | null,"faellig_am": string | null,"id": string,"kategorie": string,"kostenart": Database["public"]['Enums']["leistungsart"],"lieferant_id": string | null,"lieferant_name": string,"netto_cents": number,"notiz": string | null,"nummer": string | null,"rechnungsdatum": string,"status": string,"ust_cents": number,"ust_satz": number
@@ -1009,14 +1029,14 @@ isOneToOne: false
                   ]
                 },"kunden": {
                   Row: {
-                    "aktualisiert_am": string,"anrede": string | null,"anzeigename": string | null,"archiviert_am": string | null,"art": string,"betrieb_id": string,"email": string | null,"erstellt_am": string,"felder": NonNullable<Json>,"firma": string | null,"id": string,"land": string,"leitweg_id": string | null,"mobil": string | null,"nachname": string | null,"notiz": string | null,"nummer": string | null,"ort": string | null,"plz": string | null,"quelle": Database["public"]['Enums']["anfrage_quelle"] | null,"strasse": string | null,"telefon": string | null,"ust_id": string | null,"vorname": string | null,"zahlungsziel_tage": number | null
+                    "aktualisiert_am": string,"anrede": string | null,"anzeigename": string | null,"archiviert_am": string | null,"art": string,"betrieb_id": string,"email": string | null,"erstellt_am": string,"felder": NonNullable<Json>,"firma": string | null,"id": string,"land": string,"leitweg_id": string | null,"mobil": string | null,"nachname": string | null,"notiz": string | null,"nummer": string | null,"ort": string | null,"plz": string | null,"quelle": Database["public"]['Enums']["anfrage_quelle"] | null,"reverse_charge": boolean,"strasse": string | null,"telefon": string | null,"ust_id": string | null,"vorname": string | null,"zahlungsziel_tage": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
+                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"reverse_charge"?: boolean,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
+                    "aktualisiert_am"?: string,"anrede"?: string | null,"anzeigename"?: never,"archiviert_am"?: string | null,"art"?: string,"betrieb_id"?: string,"email"?: string | null,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"firma"?: string | null,"id"?: string,"land"?: string,"leitweg_id"?: string | null,"mobil"?: string | null,"nachname"?: string | null,"notiz"?: string | null,"nummer"?: string | null,"ort"?: string | null,"plz"?: string | null,"quelle"?: Database["public"]['Enums']["anfrage_quelle"] | null,"reverse_charge"?: boolean,"strasse"?: string | null,"telefon"?: string | null,"ust_id"?: string | null,"vorname"?: string | null,"zahlungsziel_tage"?: number | null
                   }
                   Relationships: [
                     {
@@ -1195,6 +1215,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mitarbeiter_einstellungen": {
+                  Row: {
+                    "aktualisiert_am": string,"betrieb_id": string,"dashboard": NonNullable<Json>,"mitarbeiter_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"betrieb_id"?: string,"dashboard"?: NonNullable<Json>,"mitarbeiter_id"?: string
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"betrieb_id"?: string,"dashboard"?: NonNullable<Json>,"mitarbeiter_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mitarbeiter_einstellungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mitarbeiter_einstellungen_mitarbeiter_id_betrieb_id_fkey"
+      columns: ["mitarbeiter_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
                 },"nummernkreise": {
                   Row: {
                     "art": string,"betrieb_id": string,"jahr": number | null,"mit_jahr": boolean,"naechste": number,"praefix": string,"stellen": number
@@ -1217,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"objekte": {
                   Row: {
-                    "aktualisiert_am": string,"archiviert_am": string | null,"baujahr": number | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"id": string,"kunde_id": string,"notiz": string | null,"objekttyp": string | null,"ort": string | null,"plz": string | null,"strasse": string | null
+                    "aktualisiert_am": string,"archiviert_am": string | null,"baujahr": number | null,"betrieb_id": string,"bezeichnung": string,"erstellt_am": string,"felder": NonNullable<Json>,"id": string,"kunde_id": string,"notiz": string | null,"objekttyp": string | null,"ort": string | null,"plz": string | null,"strasse": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"id"?: string,"kunde_id": string,"notiz"?: string | null,"objekttyp"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
+                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung": string,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"id"?: string,"kunde_id": string,"notiz"?: string | null,"objekttyp"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"id"?: string,"kunde_id"?: string,"notiz"?: string | null,"objekttyp"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
+                    "aktualisiert_am"?: string,"archiviert_am"?: string | null,"baujahr"?: number | null,"betrieb_id"?: string,"bezeichnung"?: string,"erstellt_am"?: string,"felder"?: NonNullable<Json>,"id"?: string,"kunde_id"?: string,"notiz"?: string | null,"objekttyp"?: string | null,"ort"?: string | null,"plz"?: string | null,"strasse"?: string | null
                   }
                   Relationships: [
                     {
@@ -1973,6 +2019,9 @@ isOneToOne: false
 "dashboard_kennzahlen":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"dashboard_zeitraum":
+{ Args: { "p_bis": string,"p_von": string }; Returns: Json
+                           },
 "datei_bezug_sichtbar":
 { Args: { "p_bezug": string }; Returns: boolean
                            },
@@ -2098,7 +2147,12 @@ isOneToOne: false
         to: "bestellungen"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"zahlungsmoral":
+{ Args: { "p_monate"?: number }; Returns: {
+              "kunde": string,"kunde_id": string,"offen_cents": number,"rechnungen": number,"tage_bis_zahlung": number,"tage_ueber_ziel": number
+            }[]
+                           }
           }
           Enums: {
             "abo_status": "test"|"aktiv"|"zahlung_offen"|"gekuendigt"|"abgelaufen","anfrage_quelle": "empfehlung"|"google"|"website"|"portal"|"bestandskunde"|"social"|"sonstiges","anfrage_status": "anfrage"|"besichtigung"|"angebot"|"gewonnen"|"verloren","angebot_status": "entwurf"|"versendet"|"angenommen"|"abgelehnt"|"abgelaufen","angebot_typ": "angebot"|"nachtrag","auftrag_status": "geplant"|"in_arbeit"|"abgeschlossen"|"abgerechnet"|"storniert","gewaehrleistung_grundlage": "bgb"|"vob","gewerk": "maler"|"shk"|"elektro"|"trockenbau","leistungsart": "lohn"|"material"|"fremd"|"geraet"|"sonstiges","position_art": "position"|"titel"|"text","rechnung_status": "entwurf"|"offen"|"teilbezahlt"|"bezahlt"|"storniert","rechnung_typ": "rechnung"|"abschlag"|"schluss"|"storno"|"teil"|"gutschrift","rolle": "admin"|"buero"|"monteur","termin_art": "einsatz"|"besichtigung"|"wartung"|"abwesenheit"|"sonstiges"|"urlaub"|"krankheit","verlust_grund": "preis"|"termin"|"kein_bedarf"|"keine_rueckmeldung"|"wettbewerb"|"sonstiges"

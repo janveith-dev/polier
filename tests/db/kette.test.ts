@@ -272,13 +272,13 @@ describe('Pflichtangaben und Sonderfälle', () => {
     expect(kreis.data?.naechste).toBe(1)
   })
 
-  it('verlangt bei Steuerschuldumkehr 0 % auf allen Positionen', async () => {
+  it('führt bei Steuerschuldumkehr alle Positionen mit 0 %', async () => {
     const b = await betriebAnlegen()
     const kunde = await kundeAnlegen(b.client, { art: 'firma', firma: 'Bau GmbH' })
     const r = await b.client.from('rechnungen').insert({ kunde_id: kunde.id, reverse_charge: true }).select('id').single()
-    const p = await b.client.from('rechnung_positionen').insert({ rechnung_id: r.data!.id, kurztext: 'Trockenbau', einzelpreis_cents: 100000 }).select('id').single()
-    expect(fehlerVon(await b.client.rpc('rechnung_festschreiben', { p_rechnung_id: r.data!.id }))).toMatch(/13b/)
-    await b.client.from('rechnung_positionen').update({ ust_satz: 0 }).eq('id', p.data!.id)
+    // Die Position kommt mit der Vorgabe 19 % an und wird im Entwurf auf 0 % gestellt.
+    const p = await b.client.from('rechnung_positionen').insert({ rechnung_id: r.data!.id, kurztext: 'Trockenbau', einzelpreis_cents: 100000 }).select('id, ust_satz').single()
+    expect(Number(p.data?.ust_satz)).toBe(0)
     expect((await b.client.rpc('rechnung_festschreiben', { p_rechnung_id: r.data!.id })).error).toBeNull()
     const fest = await b.client.from('rechnungen').select('ust_cents, brutto_cents').eq('id', r.data!.id).single()
     expect(fest.data).toEqual({ ust_cents: 0, brutto_cents: 100000 })

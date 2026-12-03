@@ -274,6 +274,18 @@ describe('Kundenseiten', () => {
       expect((await chef.client.from('buchungen').select('status').eq('id', id).single()).data?.status).toBe('storniert')
     })
 
+    it('bucht auch für Gäste, die selbst in einem anderen Betrieb bei Polier angemeldet sind', async () => {
+      const [frei] = await freie()
+      expect(frei).toBeTruthy()
+      const buchung = await fremd.client.rpc('buchung_anlegen', { p_slug: slug, p_terminart_id: artId, p_beginn: frei, p_name: 'Ina Kraft', p_telefon: '0621 777' })
+      expect(buchung.error).toBeNull()
+      expect((await fremd.client.rpc('buchung_ansicht', { p_token: buchung.data! })).data).toMatchObject({ status: 'gebucht' })
+      expect((await fremd.client.rpc('buchung_stornieren', { p_token: buchung.data! })).data).toEqual({ status: 'storniert' })
+      // Im eigenen Betrieb des Gasts kommt davon nichts an.
+      expect((await fremd.client.from('anfragen').select('id')).data).toEqual([])
+      expect((await fremd.client.from('termine').select('id')).data).toEqual([])
+    })
+
     it('ist im Lesemodus zu', async () => {
       await sql(`update public.abos set test_endet_am = now() - interval '1 day' where betrieb_id = $1`, [chef.betriebId])
       expect((await anon().rpc('buchung_seite', { p_slug: slug })).data).toBeNull()
