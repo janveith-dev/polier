@@ -153,7 +153,7 @@ export const auftragZeitenAbfrage = (auftragId: string) =>
       daten(
         await supabase
           .from('zeiten')
-          .select('id, beginn, ende, pause_minuten, minuten, taetigkeit, mitarbeiter_id, mitarbeiter(vorname, nachname, farbe)')
+          .select('id, beginn, ende, pause_minuten, minuten, taetigkeit, mitarbeiter_id, mitarbeiter!zeiten_mitarbeiter_fkey(vorname, nachname, farbe)')
           .eq('auftrag_id', auftragId)
           .order('beginn', { ascending: false }),
       ),

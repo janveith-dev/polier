@@ -5,7 +5,7 @@ import { isoDatum } from '#/lib/format'
 async function ladeZeiten(von: Date, bis: Date, mitarbeiterId: string | null) {
   let abfrage = supabase
     .from('zeiten')
-    .select('*, auftraege(id, nummer, titel), mitarbeiter(id, vorname, nachname, farbe)')
+    .select('*, auftraege(id, nummer, titel), mitarbeiter!zeiten_mitarbeiter_fkey(id, vorname, nachname, farbe)')
     .gte('beginn', von.toISOString())
     .lt('beginn', bis.toISOString())
     .order('beginn', { ascending: false })

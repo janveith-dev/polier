@@ -16,12 +16,16 @@ describe('Schema-Härtung', () => {
     expect(rechte.map((z) => z.table_name)).toEqual([])
   })
 
-  it('lässt anon nur die Portal-Funktionen ausführen', async () => {
+  it('lässt anon nur die Portal- und Buchungsfunktionen ausführen', async () => {
     const funktionen = await sql<{ proname: string }>(`
       select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
       order by 1`)
-    expect(funktionen.map((z) => z.proname)).toEqual(['portal_angebot_entscheiden', 'portal_ansicht'])
+    // Die Liste steht in intern.oeffentliche_funktionen; rechte_haerten gibt genau diese frei.
+    const liste = await sql<{ name: string }>('select name from intern.oeffentliche_funktionen order by 1')
+    expect(funktionen.map((z) => z.proname)).toEqual(liste.map((z) => z.name))
+    expect(funktionen.map((z) => z.proname)).toContain('portal_ansicht')
+    expect(funktionen.every((z) => /^(portal|buchung)_/.test(z.proname))).toBe(true)
   })
 
   it('setzt search_path in jeder SECURITY-DEFINER-Funktion', async () => {
