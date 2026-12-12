@@ -7,6 +7,7 @@ import { Angabe, Badge, Karte, KartenKopf, Laden, Seitenkopf, ZeilenLink } from 
 import { Bestaetigen } from '#/components/ui/dialog'
 import { Knopf } from '#/components/ui/knopf'
 import { Dateien } from '#/features/dateien/dateien'
+import { EigeneFelderKarte } from '#/features/felder/felder-karte'
 import { OBJEKT_TYPEN, useObjektLoeschen } from '#/features/kunden/abfragen'
 import { ObjektDialog } from '#/features/kunden/kunde-dialog'
 import { gewaehrleistungAmpel } from '#/features/gewaehrleistung/ampel'
@@ -96,6 +97,8 @@ function ObjektSeite() {
             )}
           </div>
         </Karte>
+
+        <EigeneFelderKarte bereich="objekt" id={objekt.id} werte={objekt.felder} darfAendern={darfSchreiben} className="lg:col-span-2" />
 
         <Karte>
           <KartenKopf titel="Aufträge" />

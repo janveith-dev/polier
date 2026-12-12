@@ -8,6 +8,7 @@ import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { KundeDialog, ObjektDialog } from '#/features/kunden/kunde-dialog'
 import { kundeAbfrage, objekteAbfrage, useObjektLoeschen, type Objekt } from '#/features/kunden/abfragen'
+import { EigeneFelderKarte } from '#/features/felder/felder-karte'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { daten, supabase } from '#/lib/supabase'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -151,6 +152,7 @@ function KundeSeite() {
                 )}
               </Angabe>
               {kunde.art !== 'privat' && <Angabe label="USt-IdNr.">{kunde.ust_id}</Angabe>}
+              {kunde.art !== 'privat' && kunde.reverse_charge && <Angabe label="Umsatzsteuer">Steuerschuldumkehr nach § 13b UStG</Angabe>}
               {kunde.art === 'oeffentlich' && <Angabe label="Leitweg-ID">{kunde.leitweg_id}</Angabe>}
               <Angabe label="Gekommen über">{kunde.quelle && ANFRAGE_QUELLEN[kunde.quelle]}</Angabe>
               <Angabe label="Zahlungsziel">{kunde.zahlungsziel_tage != null && `${kunde.zahlungsziel_tage} Tage`}</Angabe>
@@ -161,6 +163,8 @@ function KundeSeite() {
               )}
             </div>
           </Karte>
+
+          <EigeneFelderKarte bereich="kunde" id={kunde.id} werte={kunde.felder} darfAendern={darfSchreiben} />
 
           <Karte>
             <KartenKopf

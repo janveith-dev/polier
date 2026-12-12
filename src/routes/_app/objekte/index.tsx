@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Building2, Search } from 'lucide-react'
+import { Building2, Plus, Search } from 'lucide-react'
 import { Karte, Laden, Leer, Seitenkopf, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Eingabe } from '#/components/ui/eingabe'
+import { Knopf } from '#/components/ui/knopf'
 import { OBJEKT_TYPEN } from '#/features/kunden/abfragen'
 import { objekteListeAbfrage } from '#/features/objekte/abfragen'
+import { ObjektNeuDialog } from '#/features/objekte/objekt-neu-dialog'
+import { istBuero, useKontext } from '#/lib/kontext'
 import { anschrift } from '#/lib/format'
 
 export const Route = createFileRoute('/_app/objekte/')({
@@ -16,8 +19,12 @@ export const Route = createFileRoute('/_app/objekte/')({
 const typText = (typ: string | null) => (typ ? (OBJEKT_TYPEN[typ as keyof typeof OBJEKT_TYPEN] ?? typ) : null)
 
 function ObjekteListe() {
+  const { mitarbeiter, abo } = useKontext()
+  const navigate = useNavigate()
   const { data, isPending } = useQuery(objekteListeAbfrage)
   const [suche, setSuche] = useState('')
+  const [neu, setNeu] = useState(false)
+  const darfAnlegen = istBuero(mitarbeiter.rolle) && abo.schreibbar
 
   const gefiltert = useMemo(() => {
     const begriff = suche.trim().toLowerCase()
@@ -31,7 +38,16 @@ function ObjekteListe() {
       <Seitenkopf
         titel="Objekte"
         untertitel={data ? `${data.length} ${data.length === 1 ? 'Objekt' : 'Objekte'}` : 'Einsatzorte deiner Kunden.'}
+        aktionen={
+          darfAnlegen && (
+            <Knopf onClick={() => setNeu(true)}>
+              <Plus className="h-4 w-4" />
+              Neues Objekt
+            </Knopf>
+          )
+        }
       />
+      <ObjektNeuDialog offen={neu} onOffen={setNeu} onAngelegt={(o) => void navigate({ to: '/objekte/$objektId', params: { objektId: o.id } })} />
       <Karte>
         <div className="border-b border-linie p-3">
           <div className="relative max-w-sm">
@@ -45,7 +61,7 @@ function ObjekteListe() {
           <Leer
             icon={Building2}
             titel={suche ? 'Kein Treffer' : 'Noch keine Objekte'}
-            text={suche ? `Zu „${suche}“ gibt es kein Objekt.` : 'Objekte legst du an der Kundenakte an: Wohnhaus, Praxis, Halle. Aufträge, Anlagen und Protokolle hängen dann am Einsatzort.'}
+            text={suche ? `Zu „${suche}“ gibt es kein Objekt.` : 'Ein Objekt ist ein Einsatzort eines Kunden: Wohnhaus, Praxis, Halle. Aufträge, Anlagen und Protokolle hängen dann am Einsatzort.'}
           />
         ) : (
           <>

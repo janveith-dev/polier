@@ -2,14 +2,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Reiter, Seitenkopf } from '#/components/ui/bausteine'
 import { AboReiter } from '#/features/einstellungen/abo-reiter'
 import { BetriebReiter } from '#/features/einstellungen/betrieb-reiter'
+import { FelderReiter } from '#/features/einstellungen/felder-reiter'
 import { KostenReiter } from '#/features/einstellungen/kosten-reiter'
 import { MitarbeiterReiter } from '#/features/einstellungen/mitarbeiter-reiter'
 import { NummernReiter } from '#/features/einstellungen/nummern-reiter'
 import { TextbausteineReiter } from '#/features/einstellungen/textbausteine-reiter'
 import { nurAdmin, useKontext } from '#/lib/kontext'
 
-export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'kosten' | 'nummern' | 'textbausteine' | 'abo'
-const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'kosten', 'nummern', 'textbausteine', 'abo']
+export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'kosten' | 'nummern' | 'textbausteine' | 'felder' | 'abo'
+const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'kosten', 'nummern', 'textbausteine', 'felder', 'abo']
 
 export const Route = createFileRoute('/_app/einstellungen')({
   validateSearch: (s: Record<string, unknown>): { reiter?: EinstellungenReiter } => ({
@@ -37,6 +38,7 @@ function Einstellungen() {
           { wert: 'kosten', label: 'Kostensätze' },
           { wert: 'nummern', label: 'Nummernkreise' },
           { wert: 'textbausteine', label: 'Textbausteine' },
+          { wert: 'felder', label: 'Eigene Felder' },
           { wert: 'abo', label: 'Abo' },
         ]}
       />
@@ -45,6 +47,7 @@ function Einstellungen() {
       {reiter === 'kosten' && <KostenReiter />}
       {reiter === 'nummern' && <NummernReiter />}
       {reiter === 'textbausteine' && <TextbausteineReiter />}
+      {reiter === 'felder' && <FelderReiter />}
       {reiter === 'abo' && <AboReiter />}
     </>
   )

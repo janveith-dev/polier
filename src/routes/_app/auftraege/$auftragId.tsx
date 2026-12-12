@@ -20,6 +20,7 @@ import { NachkalkulationKarte } from '#/features/nachkalkulation/karte'
 import { ProtokolleKarte } from '#/features/protokolle/protokolle-karte'
 import { SubunternehmerEinsaetzeKarte } from '#/features/subunternehmer/einsaetze-karte'
 import { TagesberichteKarte } from '#/features/tagesberichte/karte'
+import { EigeneFelderKarte } from '#/features/felder/felder-karte'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { istBuero, useKontext } from '#/lib/kontext'
 import { kopieren } from '#/lib/kopieren'
@@ -220,6 +221,8 @@ function AuftragSeite() {
               )}
             </div>
           </Karte>
+
+          <EigeneFelderKarte bereich="auftrag" id={auftrag.id} werte={auftrag.felder} darfAendern={darfSchreiben} />
 
           {buero && <AngeboteKarte auftrag={auftrag} />}
           {buero && <RechnungenKarte auftrag={auftrag} />}

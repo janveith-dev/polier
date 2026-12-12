@@ -19,6 +19,7 @@ type KundeWerte = {
   ust_id: string | null
   leitweg_id: string | null
   zahlungsziel_tage: number | null
+  reverse_charge: boolean
   quelle: string | null
   notiz: string | null
 }
@@ -40,6 +41,14 @@ const KUNDE_FELDER: FeldDef<KundeWerte>[] = [
   { name: 'ust_id', label: 'USt-IdNr.', zeigen: (w) => w.art !== 'privat' },
   { name: 'leitweg_id', label: 'Leitweg-ID', hinweis: 'Für E-Rechnungen an Behörden.', zeigen: (w) => w.art === 'oeffentlich' },
   { name: 'zahlungsziel_tage', label: 'Zahlungsziel in Tagen', art: 'ganzzahl', platzhalter: 'wie im Betrieb eingestellt' },
+  {
+    name: 'reverse_charge',
+    label: 'Steuerschuldumkehr nach § 13b UStG',
+    art: 'haken',
+    spalten: 2,
+    hinweis: 'Für Bauleistungen an andere Bauunternehmer: Neue Rechnungen an diesen Kunden starten ohne Umsatzsteuer. In der Rechnung lässt es sich noch ändern.',
+    zeigen: (w) => w.art !== 'privat',
+  },
   { name: 'quelle', label: 'Gekommen über', art: 'auswahl', optionen: optionen(ANFRAGE_QUELLEN) },
   { name: 'notiz', label: 'Notiz', art: 'mehrzeilig' },
 ]
@@ -61,6 +70,7 @@ export function KundeDialog({ offen, onOffen, kunde, onGespeichert }: { offen: b
     ust_id: kunde?.ust_id ?? null,
     leitweg_id: kunde?.leitweg_id ?? null,
     zahlungsziel_tage: kunde?.zahlungsziel_tage ?? null,
+    reverse_charge: kunde?.reverse_charge ?? false,
     quelle: kunde?.quelle ?? null,
     notiz: kunde?.notiz ?? null,
   }
@@ -76,7 +86,8 @@ export function KundeDialog({ offen, onOffen, kunde, onGespeichert }: { offen: b
           if (!werte.firma && !werte.vorname && !werte.nachname) throw new Error('Gib einen Namen oder eine Firma an.')
           const gespeichert = await speichern.mutateAsync({
             id: kunde?.id,
-            werte: { ...werte, firma: werte.art === 'privat' ? null : werte.firma, quelle: werte.quelle as Kunde['quelle'] },
+            // Privatkunden schulden die Umsatzsteuer nie selbst.
+            werte: { ...werte, firma: werte.art === 'privat' ? null : werte.firma, reverse_charge: werte.art !== 'privat' && werte.reverse_charge, quelle: werte.quelle as Kunde['quelle'] },
           })
           toast.success(kunde ? 'Kunde gespeichert' : 'Kunde angelegt')
           onOffen(false)
@@ -107,12 +118,12 @@ const OBJEKT_FELDER: FeldDef<ObjektWerte>[] = [
   { name: 'notiz', label: 'Notiz', art: 'mehrzeilig', platzhalter: 'Zugang, Schlüssel, Parken …' },
 ]
 
-export function ObjektDialog({ offen, onOffen, kunde, objekt }: { offen: boolean; onOffen: (o: boolean) => void; kunde: Kunde; objekt?: Objekt }) {
+/** Die Maske eines Objekts. Die Anschrift ist mit der des Kunden vorbelegt. */
+export function ObjektFormular({ kunde, objekt, onFertig, onAbbrechen }: { kunde: Kunde; objekt?: Objekt; onFertig: (o: Objekt) => void; onAbbrechen: () => void }) {
   const speichern = useObjektSpeichern()
   return (
-    <Dialog offen={offen} onOffen={onOffen} titel={objekt ? 'Objekt bearbeiten' : 'Neues Objekt'} beschreibung={`Einsatzort von ${kunde.anzeigename}`}>
       <Formular
-        key={objekt?.id ?? 'neu'}
+        key={objekt?.id ?? `neu-${kunde.id}`}
         felder={OBJEKT_FELDER}
         start={{
           bezeichnung: objekt?.bezeichnung ?? '',
@@ -124,14 +135,21 @@ export function ObjektDialog({ offen, onOffen, kunde, objekt }: { offen: boolean
           notiz: objekt?.notiz ?? null,
         }}
         absenden="Speichern"
-        onAbbrechen={() => onOffen(false)}
+        onAbbrechen={onAbbrechen}
         onAbsenden={async (werte) => {
           if (werte.baujahr !== null && (werte.baujahr < 1500 || werte.baujahr > 2100)) throw new Error('Das Baujahr liegt zwischen 1500 und 2100.')
-          await speichern.mutateAsync({ id: objekt?.id, werte: { ...werte, kunde_id: kunde.id } })
+          const gespeichert = await speichern.mutateAsync({ id: objekt?.id, werte: { ...werte, kunde_id: kunde.id } })
           toast.success('Objekt gespeichert')
-          onOffen(false)
+          onFertig(gespeichert)
         }}
       />
+  )
+}
+
+export function ObjektDialog({ offen, onOffen, kunde, objekt }: { offen: boolean; onOffen: (o: boolean) => void; kunde: Kunde; objekt?: Objekt }) {
+  return (
+    <Dialog offen={offen} onOffen={onOffen} titel={objekt ? 'Objekt bearbeiten' : 'Neues Objekt'} beschreibung={`Einsatzort von ${kunde.anzeigename}`}>
+      <ObjektFormular kunde={kunde} objekt={objekt} onFertig={() => onOffen(false)} onAbbrechen={() => onOffen(false)} />
     </Dialog>
   )
 }
