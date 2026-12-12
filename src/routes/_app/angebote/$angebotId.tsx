@@ -9,7 +9,7 @@ import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
 import { BausteinDialog } from '#/features/textbausteine/baustein-dialog'
-import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage } from '#/features/textbausteine/abfragen'
+import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage, zeilenFuer } from '#/features/textbausteine/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import {
   angebotAbfrage,
@@ -37,12 +37,6 @@ export const Route = createFileRoute('/_app/angebote/$angebotId')({
     ]),
   component: AngebotSeite,
 })
-
-/** Höhe eines Textfelds nach seinem Inhalt, damit ein eingesetzter Baustein nicht unter dem Rand verschwindet. */
-function zeilenFuer(text: string, mindestens: number): number {
-  const zeilen = text.split('\n').reduce((n, zeile) => n + Math.max(1, Math.ceil(zeile.length / 90)), 0)
-  return Math.min(10, Math.max(mindestens, zeilen))
-}
 
 function AngebotSeite() {
   const { angebotId } = Route.useParams()

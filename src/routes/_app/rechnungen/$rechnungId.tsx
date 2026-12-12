@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
-import { Ban, BellRing, Coins, FileCode2, FileMinus2, HandCoins, Link2, Lock, MoreHorizontal, Printer, Scale, Trash2 } from 'lucide-react'
+import { Ban, BellRing, Coins, FileCode2, FileMinus2, HandCoins, Link2, Lock, MoreHorizontal, Printer, Quote, Scale, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
 import { Eingabe, Feld, MengeEingabe, Textfeld } from '#/components/ui/eingabe'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
+import { BausteinDialog } from '#/features/textbausteine/baustein-dialog'
+import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage, zeilenFuer } from '#/features/textbausteine/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { RechnungBlatt } from '#/features/rechnungen/rechnung-blatt'
 import {
@@ -662,6 +664,21 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
   })
   const kunde = rechnung.kunden
   const gutschrift = rechnung.typ === 'gutschrift'
+  const { data: bausteine = [] } = useQuery(textbausteineAbfrage)
+  const bausteinePosition = useMemo(() => passendeBausteine(bausteine, 'position', 'rechnung'), [bausteine])
+  const [bausteinFuer, setBausteinFuer] = useState<'vortext' | 'nachtext' | null>(null)
+  const bausteinSetzen = (name: 'vortext' | 'nachtext', text: string, modus: 'anhaengen' | 'ersetzen') => {
+    const neu = bausteinEinsetzen(kopf[name], text, modus)
+    setKopf((alt) => ({ ...alt, [name]: neu }))
+    speichern({ [name]: neu })
+  }
+  const bausteinKnopf = (name: 'vortext' | 'nachtext') =>
+    !gesperrt && (
+      <Knopf variante="still" groesse="klein" className="self-start text-grau" onClick={() => setBausteinFuer(name)}>
+        <Quote className="h-4 w-4" />
+        Textbaustein
+      </Knopf>
+    )
   const [skontoProzent, setSkontoProzent] = useState<number | null>(rechnung.skonto_prozent ?? 0)
   const [skontoTage, setSkontoTage] = useState<number | null>(rechnung.skonto_tage ?? 0)
   const [einbehaltProzent, setEinbehaltProzent] = useState<number | null>(rechnung.einbehalt_prozent)
@@ -692,7 +709,9 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
             {(id) => <Eingabe id={id} {...feld('titel')} />}
           </Feld>
           <Feld label="Rechnungsdatum">{(id) => <Eingabe id={id} type="date" {...feld('datum')} />}</Feld>
-          <Feld label="Zahlungsziel in Tagen">{(id) => <Eingabe id={id} type="number" min={0} max={365} placeholder={String(betrieb.zahlungsziel_tage)} {...feld('zahlungsziel_tage')} />}</Feld>
+          {!gutschrift && (
+            <Feld label="Zahlungsziel in Tagen">{(id) => <Eingabe id={id} type="number" min={0} max={365} placeholder={String(betrieb.zahlungsziel_tage)} {...feld('zahlungsziel_tage')} />}</Feld>
+          )}
           <Feld label="Leistung von">{(id) => <Eingabe id={id} type="date" {...feld('leistung_von')} />}</Feld>
           <Feld label="Leistung bis" hinweis="Ohne Angabe gilt das Rechnungsdatum.">
             {(id) => <Eingabe id={id} type="date" {...feld('leistung_bis')} />}
@@ -755,7 +774,12 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
             </>
           )}
           <Feld label="Einleitung" className="sm:col-span-4">
-            {(id) => <Textfeld id={id} rows={2} placeholder="Für die ausgeführten Arbeiten berechnen wir Ihnen:" {...feld('vortext')} />}
+            {(id) => (
+              <>
+                <Textfeld id={id} rows={zeilenFuer(kopf.vortext, 2)} placeholder={gutschrift ? 'Wir schreiben Ihnen gut:' : 'Für die ausgeführten Arbeiten berechnen wir Ihnen:'} {...feld('vortext')} />
+                {bausteinKnopf('vortext')}
+              </>
+            )}
           </Feld>
         </div>
       </Karte>
@@ -767,14 +791,30 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
           api={rechnungPositionenApi(rechnungId)}
           gesperrt={gesperrt}
           standardUst={betrieb.kleinunternehmer || rechnung.reverse_charge ? 0 : 19}
+          textbausteine={bausteinePosition}
           onGespeichert={() => void queryClient.invalidateQueries({ queryKey: ['rechnungen', rechnungId] })}
         />
       </Karte>
       <Karte>
         <div className="p-5">
-          <Feld label="Schlusstext">{(id) => <Textfeld id={id} rows={3} placeholder="Vielen Dank für Ihren Auftrag." {...feld('nachtext')} />}</Feld>
+          <Feld label="Schlusstext">
+            {(id) => (
+              <>
+                <Textfeld id={id} rows={zeilenFuer(kopf.nachtext, 3)} placeholder="Vielen Dank für Ihren Auftrag." {...feld('nachtext')} />
+                {bausteinKnopf('nachtext')}
+              </>
+            )}
+          </Feld>
         </div>
       </Karte>
+      <BausteinDialog
+        offen={bausteinFuer !== null}
+        onOffen={(o) => !o && setBausteinFuer(null)}
+        titel={bausteinFuer === 'nachtext' ? 'Textbaustein für den Schlusstext' : 'Textbaustein für die Einleitung'}
+        bausteine={bausteinFuer ? passendeBausteine(bausteine, bausteinFuer, 'rechnung') : []}
+        vorhanden={Boolean(bausteinFuer && kopf[bausteinFuer].trim())}
+        onGewaehlt={(text, modus) => bausteinFuer && bausteinSetzen(bausteinFuer, text, modus)}
+      />
     </div>
   )
 }

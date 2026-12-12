@@ -147,9 +147,11 @@ export function BelegBlatt({ absender, empfaenger, titel, angaben, vortext, posi
               return (
                 <tr key={p.id} className="border-b border-linie bg-beton/70 print:bg-transparent">
                   <td className="zahl py-2 pr-2 align-top font-medium">{nummer}</td>
-                  <td colSpan={mitRabatt ? 4 : 3} className="py-2 pr-2 font-semibold">
+                  <td colSpan={2} className="py-2 pr-2 font-semibold">
                     {p.kurztext}
                   </td>
+                  {/* Einzelpreis und Rabatt gibt es auf dem Handy nicht als Spalte, also auch hier nicht. */}
+                  <td colSpan={mitRabatt ? 2 : 1} className="hidden sm:table-cell print:table-cell" />
                   <td className="zahl py-2 pl-3 text-right align-top font-medium">{euro(zwischensummen.get(p.id) ?? 0)}</td>
                 </tr>
               )
@@ -159,9 +161,10 @@ export function BelegBlatt({ absender, empfaenger, titel, angaben, vortext, posi
               return (
                 <tr key={p.id} className="border-b border-linie">
                   <td />
-                  <td colSpan={mitRabatt ? 5 : 4} className={cn('whitespace-pre-wrap py-2 text-grau', istUnter && 'pl-4')}>
+                  <td colSpan={3} className={cn('whitespace-pre-wrap py-2 text-grau', istUnter && 'pl-4')}>
                     {p.kurztext}
                   </td>
+                  <td colSpan={mitRabatt ? 2 : 1} className="hidden sm:table-cell print:table-cell" />
                 </tr>
               )
             }

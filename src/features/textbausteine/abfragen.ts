@@ -47,6 +47,12 @@ export function bausteinEinsetzen(vorhanden: string | null | undefined, baustein
   return modus === 'ersetzen' || alt === '' ? baustein : `${alt}${trenner}${baustein}`
 }
 
+/** Höhe eines Textfelds nach seinem Inhalt, damit ein eingesetzter Baustein nicht unter dem Rand verschwindet. */
+export function zeilenFuer(text: string, mindestens: number): number {
+  const zeilen = text.split('\n').reduce((n, zeile) => n + Math.max(1, Math.ceil(zeile.length / 90)), 0)
+  return Math.min(10, Math.max(mindestens, zeilen))
+}
+
 export interface BausteinWerte {
   art: BausteinArt
   beleg: BausteinBeleg
