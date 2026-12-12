@@ -16,7 +16,8 @@ export interface FeldDef<T> {
   label: string
   art?: Feldart
   pflicht?: boolean
-  hinweis?: string
+  /** Fester Text oder aus den aktuellen Werten berechnet, etwa ein Preisvorschlag. */
+  hinweis?: string | ((werte: T) => string | undefined)
   platzhalter?: string
   optionen?: { wert: string; label: string }[]
   /** Breite im Zweispaltenraster: 1 halbe Zeile (Standard), 2 ganze Zeile */
@@ -90,6 +91,7 @@ export function Formular<T extends Record<string, unknown>>({ felder, start, abs
         {sichtbar.map((f) => {
           const wert = werte[f.name]
           const breit = f.spalten === 2 || f.art === 'mehrzeilig'
+          const hinweis = typeof f.hinweis === 'function' ? f.hinweis(werte) : f.hinweis
           if (f.art === 'haken') {
             return (
               <label key={f.name} className={cn('flex items-start gap-2.5 py-1', breit && 'sm:col-span-2')}>
@@ -101,13 +103,13 @@ export function Formular<T extends Record<string, unknown>>({ felder, start, abs
                 />
                 <span>
                   <span className="font-semibold">{f.label}</span>
-                  {f.hinweis && <span className="block text-sm text-grau">{f.hinweis}</span>}
+                  {hinweis && <span className="block text-sm text-grau">{hinweis}</span>}
                 </span>
               </label>
             )
           }
           return (
-            <Feld key={f.name} label={f.label} pflicht={f.pflicht} hinweis={f.hinweis} fehler={fehler[f.name]} className={cn(breit && 'sm:col-span-2')}>
+            <Feld key={f.name} label={f.label} pflicht={f.pflicht} hinweis={hinweis} fehler={fehler[f.name]} className={cn(breit && 'sm:col-span-2')}>
               {(id) => {
                 switch (f.art) {
                   case 'mehrzeilig':

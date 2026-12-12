@@ -258,14 +258,24 @@ export const PositionenEditor = forwardRef<EditorHandle, EditorProps>(function P
     return neu
   }
 
+  /** Eine leere neue Zeile bekommt den Fokus: Der Nutzer will gleich lostippen. */
+  function fokusAuf(id: string) {
+    window.setTimeout(() => document.querySelector<HTMLInputElement>(`[data-zeile="${id}"] input`)?.focus(), 50)
+  }
+
   /** Neue Zeile am Ende oder, mit `unterId`, als letzte Unterposition dieser Position. */
   function hinzufuegen(werte: PositionAenderung, unterId?: string) {
     allesEinreihen()
     return einreihen(async () => {
-      if (!unterId) return anlegenAn(stand.current.length, werte)
+      if (!unterId) {
+        const neu = await anlegenAn(stand.current.length, werte)
+        if (!werte.kurztext) fokusAuf(neu.id)
+        return neu
+      }
       const oben = stand.current.find((z) => z.id === unterId)
       if (!oben) return
-      await anlegenAn(blockEnde(stand.current, unterId), { ...werte, ust_satz: oben.ust_satz, eltern_id: unterId })
+      const neu = await anlegenAn(blockEnde(stand.current, unterId), { ...werte, ust_satz: oben.ust_satz, eltern_id: unterId })
+      if (!werte.kurztext) fokusAuf(neu.id)
       // Die Position darüber hat ab jetzt keinen eigenen Preis mehr.
       setze((alt) => alt.map((z) => (z.id === unterId ? { ...z, einzelpreis_cents: 0 } : z)))
     })
@@ -571,7 +581,7 @@ function Zeile(props: ZeileProps) {
 
   if (z.art !== 'position') {
     return (
-      <div onBlur={verlassen} className={cn('flex items-center gap-2 py-2 pr-4', istUnter ? 'pl-8 sm:pl-12' : 'pl-4', z.art === 'titel' && 'bg-beton/70')}>
+      <div onBlur={verlassen} data-zeile={z.id} className={cn('flex items-center gap-2 py-2 pr-4', istUnter ? 'pl-8 sm:pl-12' : 'pl-4', z.art === 'titel' && 'bg-beton/70')}>
         <span className="zahl w-10 shrink-0 text-sm text-grau">{nummer}</span>
         <Eingabe
           value={z.kurztext}
@@ -591,6 +601,7 @@ function Zeile(props: ZeileProps) {
   return (
     <div
       onBlur={verlassen}
+      data-zeile={z.id}
       data-position={nummer}
       className={cn('@container flex items-start gap-2 py-3 pr-4', istUnter ? 'pl-8 sm:pl-12' : 'pl-4', z.optional && 'bg-hinweis-tint/40')}
     >

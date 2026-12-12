@@ -54,8 +54,8 @@ export const NAVIGATION: NavGruppe[] = [
   {
     titel: 'Start',
     punkte: [
+      { zu: '/dashboard', label: 'Dashboard', kurz: 'Start', icon: LayoutDashboard, rollen: ALLE },
       { zu: '/meine-woche', label: 'Meine Woche', kurz: 'Woche', icon: CalendarCheck, rollen: ['monteur'] },
-      { zu: '/dashboard', label: 'Dashboard', kurz: 'Start', icon: LayoutDashboard, rollen: BUERO },
     ],
   },
   {
@@ -114,6 +114,6 @@ export const NAVIGATION: NavGruppe[] = [
 export function leistenPunkte(rolle: Rolle): NavPunkt[] {
   const alle = NAVIGATION.flatMap((g) => g.punkte)
   const ziele: NavPunkt['zu'][] =
-    rolle === 'monteur' ? ['/meine-woche', '/auftraege', '/aufmass', '/zeiterfassung'] : ['/dashboard', '/angebote', '/auftraege', '/rechnungen']
+    rolle === 'monteur' ? ['/dashboard', '/meine-woche', '/auftraege', '/zeiterfassung'] : ['/dashboard', '/angebote', '/auftraege', '/rechnungen']
   return ziele.map((z) => alle.find((p) => p.zu === z)!).filter(Boolean)
 }

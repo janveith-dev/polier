@@ -1,27 +1,31 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Check, Copy, CopyPlus, Eye, HardHat, Mail, MoreHorizontal, Printer, Send, Trash2, X } from 'lucide-react'
+import { ArchiveRestore, BookmarkPlus, Check, Copy, CopyPlus, Eye, HardHat, Mail, MoreHorizontal, Printer, Quote, Send, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
 import { Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
+import { BausteinDialog } from '#/features/textbausteine/baustein-dialog'
+import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage } from '#/features/textbausteine/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import {
   angebotAbfrage,
-  angebotDuplizieren,
+  angebotKopieren,
   angebotPortalAbfrage,
   angebotPositionenAbfrage,
   angebotPositionenApi,
   portalUrl,
   useAngebotAendern,
+  useAngebotPapierkorb,
+  useVorlageSpeichern,
 } from '#/features/angebote/abfragen'
 import { daten, supabase } from '#/lib/supabase'
 import { nurBuero, useKontext } from '#/lib/kontext'
 import { datum, datumZeit, tageBis } from '#/lib/format'
-import { euro } from '#/lib/geld'
+import { euro, menge } from '#/lib/geld'
 import { ANGEBOT_STATUS } from '#/lib/status'
 
 export const Route = createFileRoute('/_app/angebote/$angebotId')({
@@ -34,6 +38,12 @@ export const Route = createFileRoute('/_app/angebote/$angebotId')({
   component: AngebotSeite,
 })
 
+/** Höhe eines Textfelds nach seinem Inhalt, damit ein eingesetzter Baustein nicht unter dem Rand verschwindet. */
+function zeilenFuer(text: string, mindestens: number): number {
+  const zeilen = text.split('\n').reduce((n, zeile) => n + Math.max(1, Math.ceil(zeile.length / 90)), 0)
+  return Math.min(10, Math.max(mindestens, zeilen))
+}
+
 function AngebotSeite() {
   const { angebotId } = Route.useParams()
   const { abo, betrieb, mitarbeiter } = useKontext()
@@ -44,11 +54,17 @@ function AngebotSeite() {
   const { data: portal } = useQuery(angebotPortalAbfrage(angebotId))
   const editor = useRef<EditorHandle>(null)
   const aendern = useAngebotAendern(angebotId)
+  const { data: bausteine = [] } = useQuery(textbausteineAbfrage)
+  const papierkorb = useAngebotPapierkorb()
   const [versandLink, setVersandLink] = useState<string | null>(null)
-  const [frage, setFrage] = useState<'annehmen' | 'ablehnen' | 'loeschen' | null>(null)
+  const [frage, setFrage] = useState<'annehmen' | 'ablehnen' | 'papierkorb' | null>(null)
+  const [bausteinFuer, setBausteinFuer] = useState<'vortext' | 'nachtext' | null>(null)
+  const [vorlageOffen, setVorlageOffen] = useState(false)
 
   const entschieden = angebot.status === 'angenommen' || angebot.status === 'abgelehnt'
-  const gesperrt = entschieden || !abo.schreibbar
+  const imPapierkorb = angebot.archiviert_am !== null
+  const gesperrt = entschieden || imPapierkorb || !abo.schreibbar
+  const bausteinePosition = useMemo(() => passendeBausteine(bausteine, 'position', 'angebot'), [bausteine])
   const kunde = angebot.kunden
   const status = ANGEBOT_STATUS[angebot.status]
   const resttage = tageBis(angebot.gueltig_bis)
@@ -92,18 +108,25 @@ function AngebotSeite() {
     onError: (e) => toast.error(e.message),
   })
 
-  const loeschen = useMutation({
-    mutationFn: async () => daten(await supabase.from('angebote').delete().eq('id', angebotId).select('id')),
-    onSuccess: () => {
-      toast.success('Angebot gelöscht')
-      void neuLaden()
-      void navigate({ to: '/angebote' })
-    },
-    onError: (e) => toast.error(e.message),
-  })
+  const wegwerfen = () =>
+    papierkorb.mutate(
+      { id: angebotId, weg: true },
+      {
+        onSuccess: () => {
+          toast.success('Angebot liegt im Papierkorb')
+          void navigate({ to: '/angebote' })
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    )
+  const zurueckholen = () =>
+    papierkorb.mutate({ id: angebotId, weg: false }, { onSuccess: () => toast.success('Angebot wiederhergestellt'), onError: (e) => toast.error(e.message) })
 
   const duplizieren = useMutation({
-    mutationFn: () => angebotDuplizieren(angebot),
+    mutationFn: async () => {
+      await editor.current?.sichern()
+      return angebotKopieren(angebotId)
+    },
     onSuccess: (id) => {
       toast.success('Kopie angelegt')
       void neuLaden()
@@ -136,6 +159,19 @@ function AngebotSeite() {
     },
   })
 
+  const bausteinSetzen = (name: 'vortext' | 'nachtext', text: string, modus: 'anhaengen' | 'ersetzen') => {
+    const neu = bausteinEinsetzen(kopf[name], text, modus)
+    setKopf((alt) => ({ ...alt, [name]: neu }))
+    aendern.mutate({ [name]: neu }, { onError: (err) => toast.error(err.message) })
+  }
+  const bausteinKnopf = (name: 'vortext' | 'nachtext') =>
+    !gesperrt && (
+      <Knopf variante="still" groesse="klein" className="self-start text-grau" onClick={() => setBausteinFuer(name)}>
+        <Quote className="h-4 w-4" />
+        Textbaustein
+      </Knopf>
+    )
+
   return (
     <>
       <Seitenkopf
@@ -157,13 +193,19 @@ function AngebotSeite() {
         }
         aktionen={
           <>
-            {angebot.status === 'entwurf' && abo.schreibbar && (
+            {imPapierkorb && abo.schreibbar && (
+              <Knopf onClick={zurueckholen} laedt={papierkorb.isPending}>
+                <ArchiveRestore className="h-4 w-4" />
+                Wiederherstellen
+              </Knopf>
+            )}
+            {angebot.status === 'entwurf' && !imPapierkorb && abo.schreibbar && (
               <Knopf onClick={() => versenden.mutate()} laedt={versenden.isPending}>
                 <Send className="h-4 w-4" />
                 Versenden
               </Knopf>
             )}
-            {angebot.status === 'versendet' && abo.schreibbar && (
+            {angebot.status === 'versendet' && !imPapierkorb && abo.schreibbar && (
               <>
                 <Knopf onClick={() => setFrage('annehmen')}>
                   <Check className="h-4 w-4" />
@@ -197,21 +239,26 @@ function AngebotSeite() {
                   Kopie anlegen
                 </MenuePunkt>
               )}
-              {angebot.status === 'entwurf' && abo.schreibbar && (
+              {abo.schreibbar && (
+                <MenuePunkt icon={BookmarkPlus} onSelect={() => setVorlageOffen(true)}>
+                  Als Vorlage speichern
+                </MenuePunkt>
+              )}
+              {angebot.status === 'entwurf' && !imPapierkorb && abo.schreibbar && (
                 <MenuePunkt icon={Check} onSelect={() => setFrage('annehmen')}>
                   Direkt als angenommen markieren
                 </MenuePunkt>
               )}
-              {angebot.status === 'versendet' && abo.schreibbar && (
+              {angebot.status === 'versendet' && !imPapierkorb && abo.schreibbar && (
                 <MenuePunkt icon={X} onSelect={() => setFrage('ablehnen')}>
                   Als abgelehnt markieren
                 </MenuePunkt>
               )}
-              {angebot.status !== 'angenommen' && abo.schreibbar && (
+              {angebot.status !== 'angenommen' && !imPapierkorb && abo.schreibbar && (
                 <>
                   <MenueTrenner />
-                  <MenuePunkt icon={Trash2} gefahr onSelect={() => setFrage('loeschen')}>
-                    Löschen
+                  <MenuePunkt icon={Trash2} gefahr onSelect={() => setFrage('papierkorb')}>
+                    In den Papierkorb
                   </MenuePunkt>
                 </>
               )}
@@ -220,6 +267,12 @@ function AngebotSeite() {
         }
       />
 
+      {imPapierkorb && (
+        <Meldung variante="hinweis" className="mb-5">
+          <strong>Dieses Angebot liegt seit {datum(angebot.archiviert_am)} im Papierkorb.</strong> Es zählt nirgends mit, der Kundenlink gilt nicht mehr. Hol es zurück, wenn du
+          es doch noch brauchst.
+        </Meldung>
+      )}
       {entschieden && (
         <Meldung variante={angebot.status === 'angenommen' ? 'erfolg' : 'fehler'} className="mb-5">
           {angebot.status === 'angenommen' ? (
@@ -247,13 +300,10 @@ function AngebotSeite() {
               <Feld label="Gültig bis">{(id) => <Eingabe id={id} type="date" {...feld('gueltig_bis')} />}</Feld>
               <Feld label="Einleitung" className="sm:col-span-4">
                 {(id) => (
-                  <Textfeld
-                    id={id}
-                    rows={2}
-                   
-                    placeholder="Vielen Dank für Ihre Anfrage. Gern bieten wir Ihnen folgende Leistungen an:"
-                    {...feld('vortext')}
-                  />
+                  <>
+                    <Textfeld id={id} rows={zeilenFuer(kopf.vortext, 2)} placeholder="Vielen Dank für Ihre Anfrage. Gern bieten wir Ihnen folgende Leistungen an:" {...feld('vortext')} />
+                    {bausteinKnopf('vortext')}
+                  </>
                 )}
               </Feld>
             </div>
@@ -267,6 +317,11 @@ function AngebotSeite() {
               api={angebotPositionenApi(angebotId)}
               gesperrt={gesperrt}
               mitOptional
+              mitSets
+              kalkulation={{ verrechnungssatzCents: betrieb.stundensatz_cents, aufschlagProzent: betrieb.material_aufschlag_prozent }}
+              textbausteine={bausteinePosition}
+              rabattProzent={angebot.rabatt_prozent}
+              onRabatt={(prozent) => aendern.mutate({ rabatt_prozent: prozent }, { onError: (err) => toast.error(err.message) })}
               standardUst={betrieb.kleinunternehmer ? 0 : 19}
               onGespeichert={() => void queryClient.invalidateQueries({ queryKey: ['angebote', angebotId] })}
             />
@@ -276,13 +331,10 @@ function AngebotSeite() {
             <div className="p-5">
               <Feld label="Schlusstext">
                 {(id) => (
-                  <Textfeld
-                    id={id}
-                    rows={3}
-                   
-                    placeholder="Zahlungsbedingungen, Ausführungszeitraum, Hinweise"
-                    {...feld('nachtext')}
-                  />
+                  <>
+                    <Textfeld id={id} rows={zeilenFuer(kopf.nachtext, 3)} placeholder="Zahlungsbedingungen, Ausführungszeitraum, Hinweise" {...feld('nachtext')} />
+                    {bausteinKnopf('nachtext')}
+                  </>
                 )}
               </Feld>
             </div>
@@ -299,6 +351,13 @@ function AngebotSeite() {
               <Angabe label="Brutto">
                 <span className="zahl font-medium">{euro(angebot.brutto_cents)}</span>
               </Angabe>
+              {angebot.rabatt_prozent > 0 && (
+                <Angabe label="Nachlass" className="col-span-2">
+                  <span className="zahl">
+                    {menge(angebot.rabatt_prozent)} % · {euro(-angebot.rabatt_cents)}
+                  </span>
+                </Angabe>
+              )}
               <Angabe label="Versendet">{angebot.versendet_am && datum(angebot.versendet_am)}</Angabe>
               <Angabe label="Gültig">
                 {angebot.gueltig_bis &&
@@ -380,16 +439,74 @@ function AngebotSeite() {
         onBestaetigt={() => ablehnen.mutate()}
       />
       <Bestaetigen
-        offen={frage === 'loeschen'}
+        offen={frage === 'papierkorb'}
         onOffen={(o) => !o && setFrage(null)}
-        titel="Angebot löschen?"
-        text={`${angebot.nummer} „${angebot.titel}“ wird mit allen Positionen gelöscht. Das lässt sich nicht zurücknehmen.`}
-        aktion="Löschen"
+        titel="In den Papierkorb?"
+        text={`${angebot.nummer} „${angebot.titel}“ verschwindet aus den Listen${angebot.status === 'versendet' ? ', der Link für den Kunden gilt nicht mehr' : ''}. Aus dem Papierkorb holst du es zurück.`}
+        aktion="In den Papierkorb"
         gefahr
-        laedt={loeschen.isPending}
-        onBestaetigt={() => loeschen.mutate()}
+        laedt={papierkorb.isPending}
+        onBestaetigt={wegwerfen}
       />
+      <BausteinDialog
+        offen={bausteinFuer !== null}
+        onOffen={(o) => !o && setBausteinFuer(null)}
+        titel={bausteinFuer === 'nachtext' ? 'Textbaustein für den Schlusstext' : 'Textbaustein für die Einleitung'}
+        bausteine={bausteinFuer ? passendeBausteine(bausteine, bausteinFuer, 'angebot') : []}
+        vorhanden={Boolean(bausteinFuer && kopf[bausteinFuer].trim())}
+        onGewaehlt={(text, modus) => bausteinFuer && bausteinSetzen(bausteinFuer, text, modus)}
+      />
+      <VorlageDialog offen={vorlageOffen} onOffen={setVorlageOffen} angebotId={angebotId} titel={angebot.titel} vorher={() => editor.current?.sichern() ?? Promise.resolve()} />
     </>
+  )
+}
+
+function VorlageDialog({ offen, onOffen, angebotId, titel, vorher }: { offen: boolean; onOffen: (o: boolean) => void; angebotId: string; titel: string; vorher: () => Promise<void> }) {
+  const speichern = useVorlageSpeichern()
+  const [bezeichnung, setBezeichnung] = useState(titel)
+  const [beschreibung, setBeschreibung] = useState('')
+  const absenden = async () => {
+    try {
+      // Erst die offenen Zeilen sichern: Die Vorlage nimmt, was in der Datenbank steht.
+      await vorher()
+      await speichern.mutateAsync({ angebotId, bezeichnung: bezeichnung.trim(), beschreibung })
+      toast.success('Als Vorlage gespeichert')
+      onOffen(false)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+    }
+  }
+  return (
+    <Dialog
+      offen={offen}
+      onOffen={onOffen}
+      titel="Als Vorlage speichern"
+      beschreibung="Titel, Texte, Nachlass und alle Positionen kommen in die Vorlage. Kunde und Nummer nicht."
+      breite="schmal"
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (bezeichnung.trim()) void absenden()
+        }}
+      >
+        <Feld label="Name der Vorlage" pflicht>
+          {(id) => <Eingabe id={id} required maxLength={120} value={bezeichnung} onChange={(e) => setBezeichnung(e.target.value)} />}
+        </Feld>
+        <Feld label="Wofür ist sie gedacht?" hinweis="Hilft bei der Auswahl, wenn es mehrere Vorlagen gibt.">
+          {(id) => <Textfeld id={id} rows={2} maxLength={1000} value={beschreibung} onChange={(e) => setBeschreibung(e.target.value)} placeholder="z. B. Standardwohnung bis 80 m², Wände und Decken" />}
+        </Feld>
+        <DialogAktionen>
+          <Knopf variante="sekundaer" onClick={() => onOffen(false)}>
+            Abbrechen
+          </Knopf>
+          <Knopf type="submit" laedt={speichern.isPending} disabled={!bezeichnung.trim()}>
+            Vorlage speichern
+          </Knopf>
+        </DialogAktionen>
+      </form>
+    </Dialog>
   )
 }
 

@@ -3,11 +3,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ClipboardList, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Karte, Laden, Leer, Menue, MenuePunkt, Seitenkopf, Tabelle, Td, Th } from '#/components/ui/bausteine'
+import { Badge, Karte, Laden, Leer, Menue, MenuePunkt, Reiter, Seitenkopf, Tabelle, Td, Th } from '#/components/ui/bausteine'
 import { Auswahl, Eingabe } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
-import { katalogAbfrage, marge, useKatalogLoeschen, useStarterKatalogLaden, type KatalogPosition } from '#/features/katalog/abfragen'
+import { katalogAbfrage, katalogSetsAbfrage, marge, useKatalogLoeschen, useStarterKatalogLaden, type KatalogPosition } from '#/features/katalog/abfragen'
+import { SetsReiter } from '#/features/katalog/sets'
 import { KatalogDialog } from '#/features/katalog/katalog-dialog'
 import { KATALOG_VORLAGEN } from '#/features/katalog/vorlagen'
 import { cn } from '#/lib/cn'
@@ -30,6 +31,9 @@ function Katalog() {
   const { abo, betrieb } = useKontext()
   const schreibbar = abo.schreibbar
   const { data: positionen, isPending } = useQuery(katalogAbfrage(false))
+  const { data: sets } = useQuery(katalogSetsAbfrage(false))
+  const [ansicht, setAnsicht] = useState<'leistungen' | 'sets'>('leistungen')
+  const [setNeu, setSetNeu] = useState(false)
   const [suche, setSuche] = useState('')
   const [kategorie, setKategorie] = useState('')
   const [dialog, setDialog] = useState<{ offen: boolean; position?: KatalogPosition }>({ offen: false })
@@ -99,16 +103,38 @@ function Katalog() {
             : 'Dein Katalog aus Leistungen und Material. Daraus baust du Angebote in Minuten.'
         }
         aktionen={
-          schreibbar && (
+          schreibbar &&
+          (ansicht === 'sets' ? (
+            <Knopf onClick={() => setSetNeu(true)} disabled={(positionen ?? []).every((p) => !p.aktiv)}>
+              <Plus className="h-4 w-4" />
+              Neues Set
+            </Knopf>
+          ) : (
             <Knopf onClick={() => setDialog({ offen: true })}>
               <Plus className="h-4 w-4" />
               Neue Leistung
             </Knopf>
-          )
+          ))
         }
       />
 
-      <Karte>
+      <Reiter
+        className="mb-4"
+        aktiv={ansicht}
+        onWechsel={setAnsicht}
+        werte={[
+          { wert: 'leistungen', label: 'Leistungen', anzahl: positionen?.length ?? 0 },
+          { wert: 'sets', label: 'Leistungs-Sets', anzahl: sets?.length ?? 0 },
+        ]}
+      />
+
+      {ansicht === 'sets' && (
+        <Karte>
+          <SetsReiter neu={setNeu} onNeu={setSetNeu} />
+        </Karte>
+      )}
+
+      <Karte className={cn(ansicht !== 'leistungen' && 'hidden')}>
         {positionen && positionen.length > 0 && (
           <div className="flex flex-wrap gap-2 border-b border-linie p-3">
             <div className="relative min-w-52 flex-1 sm:max-w-sm">

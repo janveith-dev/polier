@@ -45,14 +45,14 @@ export function istBuero(rolle: Rolle): boolean {
 /** beforeLoad für Routen, die Monteure nicht sehen. Die Daten schützt RLS, das hier ist nur Wegweisung. */
 export function nurBuero({ context }: { context: { kontext?: Kontext } }): void {
   if (context.kontext && !istBuero(context.kontext.mitarbeiter.rolle)) {
-    throw redirect({ to: '/meine-woche' })
+    throw redirect({ to: '/dashboard' })
   }
 }
 
 export function nurAdmin({ context }: { context: { kontext?: Kontext } }): void {
   const rolle = context.kontext?.mitarbeiter.rolle
   if (rolle && rolle !== 'admin') {
-    throw redirect({ to: rolle === 'monteur' ? '/meine-woche' : '/dashboard' })
+    throw redirect({ to: '/dashboard' })
   }
 }
 

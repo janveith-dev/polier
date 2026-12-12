@@ -2,8 +2,6 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { daten, supabase, type Aenderung, type Zeile } from '#/lib/supabase'
 import type { BelegPosition, PositionenApi } from '#/features/belege/typen'
 
-export type Angebot = Zeile<'angebote'>
-
 export const angeboteAbfrage = queryOptions({
   queryKey: ['angebote', 'liste'],
   queryFn: async () =>
@@ -72,34 +70,90 @@ export function useAngebotAendern(id: string) {
   })
 }
 
-/** Kopie als neuer Entwurf mit eigener Nummer. */
-export async function angebotDuplizieren(angebot: Angebot): Promise<string> {
-  const neu = daten(
-    await supabase
-      .from('angebote')
-      .insert({
-        typ: angebot.typ,
-        kunde_id: angebot.kunde_id,
-        objekt_id: angebot.objekt_id,
-        anfrage_id: angebot.anfrage_id,
-        auftrag_id: angebot.typ === 'nachtrag' ? angebot.auftrag_id : null,
-        titel: angebot.titel,
-        vortext: angebot.vortext,
-        nachtext: angebot.nachtext,
-      })
-      .select('id')
-      .single(),
-  )
-  const positionen = daten(await supabase.from('angebot_positionen').select('*').eq('angebot_id', angebot.id).order('sortierung'))
-  if (positionen.length > 0) {
+/** Kopie als neuer Entwurf mit eigener Nummer. Liefert die ID der Kopie. */
+export async function angebotKopieren(angebotId: string): Promise<string> {
+  return daten(await supabase.rpc('angebot_kopieren', { p_angebot_id: angebotId }))
+}
+
+// ---------------------------------------------------------------------------
+// Papierkorb
+// ---------------------------------------------------------------------------
+
+export const papierkorbAbfrage = queryOptions({
+  queryKey: ['angebote', 'papierkorb'],
+  queryFn: async () =>
     daten(
       await supabase
-        .from('angebot_positionen')
-        .insert(positionen.map(({ id: _id, gesamt_cents: _g, betrieb_id: _b, angebot_id: _a, ...p }) => ({ ...p, angebot_id: neu.id })))
-        .select('id'),
-    )
-  }
-  return neu.id
+        .from('angebote')
+        .select('id, nummer, typ, status, titel, datum, brutto_cents, archiviert_am, kunden(anzeigename)')
+        .not('archiviert_am', 'is', null)
+        .order('archiviert_am', { ascending: false }),
+    ),
+})
+
+/** Legt ein Angebot in den Papierkorb oder holt es zurück. Kundenlinks widerruft die Datenbank beim Wegwerfen. */
+export function useAngebotPapierkorb() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, weg }: { id: string; weg: boolean }) =>
+      daten(await supabase.from('angebote').update({ archiviert_am: weg ? new Date().toISOString() : null }).eq('id', id).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['angebote'] }),
+  })
+}
+
+export function useAngebotLoeschen() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => daten(await supabase.from('angebote').delete().eq('id', id).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['angebote'] }),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Vorlagen
+// ---------------------------------------------------------------------------
+
+export type AngebotVorlage = Zeile<'angebot_vorlagen'>
+
+export const angebotVorlagenAbfrage = queryOptions({
+  queryKey: ['angebote', 'vorlagen'],
+  queryFn: async () => daten(await supabase.from('angebot_vorlagen').select('*').order('bezeichnung')),
+})
+
+/** Die Positionen einer Vorlage, so wie sie beim Speichern im Angebot standen. */
+export function vorlagePositionen(vorlage: Pick<AngebotVorlage, 'positionen'>): BelegPosition[] {
+  return Array.isArray(vorlage.positionen) ? (vorlage.positionen as unknown as BelegPosition[]) : []
+}
+
+export function useVorlageSpeichern() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ angebotId, bezeichnung, beschreibung }: { angebotId: string; bezeichnung: string; beschreibung: string }) =>
+      daten(await supabase.rpc('angebot_vorlage_speichern', { p_angebot_id: angebotId, p_bezeichnung: bezeichnung, p_beschreibung: beschreibung.trim() || undefined })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: angebotVorlagenAbfrage.queryKey }),
+  })
+}
+
+export function useVorlageAendern() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, bezeichnung, beschreibung }: { id: string; bezeichnung: string; beschreibung: string }) =>
+      daten(await supabase.from('angebot_vorlagen').update({ bezeichnung: bezeichnung.trim(), beschreibung: beschreibung.trim() || null }).eq('id', id).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: angebotVorlagenAbfrage.queryKey }),
+  })
+}
+
+export function useVorlageLoeschen() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => daten(await supabase.from('angebot_vorlagen').delete().eq('id', id).select('id')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: angebotVorlagenAbfrage.queryKey }),
+  })
+}
+
+/** Neues Angebot aus einer Vorlage. Liefert die ID des Entwurfs. */
+export async function angebotAusVorlage(werte: { vorlageId: string; kundeId: string; objektId?: string | null }): Promise<string> {
+  return daten(await supabase.rpc('angebot_aus_vorlage', { p_vorlage_id: werte.vorlageId, p_kunde_id: werte.kundeId, p_objekt_id: werte.objektId ?? undefined }))
 }
 
 export function portalUrl(token: string): string {

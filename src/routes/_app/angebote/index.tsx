@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { FileText, Plus } from 'lucide-react'
+import { BookmarkPlus, FileText, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, Laden, Leer, Reiter, Seitenkopf, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Eingabe, Feld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { KundeWahl } from '#/features/kunden/kunde-wahl'
-import { angeboteAbfrage } from '#/features/angebote/abfragen'
+import { angebotVorlagenAbfrage, angeboteAbfrage, papierkorbAbfrage } from '#/features/angebote/abfragen'
+import { AusVorlageDialog, PapierkorbListe, VorlagenListe } from '#/features/angebote/vorlagen'
 import { daten, supabase, type Enums } from '#/lib/supabase'
 import { nurBuero, useKontext } from '#/lib/kontext'
 import { datum } from '#/lib/format'
@@ -21,13 +22,16 @@ export const Route = createFileRoute('/_app/angebote/')({
   component: AngeboteListe,
 })
 
-type Filter = 'alle' | Enums['angebot_status']
+type Filter = 'alle' | Enums['angebot_status'] | 'vorlagen' | 'papierkorb'
 
 function AngeboteListe() {
   const { abo } = useKontext()
   const { data: angebote, isPending } = useQuery(angeboteAbfrage)
+  const { data: vorlagen } = useQuery(angebotVorlagenAbfrage)
+  const { data: weggelegt } = useQuery(papierkorbAbfrage)
   const [filter, setFilter] = useState<Filter>('alle')
   const [neu, setNeu] = useState(false)
+  const [ausVorlage, setAusVorlage] = useState(false)
 
   const anzahl = useMemo(() => {
     const z: Record<string, number> = { alle: angebote?.length ?? 0 }
@@ -44,10 +48,16 @@ function AngeboteListe() {
         untertitel={offen > 0 ? `${euro(offen)} netto warten auf Antwort` : undefined}
         aktionen={
           abo.schreibbar && (
-            <Knopf onClick={() => setNeu(true)}>
-              <Plus className="h-4 w-4" />
-              Neues Angebot
-            </Knopf>
+            <>
+              <Knopf variante="sekundaer" onClick={() => setAusVorlage(true)}>
+                <BookmarkPlus className="h-4 w-4" />
+                <span className="max-sm:hidden">Aus Vorlage</span>
+              </Knopf>
+              <Knopf onClick={() => setNeu(true)}>
+                <Plus className="h-4 w-4" />
+                Neues Angebot
+              </Knopf>
+            </>
           )
         }
       />
@@ -62,10 +72,16 @@ function AngeboteListe() {
               { wert: 'versendet', label: 'Versendet', anzahl: anzahl.versendet ?? 0 },
               { wert: 'angenommen', label: 'Angenommen', anzahl: anzahl.angenommen ?? 0 },
               { wert: 'abgelehnt', label: 'Abgelehnt', anzahl: anzahl.abgelehnt ?? 0 },
+              { wert: 'vorlagen', label: 'Vorlagen', anzahl: vorlagen?.length ?? 0 },
+              { wert: 'papierkorb', label: 'Papierkorb', anzahl: weggelegt?.length ?? 0 },
             ]}
           />
         </div>
-        {isPending ? (
+        {filter === 'vorlagen' ? (
+          <VorlagenListe />
+        ) : filter === 'papierkorb' ? (
+          <PapierkorbListe />
+        ) : isPending ? (
           <Laden />
         ) : gefiltert.length === 0 ? (
           <Leer
@@ -133,6 +149,7 @@ function AngeboteListe() {
         )}
       </Karte>
       <NeuesAngebot offen={neu} onOffen={setNeu} />
+      <AusVorlageDialog offen={ausVorlage} onOffen={setAusVorlage} />
     </>
   )
 }

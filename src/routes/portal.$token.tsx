@@ -38,6 +38,8 @@ interface AngebotAnsicht {
     gueltig_bis: string | null
     vortext: string | null
     nachtext: string | null
+    /** Nachlass auf den ganzen Beleg in Prozent. */
+    rabatt_prozent?: number | null
     brutto_cents: number
     angenommen_am: string | null
     abgelehnt_am: string | null

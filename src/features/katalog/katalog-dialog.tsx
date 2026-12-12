@@ -5,6 +5,9 @@ import { Formular, type FeldDef } from '#/components/formular'
 import { EINHEITEN, LEISTUNGSARTEN } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
 import { lieferantenAbfrage } from '#/features/einkauf/abfragen'
+import { preisAusKalkulation } from '#/features/belege/typen'
+import { euro, menge } from '#/lib/geld'
+import { useKontext } from '#/lib/kontext'
 import { useKatalogSpeichern, type KatalogPosition } from './abfragen'
 
 type Werte = {
@@ -15,6 +18,8 @@ type Werte = {
   leistungsart: string
   preis_cents: number | null
   ek_cents: number | null
+  aufschlag_prozent: number | null
+  minuten: number | null
   // Auswahlfelder liefern Text, gespeichert wird die Zahl.
   ust_satz: string
   kategorie: string | null
@@ -23,7 +28,21 @@ type Werte = {
   aktiv: boolean
 }
 
-function felder(einheit: string, lieferanten: { id: string; name: string }[]): FeldDef<Werte>[] {
+interface Vorgaben {
+  /** Was der Kunde für eine Arbeitsstunde zahlt, in Cent. */
+  verrechnungssatzCents: number
+  /** Aufschlag auf den Einkauf, wenn am Eintrag keiner steht. */
+  aufschlagProzent: number
+}
+
+/** Preisvorschlag aus Einkauf, Aufschlag und Arbeitszeit, als Hinweis unter dem Verkaufspreis. */
+export function preisHinweis(w: Pick<Werte, 'ek_cents' | 'aufschlag_prozent' | 'minuten' | 'preis_cents'>, v: Vorgaben): string | undefined {
+  const vorschlag = preisAusKalkulation({ ...w, aufschlag_prozent: w.aufschlag_prozent ?? v.aufschlagProzent }, v.verrechnungssatzCents)
+  if (vorschlag === null || vorschlag <= 0) return undefined
+  return vorschlag === w.preis_cents ? 'Entspricht deiner Kalkulation.' : `Aus deiner Kalkulation ergeben sich ${euro(vorschlag)} je Einheit.`
+}
+
+function felder(einheit: string, lieferanten: { id: string; name: string }[], vorgaben: Vorgaben): FeldDef<Werte>[] {
   const einheiten = (EINHEITEN as readonly string[]).includes(einheit) ? [...EINHEITEN] : [einheit, ...EINHEITEN]
   return [
     { name: 'kurztext', label: 'Kurztext', pflicht: true, spalten: 2, platzhalter: 'z. B. Wände streichen, zweifach' },
@@ -32,8 +51,16 @@ function felder(einheit: string, lieferanten: { id: string; name: string }[]): F
     { name: 'kategorie', label: 'Kategorie', platzhalter: 'z. B. Anstrich' },
     { name: 'einheit', label: 'Einheit', art: 'auswahl', pflicht: true, optionen: einheiten.map((e) => ({ wert: e, label: e })) },
     { name: 'leistungsart', label: 'Art', art: 'auswahl', pflicht: true, optionen: Object.entries(LEISTUNGSARTEN).map(([wert, label]) => ({ wert, label })) },
-    { name: 'preis_cents', label: 'Verkaufspreis netto', art: 'betrag', pflicht: true },
-    { name: 'ek_cents', label: 'Einkaufspreis netto', art: 'betrag', hinweis: 'Für die Marge. Der Kunde sieht ihn nie.' },
+    { name: 'preis_cents', label: 'Verkaufspreis netto', art: 'betrag', pflicht: true, hinweis: (w) => preisHinweis(w, vorgaben) },
+    { name: 'ek_cents', label: 'Einkaufspreis netto', art: 'betrag', hinweis: 'Je Einheit. Für Marge und Kalkulation. Der Kunde sieht ihn nie.' },
+    {
+      name: 'aufschlag_prozent',
+      label: 'Aufschlag auf den Einkauf in %',
+      art: 'zahl',
+      platzhalter: menge(vorgaben.aufschlagProzent),
+      hinweis: 'Leer heißt: die Vorgabe deines Betriebs.',
+    },
+    { name: 'minuten', label: 'Arbeitszeit je Einheit in Minuten', art: 'zahl', hinweis: `Rechnet mit deinem Verrechnungssatz von ${euro(vorgaben.verrechnungssatzCents)} je Stunde.` },
     {
       name: 'ust_satz',
       label: 'Umsatzsteuer',
@@ -75,6 +102,7 @@ export function KatalogDialog({
   standardUst: number
 }) {
   const speichern = useKatalogSpeichern()
+  const { betrieb } = useKontext()
   const { data: lieferanten = [] } = useQuery({ ...lieferantenAbfrage, enabled: offen })
   const waehlbar = lieferanten.filter((l) => l.aktiv || l.id === position?.lieferant_id)
   const start: Werte = {
@@ -85,6 +113,8 @@ export function KatalogDialog({
     leistungsart: position?.leistungsart ?? 'lohn',
     preis_cents: position?.preis_cents ?? null,
     ek_cents: position?.ek_cents ?? null,
+    aufschlag_prozent: position?.aufschlag_prozent ?? null,
+    minuten: position?.minuten ?? null,
     ust_satz: String(position?.ust_satz ?? standardUst),
     kategorie: position?.kategorie ?? null,
     lieferant_id: position?.lieferant_id ?? null,
@@ -95,12 +125,13 @@ export function KatalogDialog({
     <Dialog offen={offen} onOffen={onOffen} titel={position ? 'Leistung bearbeiten' : 'Neue Leistung'}>
       <Formular
         key={position?.id ?? 'neu'}
-        felder={felder(start.einheit, waehlbar)}
+        felder={felder(start.einheit, waehlbar, { verrechnungssatzCents: betrieb.stundensatz_cents, aufschlagProzent: betrieb.material_aufschlag_prozent })}
         start={start}
         absenden="Speichern"
         onAbbrechen={() => onOffen(false)}
         onAbsenden={async (werte) => {
           if (werte.preis_cents !== null && werte.preis_cents < 0) throw new Error('Der Verkaufspreis kann nicht negativ sein.')
+          if ((werte.aufschlag_prozent ?? 0) < 0 || (werte.minuten ?? 0) < 0) throw new Error('Aufschlag und Arbeitszeit können nicht negativ sein.')
           await speichern.mutateAsync({
             id: position?.id,
             werte: {
@@ -111,6 +142,8 @@ export function KatalogDialog({
               leistungsart: werte.leistungsart as Enums['leistungsart'],
               preis_cents: werte.preis_cents ?? 0,
               ek_cents: werte.ek_cents,
+              aufschlag_prozent: werte.aufschlag_prozent,
+              minuten: werte.minuten,
               ust_satz: Number(werte.ust_satz),
               kategorie: werte.kategorie,
               lieferant_id: werte.lieferant_id,

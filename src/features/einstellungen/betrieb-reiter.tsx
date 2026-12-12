@@ -34,6 +34,9 @@ type Vorgaben = {
   zahlungsziel_tage: number | null
   angebot_gueltig_tage: number | null
   stundensatz_cents: number | null
+  material_aufschlag_prozent: number | null
+  skonto_prozent: number | null
+  skonto_tage: number | null
   mahnung1: number | null
   mahnung2: number | null
   mahnung3: number | null
@@ -90,6 +93,21 @@ const VORGABEN_FELDER: FeldDef<Vorgaben>[] = [
   { name: 'zahlungsziel_tage', label: 'Zahlungsziel in Tagen', art: 'ganzzahl', pflicht: true, hinweis: 'Gilt für neue Rechnungen, wenn beim Kunden nichts anderes steht.' },
   { name: 'angebot_gueltig_tage', label: 'Angebote gültig für Tage', art: 'ganzzahl', pflicht: true },
   { name: 'stundensatz_cents', label: 'Stundensatz netto', art: 'betrag', pflicht: true, hinweis: 'Dein Verrechnungssatz je Stunde in Euro.' },
+  {
+    name: 'material_aufschlag_prozent',
+    label: 'Aufschlag auf Material in %',
+    art: 'zahl',
+    platzhalter: '0',
+    hinweis: 'Für die Kalkulation im Angebot: Einkauf plus Aufschlag. Gilt, wenn an der Leistung kein eigener Aufschlag steht.',
+  },
+  { name: 'skonto_prozent', label: 'Skonto in %', art: 'zahl', platzhalter: '0', hinweis: 'Vorgabe für neue Rechnungen. 0 heißt: kein Skonto.' },
+  {
+    name: 'skonto_tage',
+    label: 'Skonto bei Zahlung binnen Tagen',
+    art: 'ganzzahl',
+    zeigen: (w) => (w.skonto_prozent ?? 0) > 0,
+    hinweis: 'Muss kürzer sein als das Zahlungsziel.',
+  },
   { name: 'mahnung1', label: 'Gebühr Zahlungserinnerung', art: 'betrag', hinweis: 'Stufe 1. Üblich: keine Gebühr.' },
   { name: 'mahnung2', label: 'Gebühr Mahnung', art: 'betrag', hinweis: 'Stufe 2.' },
   { name: 'mahnung3', label: 'Gebühr letzte Mahnung', art: 'betrag', hinweis: 'Stufe 3.' },
@@ -201,7 +219,7 @@ export function BetriebReiter() {
       </Karte>
 
       <Karte>
-        <KartenKopf titel="Vorgaben und Mahngebühren" />
+        <KartenKopf titel="Vorgaben, Kalkulation und Mahngebühren" />
         <div className="p-5">
           <Formular
             felder={VORGABEN_FELDER}
@@ -209,6 +227,9 @@ export function BetriebReiter() {
               zahlungsziel_tage: betrieb.zahlungsziel_tage,
               angebot_gueltig_tage: betrieb.angebot_gueltig_tage,
               stundensatz_cents: betrieb.stundensatz_cents,
+              material_aufschlag_prozent: betrieb.material_aufschlag_prozent || null,
+              skonto_prozent: betrieb.skonto_prozent || null,
+              skonto_tage: betrieb.skonto_tage || null,
               mahnung1: betrieb.mahngebuehren_cents[0] ?? 0,
               mahnung2: betrieb.mahngebuehren_cents[1] ?? 0,
               mahnung3: betrieb.mahngebuehren_cents[2] ?? 0,
@@ -217,8 +238,18 @@ export function BetriebReiter() {
             onAbsenden={async (werte) => {
               const gebuehren = [werte.mahnung1 ?? 0, werte.mahnung2 ?? 0, werte.mahnung3 ?? 0]
               if (gebuehren.some((g) => g < 0) || (werte.stundensatz_cents ?? 0) < 0) throw new Error('Beträge dürfen nicht negativ sein.')
+              const aufschlag = werte.material_aufschlag_prozent ?? 0
+              if (aufschlag < 0 || aufschlag > 500) throw new Error('Aufschlag auf Material: Bitte einen Wert zwischen 0 und 500 % eingeben.')
+              const skonto = werte.skonto_prozent ?? 0
+              if (skonto < 0 || skonto > 20) throw new Error('Skonto: Bitte einen Wert zwischen 0 und 20 % eingeben.')
+              const zahlungsziel = imBereich(werte.zahlungsziel_tage, 0, 365, 'Zahlungsziel')
+              const skontoTage = skonto > 0 ? imBereich(werte.skonto_tage, 1, 60, 'Skontofrist') : 0
+              if (skonto > 0 && skontoTage > zahlungsziel) throw new Error('Die Skontofrist ist länger als das Zahlungsziel.')
               await speichern.mutateAsync({
-                zahlungsziel_tage: imBereich(werte.zahlungsziel_tage, 0, 365, 'Zahlungsziel'),
+                material_aufschlag_prozent: aufschlag,
+                skonto_prozent: skonto,
+                skonto_tage: skontoTage,
+                zahlungsziel_tage: zahlungsziel,
                 angebot_gueltig_tage: imBereich(werte.angebot_gueltig_tage, 1, 365, 'Angebotsgültigkeit'),
                 stundensatz_cents: werte.stundensatz_cents ?? 0,
                 mahngebuehren_cents: gebuehren,
