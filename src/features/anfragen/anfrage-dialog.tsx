@@ -10,6 +10,7 @@ import { mitarbeiterAbfrage } from '#/features/mitarbeiter/abfragen'
 import { ANFRAGE_QUELLEN } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
 import { useAnfrageSpeichern, type Anfrage } from './abfragen'
+import { STUFEN_CHANCE, chanceLesen } from './chance'
 
 interface Werte {
   titel: string
@@ -21,6 +22,7 @@ interface Werte {
   beschreibung: string
   quelle: Enums['anfrage_quelle']
   wert_cents: number | null
+  wahrscheinlichkeit: string
   zustaendig_id: string | null
 }
 
@@ -39,9 +41,12 @@ function Maske({ anfrage, onFertig, onAbbrechen }: { anfrage?: Anfrage; onFertig
     beschreibung: anfrage?.beschreibung ?? '',
     quelle: anfrage?.quelle ?? 'sonstiges',
     wert_cents: anfrage?.wert_cents ?? null,
+    wahrscheinlichkeit: anfrage?.wahrscheinlichkeit != null ? String(anfrage.wahrscheinlichkeit) : '',
     zustaendig_id: anfrage?.zustaendig_id ?? null,
   })
   const [fehler, setFehler] = useState<string | null>(null)
+  const stufe = anfrage?.status ?? 'anfrage'
+  const offen = stufe !== 'gewonnen' && stufe !== 'verloren'
   const setze = <K extends keyof Werte>(name: K, wert: Werte[K]) => setWerte((alt) => ({ ...alt, [name]: wert }))
 
   async function absenden(e: FormEvent) {
@@ -53,6 +58,11 @@ function Maske({ anfrage, onFertig, onAbbrechen }: { anfrage?: Anfrage; onFertig
     }
     if (!werte.kunde_id && !werte.kontakt_name.trim() && !werte.kontakt_telefon.trim() && !werte.kontakt_email.trim()) {
       setFehler('Wähle einen Kunden oder trag einen Kontakt ein. Sonst weiß später keiner, wen er anrufen soll.')
+      return
+    }
+    const wahrscheinlichkeit = chanceLesen(werte.wahrscheinlichkeit)
+    if (wahrscheinlichkeit === undefined) {
+      setFehler('Die Wahrscheinlichkeit ist eine ganze Zahl von 0 bis 100. Oder lass das Feld leer.')
       return
     }
     try {
@@ -68,6 +78,7 @@ function Maske({ anfrage, onFertig, onAbbrechen }: { anfrage?: Anfrage; onFertig
           beschreibung: leerZuNull(werte.beschreibung),
           quelle: werte.quelle,
           wert_cents: werte.wert_cents,
+          wahrscheinlichkeit,
           zustaendig_id: werte.zustaendig_id,
         },
       })
@@ -112,10 +123,24 @@ function Maske({ anfrage, onFertig, onAbbrechen }: { anfrage?: Anfrage; onFertig
             </Auswahl>
           )}
         </Feld>
-        <Feld label="Geschätzter Wert netto" hinweis="Grob reicht. Hilft beim Sortieren.">
+        <Feld label="Geschätzter Wert netto" hinweis="Grob reicht. Mit dem Angebot wird daraus die Angebotssumme.">
           {(id) => <BetragEingabe id={id} wert={werte.wert_cents} onWert={(w) => setze('wert_cents', w)} placeholder="0,00" />}
         </Feld>
-        <Feld label="Zuständig">
+        {offen && (
+          <Feld label="Wahrscheinlichkeit in %" hinweis={`Leer: Richtwert der Stufe (${STUFEN_CHANCE[stufe]} %).`}>
+            {(id) => (
+              <Eingabe
+                id={id}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={String(STUFEN_CHANCE[stufe])}
+                value={werte.wahrscheinlichkeit}
+                onChange={(e) => setze('wahrscheinlichkeit', e.target.value)}
+              />
+            )}
+          </Feld>
+        )}
+        <Feld label="Zuständig" className={offen ? 'sm:col-span-2' : undefined}>
           {(id) => (
             <Auswahl id={id} value={werte.zustaendig_id ?? ''} onChange={(e) => setze('zustaendig_id', e.target.value || null)}>
               <option value="">Noch niemand</option>

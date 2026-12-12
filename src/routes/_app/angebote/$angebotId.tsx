@@ -74,6 +74,8 @@ function AngebotSeite() {
       void neuLaden()
       void queryClient.invalidateQueries({ queryKey: ['verlauf'] })
       void queryClient.invalidateQueries({ queryKey: ['aufgaben'] })
+      // Der Versand legt die Anfrage an oder rückt sie vor.
+      void queryClient.invalidateQueries({ queryKey: ['anfragen'] })
     },
     onError: (e) => toast.error(e.message),
   })
@@ -87,6 +89,7 @@ function AngebotSeite() {
       toast.success('Angebot angenommen, Auftrag angelegt')
       void neuLaden()
       void queryClient.invalidateQueries({ queryKey: ['auftraege'] })
+      void queryClient.invalidateQueries({ queryKey: ['anfragen'] })
       void navigate({ to: '/auftraege/$auftragId', params: { auftragId } })
     },
     onError: (e) => toast.error(e.message),
@@ -183,6 +186,15 @@ function AngebotSeite() {
             <Link to="/kunden/$kundeId" params={{ kundeId: angebot.kunde_id }} className="font-semibold hover:text-signal-hover">
               {kunde?.anzeigename}
             </Link>
+            {angebot.anfrage_id && (
+              <>
+                {' '}
+                ·{' '}
+                <Link to="/pipeline/$anfrageId" params={{ anfrageId: angebot.anfrage_id }} className="hover:text-signal-hover">
+                  in der Pipeline
+                </Link>
+              </>
+            )}
           </>
         }
         aktionen={

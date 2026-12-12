@@ -118,7 +118,13 @@ Kunden- und Katalog-Import lesen CSV oder aus Excel kopierten Text im Browser (`
 
 Eine Aufgabe kann auf Angebot, Anfrage, Auftrag, Rechnung oder Wartungsvertrag zeigen; mit dem Vorgang verschwindet sie. Ein Wartungstermin ist ein normaler Termin der Plantafel mit `wartungsvertrag_id`. Wird die Wartung eingetragen, zeigt sie auf Termin, Protokoll und Auftrag (`wartungen.termin_id`, `protokoll_id`, `auftrag_id`). Welcher Termin dazugehört, entscheidet `src/features/wartung/planung.ts`: der späteste noch freie bis zum Tag der Wartung, höchstens zwei Wochen zurück. Fällt ein Termin oder Vertrag weg, lösen sich nur die Verweise.
 
-Nachrichten an Kunden sind Textbausteine der Art `nachricht` mit Platzhaltern in geschweiften Klammern (`src/features/nachrichten/nachricht.ts`). Polier füllt sie und baut einen `mailto:`- oder `wa.me`-Link; verschickt wird im Mailprogramm oder in WhatsApp auf dem Gerät, nicht vom Server. Der Eintrag im Verlauf entsteht beim Öffnen des Links und sagt deshalb nur, dass die Nachricht vorbereitet wurde.
+Nachrichten an Kunden sind Textbausteine der Art `nachricht` mit Platzhaltern in geschweiften Klammern (`src/features/nachrichten/nachricht.ts`), je Anlass: Anfrage, Angebot, Rechnung, Wartung oder jeder. An einer Anfrage ohne Kundenakte geht die Nachricht an den freien Kontakt. Polier füllt sie und baut einen `mailto:`- oder `wa.me`-Link; verschickt wird im Mailprogramm oder in WhatsApp auf dem Gerät, nicht vom Server. Der Eintrag im Verlauf entsteht beim Öffnen des Links und sagt deshalb nur, dass die Nachricht vorbereitet wurde.
+
+## Pipeline
+
+Jedes Angebot hat einen Platz in der Pipeline. Hängt beim Versand oder bei der Annahme noch keine Anfrage am Angebot, legt die Datenbank sie an (`intern.anfrage_zum_angebot`): Stufe „Angebot" oder „Auftrag", Quelle „Bestandskunde", wenn es zum Kunden schon einen Auftrag gibt, sonst „Sonstiges". Ein Entwurf allein erzeugt nichts, sonst stünden verworfene Entwürfe und Kopien im Brett. Nachträge gehören zum laufenden Auftrag und bleiben außen vor.
+
+Der Wert einer Anfrage ist bis zum Angebot eine Schätzung. Mit dem Versand und noch einmal mit der Annahme ersetzt ihn die Netto-Summe des Angebots; eine gewonnene oder verlorene Anfrage ändert der Versand nicht mehr. Die Wahrscheinlichkeit (`anfragen.wahrscheinlichkeit`, 0 bis 100) ist freiwillig. Ohne Eintrag gilt der Richtwert der Stufe aus `src/features/anfragen/chance.ts` (10, 30, 60 Prozent), gewonnen zählt immer 100, verloren 0. Die gewichteten Summen rechnet der Browser, nicht die Datenbank.
 
 ## Dashboard
 
@@ -146,12 +152,15 @@ Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur f
 | `tests/db/belege-ausbau.test.ts` | Rabatt, Unterpositionen, Alternativen, Teilrechnung, Einbehalt, Skonto, Gutschrift mit Verrechnung, Verlauf |
 | `tests/db/stammdaten.test.ts` | Steuerschuldumkehr am Kunden, eigene Felder, Einstellungen je Mitarbeiter, Dashboard-Kennzahlen nach Rolle, Vorschau von Kundenlinks |
 | `tests/db/service-ausbau.test.ts` | Wiedervorlagen zu Rechnung und Wartung, Wartungstermin mit Rollen und Mandantentrennung, Verweise beim Löschen, Nachrichten-Vorlagen |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen |
+| `tests/db/pipeline-ausbau.test.ts` | Wahrscheinlichkeit je Anfrage, Anfrage entsteht mit Versand oder Annahme, Wert folgt dem Angebot, Nachträge und verlorene Anfragen bleiben unberührt |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline |
 
 ## Bekannte Schwächen
 
 - Termin und Zuteilungen der Plantafel gehen in getrennten Aufrufen an die Datenbank.
 - Ob eine vorbereitete Nachricht wirklich abgeschickt wurde, weiß Polier nicht. Der Verlauf hält das Öffnen des Links fest.
+- Die Richtwerte der Wahrscheinlichkeit je Stufe stehen fest im Code. Aus den eigenen Abschlüssen lernt Polier sie noch nicht, einstellen lassen sie sich auch nicht.
+- Lehnt der Kunde ein Angebot ab, bleibt die Anfrage in ihrer Stufe stehen. Auf „Verloren" setzt sie das Büro von Hand, weil zu einer Anfrage mehrere Angebote gehören können.
 - Preise der Wartungsverträge sind für Monteure über die API lesbar, nur die Oberfläche blendet sie aus.
 - `rechnung_aus_auftrag` lässt sich mehrfach aufrufen und erzeugt dann mehrere Entwürfe.
 - Dateien im Storage können ohne Verweis zurückbleiben, wenn der Browser zwischen dem Löschen des Datensatzes und dem Löschen der Datei abbricht. Ein Aufräumlauf fehlt.

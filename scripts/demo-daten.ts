@@ -289,7 +289,7 @@ async function main() {
         [
           { titel: 'Altbauwohnung komplett streichen', kontakt_name: 'Miriam Scholz', kontakt_telefon: '0176 5550188', ort: 'Mannheim-Neckarstadt', quelle: 'google', wert_cents: 420000, beschreibung: '3 Zimmer, hohe Decken, Stuck. Besichtigung gewünscht.' },
           { titel: 'Garagentor und Zaun lackieren', kontakt_name: 'Herr Albrecht', kontakt_email: 'albrecht@post.test', ort: 'Mannheim-Feudenheim', quelle: 'website', wert_cents: 95000 },
-          { titel: 'Büroetage neu gestalten', kunde_id: k('Seidel'), quelle: 'bestandskunde', wert_cents: 780000, status: 'besichtigung', besichtigung_am: um(addDays(heute, 2), 16), zustaendig_id: ich.id },
+          { titel: 'Büroetage neu gestalten', kunde_id: k('Seidel'), quelle: 'bestandskunde', wert_cents: 780000, wahrscheinlichkeit: 70, status: 'besichtigung', besichtigung_am: um(addDays(heute, 2), 16), zustaendig_id: ich.id },
           { titel: 'Wohnzimmer und Flur streichen', kunde_id: k('Wagner'), objekt_id: objekt('Einfamilienhaus'), quelle: 'empfehlung', wert_cents: 210000 },
           { titel: 'Treppenhaus Meerfeldstr. 60', kunde_id: k('Lindenhof'), objekt_id: objekt('Meerfeldstr. 60'), quelle: 'bestandskunde', wert_cents: 690000 },
           { titel: 'Außenanstrich Gartenhaus', kunde_id: k('Krause'), quelle: 'website', wert_cents: 160000, status: 'verloren', verlust_grund: 'preis' },
@@ -881,6 +881,13 @@ async function main() {
           titel: 'Zahlungserinnerung, freundlich',
           text: 'Betreff: Rechnung {nummer}\n\n{anrede},\n\nunsere Rechnung {nummer} über {betrag} war am {datum} fällig. Sicher ist sie im Alltag untergegangen. Bitte überweisen Sie den Betrag in den nächsten Tagen.\n\nFreundliche Grüße\n{ich}\n{betrieb}',
           sortierung: 2,
+        },
+        {
+          art: 'nachricht',
+          beleg: 'anfrage',
+          titel: 'Anfrage bestätigen',
+          text: 'Betreff: Ihre Anfrage bei {betrieb}\n\n{anrede},\n\nvielen Dank für Ihre Anfrage „{titel}“. Wir melden uns in den nächsten Tagen mit einem Vorschlag für einen Termin vor Ort. Wenn es eilt, erreichen Sie uns unter {telefon}.\n\nFreundliche Grüße\n{ich}\n{betrieb}',
+          sortierung: 0,
         },
         {
           art: 'nachricht',

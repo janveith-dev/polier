@@ -170,7 +170,7 @@ describe('Nachrichten-Vorlagen', () => {
     const fremd = await betriebAnlegen()
     expect((await buero.client.from('textbausteine').insert({ art: 'nachricht', beleg: 'wartung', titel: 'Wartung steht an', text: '{anrede}, Ihre Wartung ist am {datum} fällig.' })).error).toBeNull()
     expect((await buero.client.from('textbausteine').insert({ art: 'nachricht', beleg: 'alle', titel: 'Allgemein', text: '{anrede},' })).error).toBeNull()
-    expect(fehlerVon(await buero.client.from('textbausteine').insert({ art: 'vortext', beleg: 'wartung', titel: 'Geht nicht', text: 'x' }))).toMatch(/textbausteine_wartung_check/)
+    expect(fehlerVon(await buero.client.from('textbausteine').insert({ art: 'vortext', beleg: 'wartung', titel: 'Geht nicht', text: 'x' }))).toMatch(/textbausteine_anlass_check/)
     expect(fehlerVon(await buero.client.from('textbausteine').insert({ art: 'rundbrief', beleg: 'alle', titel: 'Geht nicht', text: 'x' }))).toMatch(/textbausteine_art_check/)
     expect(fehlerVon(await buero.client.from('textbausteine').insert({ art: 'nachricht', beleg: 'mahnung', titel: 'Geht nicht', text: 'x' }))).toMatch(/textbausteine_beleg_check/)
     expect((await monteur.client.from('textbausteine').select('id')).data).toEqual([])

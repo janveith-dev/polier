@@ -21,7 +21,7 @@ export const Route = createFileRoute('/_app/aufgaben')({
 
 type Ansicht = 'offen' | 'erledigt'
 
-/** Wozu die Nachricht aus einer Aufgabe gehört: Rechnung vor Angebot vor Wartung, sonst nur der Kunde. */
+/** Wozu die Nachricht aus einer Aufgabe gehört: Rechnung vor Angebot vor Wartung vor Anfrage, sonst nur der Kunde. */
 function nachrichtZu(a: AufgabeZeile): NachrichtBezug | null {
   if (!a.kunde_id) return null
   const basis = { kundeId: a.kunde_id, verlauf: { anfrage_id: a.anfrage_id, angebot_id: a.angebot_id, auftrag_id: a.auftrag_id, rechnung_id: a.rechnung_id } }
@@ -31,7 +31,8 @@ function nachrichtZu(a: AufgabeZeile): NachrichtBezug | null {
   }
   if (a.angebote) return { ...basis, anlass: 'angebot', nummer: a.angebote.nummer, titel: a.angebote.titel, betragCents: a.angebote.brutto_cents, datum: a.angebote.gueltig_bis }
   if (a.wartungsvertraege) return { ...basis, anlass: 'wartung', titel: a.wartungsvertraege.bezeichnung, datum: a.wartungsvertraege.naechste_faelligkeit }
-  return { ...basis, anlass: null, nummer: a.auftraege?.nummer, titel: a.auftraege?.titel ?? a.anfragen?.titel }
+  if (a.anfragen && !a.auftraege) return { ...basis, anlass: 'anfrage', titel: a.anfragen.titel }
+  return { ...basis, anlass: null, nummer: a.auftraege?.nummer, titel: a.auftraege?.titel }
 }
 
 function Aufgaben() {

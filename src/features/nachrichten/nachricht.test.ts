@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  anredeKontakt,
   anredeZeile,
   betreffUndText,
   mailtoLink,
@@ -149,6 +150,8 @@ describe('standardBetreff', () => {
     expect(standardBetreff('rechnung', { nummer: 'R-2026-0012' })).toBe('Rechnung R-2026-0012')
     expect(standardBetreff('rechnung', {})).toBe('Ihre Rechnung')
     expect(standardBetreff('wartung', { titel: 'Heizungswartung' })).toBe('Wartung: Heizungswartung')
+    expect(standardBetreff('anfrage', { titel: 'Zaun lackieren' })).toBe('Ihre Anfrage: Zaun lackieren')
+    expect(standardBetreff('anfrage', {})).toBe('Ihre Anfrage')
     expect(standardBetreff(null, { betrieb: 'Malermeister Kett' })).toBe('Nachricht von Malermeister Kett')
     expect(standardBetreff(null, {})).toBe('Nachricht')
   })
@@ -164,5 +167,21 @@ describe('verlaufText', () => {
     const text = verlaufText('whatsapp', '+49151', '', 'x'.repeat(4000))
     expect(text.length).toBeLessThan(1600)
     expect(text.endsWith(' …')).toBe(true)
+  })
+})
+
+describe('anredeKontakt', () => {
+  it('wird förmlich, wenn Herr oder Frau vor dem Namen steht', () => {
+    expect(anredeKontakt('Herr Albrecht')).toBe('Sehr geehrter Herr Albrecht')
+    expect(anredeKontakt('herrn  Dr. Albrecht')).toBe('Sehr geehrter Herr Dr. Albrecht')
+    expect(anredeKontakt('Frau Scholz')).toBe('Sehr geehrte Frau Scholz')
+    expect(anredeKontakt('Familie Wagner')).toBe('Sehr geehrte Familie Wagner')
+  })
+
+  it('bleibt sonst neutral', () => {
+    expect(anredeKontakt('Miriam Scholz')).toBe('Guten Tag Miriam Scholz')
+    expect(anredeKontakt('Herrmann Bau')).toBe('Guten Tag Herrmann Bau')
+    expect(anredeKontakt('  ')).toBe('Guten Tag')
+    expect(anredeKontakt(null)).toBe('Guten Tag')
   })
 })

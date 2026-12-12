@@ -52,7 +52,7 @@ export const anfrageAngeboteAbfrage = (anfrageId: string) =>
       daten(
         await supabase
           .from('angebote')
-          .select('id, nummer, titel, status, brutto_cents, datum')
+          .select('id, nummer, titel, status, netto_cents, brutto_cents, datum, gueltig_bis')
           .eq('anfrage_id', anfrageId)
           .order('datum', { ascending: false }),
       ),

@@ -14,6 +14,7 @@ import { useKontext } from '#/lib/kontext'
 import { kopieren } from '#/lib/kopieren'
 import { daten, supabase, type Zeile } from '#/lib/supabase'
 import {
+  anredeKontakt,
   anredeZeile,
   betreffUndText,
   mailtoLink,
@@ -29,7 +30,10 @@ import {
 
 /** Wozu geschrieben wird. Daraus kommen die Werte für die Platzhalter und der Platz im Verlauf. */
 export interface NachrichtBezug {
-  kundeId: string
+  /** Leer bei einer Anfrage, zu der es noch keinen Kunden gibt. */
+  kundeId: string | null
+  /** Freier Kontakt einer Anfrage. Was hier steht, geht den Angaben beim Kunden vor. */
+  kontakt?: { name?: string | null; email?: string | null; telefon?: string | null }
   anlass: NachrichtAnlass | null
   nummer?: string | null
   titel?: string | null
@@ -42,34 +46,36 @@ export interface NachrichtBezug {
 }
 
 export function NachrichtDialog({ bezug, onZu }: { bezug: NachrichtBezug | null; onZu: () => void }) {
-  const kunde = useQuery({ ...kundeAbfrage(bezug?.kundeId ?? ''), enabled: bezug !== null })
+  const kundeId = bezug?.kundeId ?? null
+  const kunde = useQuery({ ...kundeAbfrage(kundeId ?? ''), enabled: kundeId !== null })
+  const empfaenger = kunde.data?.anzeigename ?? bezug?.kontakt?.name
   const bausteine = useQuery({ ...textbausteineAbfrage, enabled: bezug !== null })
   return (
     <Dialog
       offen={bezug !== null}
       onOffen={(offen) => !offen && onZu()}
       titel="Nachricht schreiben"
-      beschreibung={kunde.data ? `An ${kunde.data.anzeigename ?? 'den Kunden'}` : undefined}
+      beschreibung={empfaenger ? `Empfänger: ${empfaenger}` : undefined}
     >
       {bezug === null ? null : kunde.error || bausteine.error ? (
         <Meldung variante="fehler">{(kunde.error ?? bausteine.error)?.message}</Meldung>
-      ) : !kunde.data || !bausteine.data ? (
+      ) : (kundeId !== null && !kunde.data) || !bausteine.data ? (
         <Laden className="py-8" />
       ) : (
-        <Entwurf key={`${bezug.kundeId}-${bezug.nummer ?? ''}-${bezug.titel ?? ''}`} bezug={bezug} kunde={kunde.data} bausteine={bausteine.data} onZu={onZu} />
+        <Entwurf key={`${bezug.kundeId}-${bezug.nummer ?? ''}-${bezug.titel ?? ''}`} bezug={bezug} kunde={kunde.data ?? null} bausteine={bausteine.data} onZu={onZu} />
       )}
     </Dialog>
   )
 }
 
-function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kunde: Zeile<'kunden'>; bausteine: Textbaustein[]; onZu: () => void }) {
+function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kunde: Zeile<'kunden'> | null; bausteine: Textbaustein[]; onZu: () => void }) {
   const { betrieb, mitarbeiter } = useKontext()
   const queryClient = useQueryClient()
   const vorlagen = passendeVorlagen(bausteine, bezug.anlass)
   const ich = `${mitarbeiter.vorname} ${mitarbeiter.nachname}`.trim()
   const werte: PlatzhalterWerte = {
-    anrede: anredeZeile(kunde),
-    name: kunde.anzeigename,
+    anrede: kunde ? anredeZeile(kunde) : anredeKontakt(bezug.kontakt?.name),
+    name: kunde?.anzeigename ?? bezug.kontakt?.name,
     nummer: bezug.nummer,
     titel: bezug.titel,
     betrag: bezug.betragCents == null ? null : euro(bezug.betragCents),
@@ -97,8 +103,9 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
   // Was jetzt noch in Klammern steht und bekannt ist, hat keinen Wert bekommen.
   const offen = [...new Set([...platzhalterFuellen(nachricht.text, {}).offen, ...platzhalterFuellen(nachricht.betreff, {}).offen])]
   const leer = nachricht.text.trim() === ''
-  const mail = mailtoLink(kunde.email, nachricht.betreff, nachricht.text)
-  const nummer = whatsappNummer(kunde.mobil) ?? whatsappNummer(kunde.telefon)
+  const adresse = (bezug.kontakt?.email ?? kunde?.email ?? '').trim()
+  const mail = mailtoLink(adresse, nachricht.betreff, nachricht.text)
+  const nummer = whatsappNummer(bezug.kontakt?.telefon) ?? whatsappNummer(kunde?.mobil) ?? whatsappNummer(kunde?.telefon)
 
   const eintragen = useMutation({
     mutationFn: async (kanal: 'email' | 'whatsapp') =>
@@ -109,7 +116,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
             ...bezug.verlauf,
             kunde_id: bezug.kundeId,
             art: kanal,
-            text: verlaufText(kanal, kanal === 'email' ? (kunde.email ?? '').trim() : `+${nummer}`, nachricht.betreff, nachricht.text),
+            text: verlaufText(kanal, kanal === 'email' ? adresse : `+${nummer}`, nachricht.betreff, nachricht.text),
           })
           .select('id'),
       ),
@@ -167,7 +174,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
         <input type="checkbox" className="mt-1 h-4 w-4 accent-signal" checked={festhalten} onChange={(e) => setFesthalten(e.target.checked)} />
         <span>
           <span className="font-semibold">Im Verlauf festhalten</span>
-          <span className="block text-sm text-grau">Empfänger und Text stehen danach beim Kunden und am Vorgang.</span>
+          <span className="block text-sm text-grau">Empfänger und Text stehen danach {kunde ? 'beim Kunden und am Vorgang' : 'am Vorgang'}.</span>
         </span>
       </label>
 
@@ -204,7 +211,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
         </Knopf>
       </div>
       <p className="text-sm text-grau">
-        {[!mail && 'Beim Kunden ist keine E-Mail-Adresse hinterlegt.', !nummer && 'Beim Kunden steht keine Nummer, die sich für WhatsApp eignet.'].filter(Boolean).join(' ')}{' '}
+        {[!mail && 'Es ist keine E-Mail-Adresse hinterlegt.', !nummer && 'Es steht keine Nummer da, die sich für WhatsApp eignet.'].filter(Boolean).join(' ')}{' '}
         Polier verschickt nichts selbst: Die Nachricht öffnet sich in deinem Mailprogramm oder in WhatsApp, abgeschickt wird dort.
       </p>
     </div>

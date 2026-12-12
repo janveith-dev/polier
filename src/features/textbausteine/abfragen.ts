@@ -4,8 +4,9 @@ import { durchnummeriert, verschoben } from '#/features/belege/typen'
 
 export type Textbaustein = Zeile<'textbausteine'>
 export type BausteinArt = 'vortext' | 'nachtext' | 'position' | 'hinweis' | 'nachricht'
-/** Bausteine für Belege kennen Angebot und Rechnung, Nachrichten zusätzlich die Wartung. */
-export type BausteinBeleg = 'alle' | 'angebot' | 'rechnung' | 'wartung'
+/** Bausteine für Belege kennen Angebot und Rechnung, Nachrichten zusätzlich Anfrage und Wartung. */
+export type BausteinBeleg = 'alle' | 'angebot' | 'rechnung' | 'wartung' | 'anfrage'
+type NurNachricht = 'wartung' | 'anfrage'
 
 /** Wo ein Baustein hingehört, in der Reihenfolge der Verwaltung. */
 export const BAUSTEIN_ARTEN: Record<BausteinArt, { label: string; text: string }> = {
@@ -17,7 +18,7 @@ export const BAUSTEIN_ARTEN: Record<BausteinArt, { label: string; text: string }
 }
 export const BAUSTEIN_ART_FOLGE: BausteinArt[] = ['vortext', 'nachtext', 'position', 'hinweis', 'nachricht']
 
-export const BAUSTEIN_BELEGE: Record<Exclude<BausteinBeleg, 'wartung'>, string> = {
+export const BAUSTEIN_BELEGE: Record<Exclude<BausteinBeleg, NurNachricht>, string> = {
   alle: 'Angebot und Rechnung',
   angebot: 'Nur Angebot',
   rechnung: 'Nur Rechnung',
@@ -26,6 +27,7 @@ export const BAUSTEIN_BELEGE: Record<Exclude<BausteinBeleg, 'wartung'>, string> 
 /** Wozu eine Nachricht passt. */
 export const NACHRICHT_ANLAESSE: Record<BausteinBeleg, string> = {
   alle: 'Jeder Anlass',
+  anfrage: 'Zur Anfrage',
   angebot: 'Zum Angebot',
   rechnung: 'Zur Rechnung',
   wartung: 'Zur Wartung',
@@ -35,7 +37,7 @@ export const NACHRICHT_ANLAESSE: Record<BausteinBeleg, string> = {
 export function belegLabel(b: Pick<Textbaustein, 'art' | 'beleg'>): string | null {
   if (b.beleg === 'alle') return null
   const beleg = b.beleg as BausteinBeleg
-  return b.art === 'nachricht' ? NACHRICHT_ANLAESSE[beleg] : beleg === 'wartung' ? null : BAUSTEIN_BELEGE[beleg]
+  return b.art === 'nachricht' ? NACHRICHT_ANLAESSE[beleg] : beleg === 'wartung' || beleg === 'anfrage' ? null : BAUSTEIN_BELEGE[beleg]
 }
 
 export const textbausteineAbfrage = queryOptions({

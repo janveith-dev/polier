@@ -59,6 +59,21 @@ export function anredeZeile(kunde: Empfaenger): string {
 }
 
 /**
+ * Anrede für einen freien Kontakt, von dem nur der Name bekannt ist
+ * („Herr Albrecht“, „Miriam Scholz“). Steht Herr oder Frau davor, wird es
+ * förmlich, sonst bleibt es beim neutralen „Guten Tag“.
+ */
+export function anredeKontakt(name: string | null | undefined): string {
+  const sauber = name?.trim().replace(/\s+/g, ' ') ?? ''
+  if (sauber === '') return 'Guten Tag'
+  const treffer = /^(Herrn?|Frau|Familie|Eheleute)\s+(.+)$/i.exec(sauber)
+  if (!treffer) return `Guten Tag ${sauber}`
+  const anrede = treffer[1].toLowerCase()
+  if (anrede.startsWith('herr')) return `Sehr geehrter Herr ${treffer[2]}`
+  return `Sehr geehrte ${anrede.charAt(0).toUpperCase()}${anrede.slice(1)} ${treffer[2]}`
+}
+
+/**
  * Beginnt die Vorlage mit „Betreff: …“, wird diese Zeile zur Betreffzeile der
  * E-Mail und fällt aus dem Text.
  */
@@ -101,7 +116,7 @@ export function whatsappLink(nummer: string, text: string): string {
   return `https://wa.me/${nummer}?text=${encodeURIComponent(text)}`
 }
 
-export type NachrichtAnlass = 'angebot' | 'rechnung' | 'wartung'
+export type NachrichtAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'wartung'
 
 interface Vorlage {
   art: string
@@ -125,6 +140,7 @@ export function standardBetreff(anlass: NachrichtAnlass | null, werte: Platzhalt
   if (anlass === 'angebot') return nummer ? `Ihr Angebot ${nummer}` : 'Ihr Angebot'
   if (anlass === 'rechnung') return nummer ? `Rechnung ${nummer}` : 'Ihre Rechnung'
   if (anlass === 'wartung') return titel ? `Wartung: ${titel}` : 'Ihre Wartung'
+  if (anlass === 'anfrage') return titel ? `Ihre Anfrage: ${titel}` : 'Ihre Anfrage'
   return werte.betrieb?.trim() ? `Nachricht von ${werte.betrieb.trim()}` : 'Nachricht'
 }
 

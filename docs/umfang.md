@@ -37,7 +37,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
 | Posteingang | fehlt | Eingehende Mails an die Betriebsadresse, Einordnung nach Art und Dringlichkeit, Vorschlag: Anfrage anlegen, Antwort entwerfen |
-| Pipeline | Teil | Wert und Wahrscheinlichkeit je Anfrage, Nachricht aus Vorlage direkt an der Anfrage, Anfrage entsteht automatisch mit jedem Angebot. Verlauf mit Notiz, Anruf, Mail und WhatsApp steht |
+| Pipeline | steht | Nichts Wesentliches. Brett mit Wert und Wahrscheinlichkeit je Anfrage (eigene Einschätzung oder Richtwert der Stufe), gewichtete Summen, Nachricht aus Vorlage auch an Kontakte ohne Kundenakte, Verlauf mit Notiz, Anruf, Mail und WhatsApp. Mit dem Versand oder der Annahme eines Angebots entsteht die Anfrage von selbst, ihr Wert folgt der Angebotssumme |
 | Angebote | Teil | Versand per Mail, Texte verbessern lassen. Kalkulation je Position (Einkauf, Aufschlag, Minuten), Alternativ- und Bedarfspositionen, Unterpositionen, Sets, Rabatt je Position und Nachlass aufs Angebot, Textbausteine, Vorlagen, Kopie und Papierkorb stehen |
 | Blitzangebot | Teil | Eigener Menüpunkt: Anfrage als Text, Foto oder Mail hineinwerfen, der Assistent baut das Angebot aus dem Katalog. Bisher nur aus dem Aufmaß |
 | Angebotsassistent | fehlt | Angebot im Gespräch erarbeiten, mit Katalog und Preisrecherche |

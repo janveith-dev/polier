@@ -8,6 +8,7 @@ import { anfragenAbfrage } from '#/features/anfragen/abfragen'
 import { AnfrageDialog } from '#/features/anfragen/anfrage-dialog'
 import { Auswertung } from '#/features/anfragen/auswertung'
 import { Brett } from '#/features/anfragen/brett'
+import { pipelineSumme } from '#/features/anfragen/chance'
 import { nurBuero, useKontext } from '#/lib/kontext'
 import { euro } from '#/lib/geld'
 
@@ -23,7 +24,7 @@ function Pipeline() {
   const [neu, setNeu] = useState(false)
 
   const offene = (anfragen ?? []).filter((a) => a.status !== 'gewonnen' && a.status !== 'verloren')
-  const offenerWert = offene.reduce((s, a) => s + (a.wert_cents ?? 0), 0)
+  const summe = pipelineSumme(offene)
 
   return (
     <>
@@ -32,7 +33,13 @@ function Pipeline() {
         untertitel={
           anfragen && anfragen.length > 0 ? (
             <>
-              {offene.length} offen · <span className="zahl">{euro(offenerWert)}</span> in der Pipeline
+              {offene.length} offen · <span className="zahl">{euro(summe.wert)}</span> in der Pipeline
+              {summe.wert > 0 && (
+                <>
+                  {' '}
+                  · gewichtet <span className="zahl">{euro(summe.gewichtet)}</span>
+                </>
+              )}
             </>
           ) : (
             'Jede Anfrage landet an einem Ort. Und keine bleibt liegen.'

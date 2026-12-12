@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { FileText, Mail, MapPin, MoreHorizontal, Pencil, Phone, Trash2, UserPlus } from 'lucide-react'
+import { FileText, Mail, MapPin, MoreHorizontal, Pencil, Phone, Send, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, Seitenkopf, ZeilenLink } from '#/components/ui/bausteine'
+import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, MenueTrenner, Seitenkopf, ZeilenLink } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import {
@@ -16,9 +16,11 @@ import {
 } from '#/features/anfragen/abfragen'
 import { AnfrageDialog } from '#/features/anfragen/anfrage-dialog'
 import { Besichtigung } from '#/features/anfragen/besichtigung'
+import { chance, eigeneChance, gewichteterWert } from '#/features/anfragen/chance'
 import { KontaktZuKunde } from '#/features/anfragen/kontakt-zu-kunde'
 import { VerlustDialog } from '#/features/anfragen/verlust-dialog'
 import { name } from '#/features/mitarbeiter/abfragen'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { cn } from '#/lib/cn'
 import { daten, supabase } from '#/lib/supabase'
@@ -47,10 +49,34 @@ function AnfrageSeite() {
   const [bearbeiten, setBearbeiten] = useState(false)
   const [loeschenOffen, setLoeschenOffen] = useState(false)
   const [verlustOffen, setVerlustOffen] = useState(false)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
   // Beim Angebot ohne Kunde: erst den Kunden anlegen, dann geht es von selbst weiter.
   const [kundeDialog, setKundeDialog] = useState<{ offen: boolean; danachAngebot: boolean }>({ offen: false, danachAngebot: false })
 
   const ort = anfrage.ort ?? (anfrage.kunden ? anschrift(anfrage.kunden) : '')
+  const offen = anfrage.status !== 'gewonnen' && anfrage.status !== 'verloren'
+  // Sobald ein Angebot beim Kunden liegt, stammt der Wert von dort.
+  const ausAngebot = angebote.some((a) => a.status !== 'entwurf')
+
+  /** Nachricht zur Anfrage. Liegt ein Angebot beim Kunden, geht es um dieses. */
+  function nachrichtSchreiben() {
+    const kontakt = { name: anfrage.kontakt_name, email: anfrage.kontakt_email, telefon: anfrage.kontakt_telefon }
+    const angebot = angebote.find((a) => a.status === 'versendet')
+    setNachricht(
+      angebot
+        ? {
+            kundeId: anfrage.kunde_id,
+            kontakt,
+            anlass: 'angebot',
+            nummer: angebot.nummer,
+            titel: angebot.titel,
+            betragCents: angebot.brutto_cents,
+            datum: angebot.gueltig_bis,
+            verlauf: { anfrage_id: anfrage.id, angebot_id: angebot.id },
+          }
+        : { kundeId: anfrage.kunde_id, kontakt, anlass: 'anfrage', titel: anfrage.titel, verlauf: { anfrage_id: anfrage.id } },
+    )
+  }
 
   function statusSetzen(status: AnfrageStatus) {
     if (status === anfrage.status) return
@@ -117,6 +143,10 @@ function AnfrageSeite() {
                   </Knopf>
                 }
               >
+                <MenuePunkt icon={Send} onSelect={nachrichtSchreiben}>
+                  Nachricht schreiben
+                </MenuePunkt>
+                <MenueTrenner />
                 <MenuePunkt icon={Trash2} gefahr onSelect={() => setLoeschenOffen(true)}>
                   Anfrage löschen
                 </MenuePunkt>
@@ -217,7 +247,23 @@ function AnfrageSeite() {
                 )}
               </Angabe>
               {anfrage.objekte && <Angabe label="Objekt">{anfrage.objekte.bezeichnung}</Angabe>}
-              <Angabe label="Geschätzter Wert netto">{anfrage.wert_cents != null && <span className="zahl">{euro(anfrage.wert_cents)}</span>}</Angabe>
+              <Angabe label={ausAngebot ? 'Wert netto laut Angebot' : 'Geschätzter Wert netto'}>
+                {anfrage.wert_cents != null && <span className="zahl">{euro(anfrage.wert_cents)}</span>}
+              </Angabe>
+              {offen && (
+                <Angabe label="Wahrscheinlichkeit">
+                  <span className="zahl">{chance(anfrage)} %</span>
+                  <span className="block text-sm text-grau">
+                    {eigeneChance(anfrage) ? 'Eigene Einschätzung' : 'Richtwert der Stufe'}
+                    {anfrage.wert_cents ? (
+                      <>
+                        {' '}
+                        · gewichtet <span className="zahl">{euro(gewichteterWert(anfrage))}</span>
+                      </>
+                    ) : null}
+                  </span>
+                </Angabe>
+              )}
               <Angabe label="Gekommen über">{ANFRAGE_QUELLEN[anfrage.quelle]}</Angabe>
               <Angabe label="Zuständig">{anfrage.mitarbeiter && name(anfrage.mitarbeiter)}</Angabe>
               <Angabe label="Eingegangen">{datum(anfrage.eingegangen_am)}</Angabe>
@@ -268,6 +314,7 @@ function AnfrageSeite() {
       </div>
 
       <AnfrageDialog offen={bearbeiten} onOffen={setBearbeiten} anfrage={anfrage} />
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
       <KontaktZuKunde
         offen={kundeDialog.offen}
         onOffen={(offen) => setKundeDialog((alt) => ({ ...alt, offen }))}

@@ -34,6 +34,7 @@ import {
   type AnfrageZeile,
   type VerlustGrund,
 } from './abfragen'
+import { chance, eigeneChance, pipelineSumme } from './chance'
 import { VerlustDialog } from './verlust-dialog'
 
 type Spalten = Record<AnfrageStatus, AnfrageZeile[]>
@@ -49,7 +50,30 @@ function spalteVon(spalten: Spalten, id: string): AnfrageStatus | null {
   return ANFRAGE_SPALTEN.find((s) => spalten[s].some((a) => a.id === id)) ?? null
 }
 
-const summe = (liste: AnfrageZeile[]) => liste.reduce((s, a) => s + (a.wert_cents ?? 0), 0)
+const istOffen = (status: AnfrageStatus) => status !== 'gewonnen' && status !== 'verloren'
+
+/**
+ * Summe einer Spalte. Darunter bei offenen Stufen der gewichtete Wert, bei
+ * abgeschlossenen der Zeitraum. Immer zwei Zeilen, damit alle Spalten auf
+ * einer Höhe beginnen.
+ */
+function SpaltenSumme({ status, anfragen, className }: { status: AnfrageStatus; anfragen: AnfrageZeile[]; className?: string }) {
+  const s = pipelineSumme(anfragen)
+  return (
+    <div className={className}>
+      <p className="zahl text-sm text-grau">{euro(s.wert)}</p>
+      <p className="text-xs text-grau-hell">
+        {istOffen(status) ? (
+          <span title="Wert mal Wahrscheinlichkeit">
+            gewichtet <span className="zahl">{euro(s.gewichtet)}</span>
+          </span>
+        ) : (
+          `in ${BRETT_TAGE} Tagen`
+        )}
+      </p>
+    </div>
+  )
+}
 
 // --- Karte ------------------------------------------------------------------
 
@@ -81,8 +105,18 @@ function KartenInhalt({ anfrage }: { anfrage: AnfrageZeile }) {
           />
         )}
       </div>
-      <p className="mt-1.5 text-xs text-grau-hell">
-        {ANFRAGE_QUELLEN[anfrage.quelle]} · {relativ(anfrage.eingegangen_am)}
+      <p className="mt-1.5 flex items-baseline justify-between gap-2 text-xs text-grau-hell">
+        <span className="truncate">
+          {ANFRAGE_QUELLEN[anfrage.quelle]} · {relativ(anfrage.eingegangen_am)}
+        </span>
+        {istOffen(anfrage.status) && (
+          <span
+            className={cn('zahl shrink-0', eigeneChance(anfrage) && 'font-semibold text-graphit')}
+            title={eigeneChance(anfrage) ? 'Wahrscheinlichkeit: eigene Einschätzung' : 'Wahrscheinlichkeit: Richtwert der Stufe'}
+          >
+            {chance(anfrage)} %
+          </span>
+        )}
       </p>
     </>
   )
@@ -117,7 +151,7 @@ function Spalte({ status, anfragen, ziehbar }: { status: AnfrageStatus; anfragen
           <Badge variante={anzeige.variante}>{anzeige.label}</Badge>
           <span className="zahl text-sm text-grau">{anfragen.length}</span>
         </div>
-        <p className="zahl mt-1 text-sm text-grau">{euro(summe(anfragen))}</p>
+        <SpaltenSumme status={status} anfragen={anfragen} className="mt-1" />
       </header>
       <div
         ref={setNodeRef}
@@ -288,7 +322,7 @@ export function Brett({ anfragen, schreibbar }: { anfragen: readonly AnfrageZeil
           onWechsel={setReiter}
           className="-mx-4 px-4"
         />
-        <p className="zahl mt-3 text-sm text-grau">Summe {euro(summe(gruppiert[reiter]))}</p>
+        <SpaltenSumme status={reiter} anfragen={gruppiert[reiter]} className="mt-3" />
         {gruppiert[reiter].length === 0 ? (
           <p className="py-10 text-center text-grau">Hier liegt gerade nichts.</p>
         ) : (
