@@ -3,11 +3,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { CalendarRange, Plus, Truck } from 'lucide-react'
+import { CalendarRange, Plus, TreePalm, Truck } from 'lucide-react'
 import { Avatar, Karte, Laden, Leer, Seitenkopf } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { mitarbeiterAbfrage, name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
 import { einsatzort, termineAbfrage, type PlanTermin } from '#/features/planung/abfragen'
+import { abwesenheit } from '#/features/planung/abwesenheit'
 import { TerminAnsicht, TerminDialog, type TerminVorgabe } from '#/features/planung/termin-dialog'
 import { WOCHENMINUTEN, beruehrtTag, geplanteMinuten, istHeute, stunden, wocheAusParameter, zeitAmTag } from '#/features/planung/woche'
 import { WochenNavigation } from '#/features/planung/wochen-navigation'
@@ -85,10 +86,16 @@ function Plantafel() {
         untertitel="Wer ist wo, und wann."
         aktionen={
           darfPlanen && (
-            <Knopf onClick={() => neu({ tag: tage.find(istHeute) ?? gewaehlterTag })}>
-              <Plus className="h-4 w-4" />
-              Neuer Termin
-            </Knopf>
+            <>
+              <Knopf variante="sekundaer" onClick={() => neu({ tag: tage.find(istHeute) ?? gewaehlterTag, art: 'urlaub' })}>
+                <TreePalm className="h-4 w-4" />
+                Urlaub / krank
+              </Knopf>
+              <Knopf onClick={() => neu({ tag: tage.find(istHeute) ?? gewaehlterTag })}>
+                <Plus className="h-4 w-4" />
+                Neuer Termin
+              </Knopf>
+            </>
           )
         }
       />
@@ -321,10 +328,36 @@ function TerminChip({
   onOeffnen: (termin: PlanTermin) => void
   gross?: boolean
 }) {
-  const abwesend = istAbwesenheit(termin.art)
+  const abwesend = abwesenheit(termin.art)
   const farbe = mitarbeiter && !abwesend ? mitarbeiter.farbe : null
   const ort = einsatzort(termin)
   const weitere = termin.termin_mitarbeiter.length - (mitarbeiter ? 1 : 0)
+  if (abwesend) {
+    // Abwesenheit: die Art groß und mit Zeichen, damit Urlaub und Krankheit auf einen Blick zu unterscheiden sind.
+    const Zeichen = abwesend.icon
+    const label = TERMIN_ARTEN[termin.art]
+    const eigenerTitel = termin.titel.trim() !== '' && termin.titel.trim().toLowerCase() !== label.toLowerCase()
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onOeffnen(termin)
+        }}
+        className={cn('w-full rounded-md px-2 py-1 text-left leading-snug transition-[filter] hover:brightness-95', gross ? 'text-[15px]' : 'text-[13px]', abwesend.chip)}
+        title={`${label} · ${zeitAmTag(termin, tag)}${eigenerTitel ? ` · ${termin.titel}` : ''}`}
+        data-abwesenheit={termin.art}
+      >
+        <span className="flex items-center gap-1.5 font-semibold">
+          <Zeichen className={cn('shrink-0', gross ? 'h-4 w-4' : 'h-3.5 w-3.5')} strokeWidth={1.9} aria-hidden />
+          <span className="truncate">{label}</span>
+        </span>
+        <span className="zahl block text-[0.86em] opacity-85">{zeitAmTag(termin, tag)}</span>
+        {eigenerTitel && <span className={cn('block', !gross && 'line-clamp-2')}>{termin.titel}</span>}
+        {mitarbeiter && weitere > 0 && <span className="block text-[0.86em] opacity-75">+ {weitere} weitere</span>}
+      </button>
+    )
+  }
   return (
     <button
       type="button"
@@ -335,7 +368,7 @@ function TerminChip({
       className={cn(
         'w-full rounded-md px-2 py-1 text-left leading-snug transition-[filter] hover:brightness-95',
         gross ? 'text-[15px]' : 'text-[13px]',
-        !farbe && (abwesend ? 'border border-dashed border-linie-stark bg-beton text-grau' : 'border border-linie-stark bg-white text-graphit'),
+        !farbe && 'border border-linie-stark bg-white text-graphit',
       )}
       style={farbe ? { backgroundColor: farbe, color: textfarbeAuf(farbe) } : undefined}
       title={`${zeitAmTag(termin, tag)} · ${termin.titel}${ort ? ` · ${ort}` : ''}`}

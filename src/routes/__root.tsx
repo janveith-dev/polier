@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
+import { installationStarten } from '#/lib/installation'
 import appCss from '../styles.css?url'
 
 interface RouterKontext {
@@ -23,6 +24,7 @@ export const Route = createRootRouteWithContext<RouterKontext>()({
     links: [
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/polier-icon.svg' },
+      { rel: 'apple-touch-icon', href: '/polier-apple-180.png' },
       { rel: 'manifest', href: '/manifest.json' },
     ],
   }),
@@ -30,6 +32,7 @@ export const Route = createRootRouteWithContext<RouterKontext>()({
 })
 
 function Dokument({ children }: { children: ReactNode }) {
+  useEffect(installationStarten, [])
   return (
     <html lang="de">
       <head>

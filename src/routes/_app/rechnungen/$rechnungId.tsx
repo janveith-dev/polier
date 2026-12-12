@@ -2,13 +2,12 @@ import { useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
-import { Ban, BellRing, Coins, FileCode2, Link2, Lock, MoreHorizontal, Printer, Trash2 } from 'lucide-react'
+import { Ban, BellRing, Coins, FileCode2, FileMinus2, HandCoins, Link2, Lock, MoreHorizontal, Printer, Scale, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
-import { Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
+import { Eingabe, Feld, MengeEingabe, Textfeld } from '#/components/ui/eingabe'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
-import { Formular } from '#/components/formular'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { RechnungBlatt } from '#/features/rechnungen/rechnung-blatt'
@@ -17,21 +16,25 @@ import {
   dateiSpeichern,
   empfaengerVon,
   erechnungDaten,
+  gutschriftenZuAbfrage,
   mahnungenAbfrage,
   rechnungAbfrage,
   rechnungPositionenAbfrage,
   rechnungPositionenApi,
+  rechnungVerlaufAbfrage,
   stornoZuAbfrage,
   useRechnungAendern,
   zahlungenAbfrage,
 } from '#/features/rechnungen/abfragen'
 import { erechnungPruefen, xrechnungXml } from '#/features/rechnungen/erechnung'
 import { mahntext } from '#/features/rechnungen/mahntexte'
+import { ZahlungDialog } from '#/features/rechnungen/zahlung-dialog'
+import { ZAHLARTEN, einbehaltOffen, einbehaltStand, forderungOffen, guthaben, gutschriftStatus, skontoAbgelaufen, skontoRest, verlaufSatz } from '#/features/rechnungen/rechenlogik'
 import { portalUrl } from '#/features/angebote/abfragen'
 import { daten, supabase } from '#/lib/supabase'
 import { nurBuero, useKontext } from '#/lib/kontext'
-import { datum, isoDatum, relativ } from '#/lib/format'
-import { euro } from '#/lib/geld'
+import { datum, datumZeit, isoDatum, relativ } from '#/lib/format'
+import { euro, menge } from '#/lib/geld'
 import { MAHNSTUFEN, RECHNUNG_STATUS, RECHNUNG_TYPEN, istUeberfaellig } from '#/lib/status'
 
 export const Route = createFileRoute('/_app/rechnungen/$rechnungId')({
@@ -44,15 +47,6 @@ export const Route = createFileRoute('/_app/rechnungen/$rechnungId')({
   component: RechnungSeite,
 })
 
-const ZAHLARTEN = [
-  { wert: 'ueberweisung', label: 'Überweisung' },
-  { wert: 'bar', label: 'Bar' },
-  { wert: 'karte', label: 'Karte' },
-  { wert: 'lastschrift', label: 'Lastschrift' },
-  { wert: 'online', label: 'Online' },
-  { wert: 'sonstiges', label: 'Sonstiges' },
-]
-
 function RechnungSeite() {
   const { rechnungId } = Route.useParams()
   const { abo, betrieb, mitarbeiter } = useKontext()
@@ -63,9 +57,13 @@ function RechnungSeite() {
   const entwurf = rechnung.status === 'entwurf'
   const { data: zahlungen = [] } = useQuery({ ...zahlungenAbfrage(rechnungId), enabled: !entwurf })
   const { data: mahnungen = [] } = useQuery({ ...mahnungenAbfrage(rechnungId), enabled: !entwurf })
+  const gutschriftMoeglich = rechnung.typ !== 'gutschrift' && rechnung.typ !== 'storno'
+  const { data: gutschriften = [] } = useQuery({ ...gutschriftenZuAbfrage(rechnungId), enabled: !entwurf && gutschriftMoeglich })
+  const { data: verlauf = [] } = useQuery({ ...rechnungVerlaufAbfrage(rechnungId), enabled: !entwurf })
   const { data: stornoRechnung } = useQuery({ ...stornoZuAbfrage(rechnungId), enabled: rechnung.status === 'storniert' && rechnung.typ !== 'storno' })
   const editor = useRef<EditorHandle>(null)
-  const [dialog, setDialog] = useState<'festschreiben' | 'loeschen' | 'zahlung' | 'mahnung' | 'storno' | 'erechnung' | null>(null)
+  const [dialog, setDialog] = useState<'festschreiben' | 'loeschen' | 'zahlung' | 'mahnung' | 'storno' | 'erechnung' | 'gutschrift' | 'verrechnen' | null>(null)
+  const [zahlungWeg, setZahlungWeg] = useState<string | null>(null)
   const [stornoGrund, setStornoGrund] = useState('')
 
   const status = RECHNUNG_STATUS[rechnung.status]
@@ -73,6 +71,16 @@ function RechnungSeite() {
   const forderung = rechnung.forderung_cents ?? 0
   const offen = forderung - rechnung.bezahlt_cents
   const zahlbar = rechnung.status === 'offen' || rechnung.status === 'teilbezahlt'
+  const istGutschrift = rechnung.typ === 'gutschrift'
+  const guthabenOffen = guthaben(rechnung)
+  const einbehaltRest = einbehaltOffen(rechnung)
+  const heute = isoDatum()
+  const skontoGebucht = zahlungen.filter((z) => z.art === 'skonto').reduce((s, z) => s + z.betrag_cents, 0)
+  // Zahlungen sind möglich, solange etwas offen ist: Forderung, Guthaben oder Einbehalt.
+  const kannBuchen = abo.schreibbar && rechnung.status !== 'storniert' && (istGutschrift ? zahlbar && guthabenOffen > 0 : forderungOffen(rechnung) > 0 || einbehaltRest > 0)
+  const kannVerrechnen = abo.schreibbar && istGutschrift && zahlbar && guthabenOffen > 0
+  const kannGutschrift = abo.schreibbar && gutschriftMoeglich && rechnung.status !== 'storniert'
+  const statusAnzeige = gutschriftStatus(rechnung) ?? status
   const neuLaden = () => {
     void queryClient.invalidateQueries({ queryKey: ['rechnungen'] })
     void queryClient.invalidateQueries({ queryKey: ['auftraege'] })
@@ -115,10 +123,37 @@ function RechnungSeite() {
     onError: (e) => toast.error(e.message),
   })
 
+  const gutschriftErstellen = useMutation({
+    mutationFn: async () => daten(await supabase.rpc('gutschrift_erstellen', { p_rechnung_id: rechnungId })),
+    onSuccess: (id) => {
+      setDialog(null)
+      neuLaden()
+      void navigate({ to: '/rechnungen/$rechnungId', params: { rechnungId: id } })
+    },
+    onError: (e) => {
+      setDialog(null)
+      toast.error(e.message, { duration: 9000 })
+    },
+  })
+
+  const verrechnen = useMutation({
+    mutationFn: async () => daten(await supabase.rpc('gutschrift_verrechnen', { p_gutschrift_id: rechnungId })),
+    onSuccess: (betrag) => {
+      toast.success(`${euro(betrag)} mit der Rechnung verrechnet`)
+      setDialog(null)
+      neuLaden()
+    },
+    onError: (e) => {
+      setDialog(null)
+      toast.error(e.message, { duration: 9000 })
+    },
+  })
+
   const zahlungLoeschen = useMutation({
     mutationFn: async (id: string) => daten(await supabase.from('zahlungen').delete().eq('id', id).select('id')),
     onSuccess: () => {
       toast.success('Zahlung entfernt')
+      setZahlungWeg(null)
       neuLaden()
     },
     onError: (e) => toast.error(e.message),
@@ -150,7 +185,7 @@ function RechnungSeite() {
         zurueck={{ to: '/rechnungen' }}
         badge={
           <>
-            <Badge variante={ueberfaellig ? 'fehler' : status.variante}>{ueberfaellig ? 'Überfällig' : status.label}</Badge>
+            <Badge variante={ueberfaellig ? 'fehler' : statusAnzeige.variante}>{ueberfaellig ? 'Überfällig' : statusAnzeige.label}</Badge>
             {rechnung.typ !== 'rechnung' && <Badge>{RECHNUNG_TYPEN[rechnung.typ]}</Badge>}
             {rechnung.mahnstufe > 0 && zahlbar && <Badge variante="hinweis">{MAHNSTUFEN[rechnung.mahnstufe]}</Badge>}
           </>
@@ -193,10 +228,22 @@ function RechnungSeite() {
             </>
           ) : (
             <>
-              {zahlbar && abo.schreibbar && (
-                <Knopf onClick={() => setDialog('zahlung')}>
-                  <Coins className="h-4 w-4" />
-                  Zahlung buchen
+              {kannVerrechnen && (
+                <Knopf onClick={() => setDialog('verrechnen')}>
+                  <Scale className="h-4 w-4" />
+                  Mit Rechnung verrechnen
+                </Knopf>
+              )}
+              {kannBuchen && (
+                <Knopf variante={kannVerrechnen ? 'sekundaer' : 'primaer'} onClick={() => setDialog('zahlung')}>
+                  {istGutschrift ? <HandCoins className="h-4 w-4" /> : <Coins className="h-4 w-4" />}
+                  {istGutschrift ? 'Auszahlung buchen' : 'Zahlung buchen'}
+                </Knopf>
+              )}
+              {kannGutschrift && (
+                <Knopf variante="sekundaer" onClick={() => setDialog('gutschrift')} aria-label="Gutschrift erstellen">
+                  <FileMinus2 className="h-4 w-4" />
+                  <span className="max-sm:hidden">Gutschrift erstellen</span>
                 </Knopf>
               )}
               <KnopfLink variante="sekundaer" to="/rechnungen/$rechnungId/druck" params={{ rechnungId }}>
@@ -246,6 +293,15 @@ function RechnungSeite() {
           vom {datum(rechnung.storno_von.datum)} auf.
         </Meldung>
       )}
+      {istGutschrift && rechnung.bezug && (
+        <Meldung variante="stahl" className="mb-5">
+          Diese Gutschrift gehört zu{' '}
+          <Link to="/rechnungen/$rechnungId" params={{ rechnungId: rechnung.bezug.id }} className="font-semibold underline">
+            Rechnung {rechnung.bezug.nummer}
+          </Link>{' '}
+          vom {datum(rechnung.bezug.datum)}.
+        </Meldung>
+      )}
       {rechnung.status === 'storniert' && rechnung.typ !== 'storno' && (
         <Meldung variante="hinweis" className="mb-5">
           Diese Rechnung ist storniert
@@ -284,7 +340,7 @@ function RechnungSeite() {
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
             <RechnungBlatt
-              rechnung={rechnung}
+              rechnung={{ ...rechnung, bezug: rechnung.storno_von ?? rechnung.bezug }}
               absender={absenderVon(rechnung, betrieb)}
               empfaenger={{ name: empfaenger.name, zusatz, strasse: empfaenger.strasse, plz: empfaenger.plz, ort: empfaenger.ort }}
               empfaengerArt={empfaenger.art}
@@ -294,30 +350,54 @@ function RechnungSeite() {
           <div className="flex flex-col gap-5">
             <Karte>
               <KartenKopf titel="Zahlstand" />
-              <div className="grid grid-cols-3 gap-3 p-5">
-                <Angabe label="Forderung">
-                  <span className="zahl">{euro(forderung)}</span>
-                </Angabe>
-                <Angabe label="Gezahlt">
-                  <span className="zahl">{euro(rechnung.bezahlt_cents)}</span>
-                </Angabe>
-                <Angabe label="Offen">
-                  <span className={`zahl font-medium ${ueberfaellig ? 'text-fehler' : ''}`}>{euro(zahlbar ? offen : 0)}</span>
-                </Angabe>
-              </div>
+              {istGutschrift ? (
+                <div className="grid grid-cols-3 gap-3 p-5">
+                  <Angabe label="Gutschrift">
+                    <span className="zahl">{euro(forderung)}</span>
+                  </Angabe>
+                  <Angabe label="Ausgeglichen">
+                    <span className="zahl">{euro(rechnung.bezahlt_cents)}</span>
+                  </Angabe>
+                  <Angabe label="Guthaben offen">
+                    <span className="zahl font-medium">{euro(rechnung.status === 'storniert' ? 0 : guthabenOffen)}</span>
+                  </Angabe>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-3 p-5">
+                  <Angabe label="Forderung">
+                    <span className="zahl">{euro(forderung)}</span>
+                  </Angabe>
+                  <Angabe label="Gezahlt">
+                    <span className="zahl">{euro(rechnung.bezahlt_cents)}</span>
+                  </Angabe>
+                  <Angabe label="Offen">
+                    <span className={`zahl font-medium ${ueberfaellig ? 'text-fehler' : ''}`}>{euro(zahlbar ? offen : 0)}</span>
+                  </Angabe>
+                </div>
+              )}
+              {!istGutschrift && (rechnung.skonto_prozent ?? 0) > 0 && rechnung.skonto_bis && (
+                <SkontoZeile rechnung={rechnung} skontoGebucht={skontoGebucht} heute={heute} />
+              )}
+              {rechnung.einbehalt_cents > 0 && <EinbehaltZeile rechnung={rechnung} heute={heute} />}
               {zahlungen.length > 0 && (
                 <ul className="divide-y divide-linie border-t border-linie">
                   {zahlungen.map((z) => (
                     <li key={z.id} className="flex items-center gap-3 px-5 py-2.5">
                       <span className="min-w-0 flex-1">
                         <span className="zahl block">{euro(z.betrag_cents)}</span>
-                        <span className="block truncate text-sm text-grau">
-                          {datum(z.datum)} · {ZAHLARTEN.find((a) => a.wert === z.art)?.label}
+                        <span className="block break-words text-sm text-grau">
+                          {datum(z.datum)} · {ZAHLARTEN[z.art] ?? z.art}
                           {z.notiz ? ` · ${z.notiz}` : ''}
                         </span>
+                        {z.verrechnung_id && <span className="block text-sm text-grau">Beim Entfernen verschwindet auch die Gegenbuchung.</span>}
                       </span>
                       {abo.schreibbar && rechnung.status !== 'storniert' && (
-                        <Knopf variante="still" groesse="klein" onClick={() => zahlungLoeschen.mutate(z.id)} aria-label="Zahlung entfernen">
+                        <Knopf
+                          variante="still"
+                          groesse="klein"
+                          onClick={() => (z.verrechnung_id ? setZahlungWeg(z.id) : zahlungLoeschen.mutate(z.id))}
+                          aria-label="Zahlung entfernen"
+                        >
                           <Trash2 className="h-4 w-4" />
                         </Knopf>
                       )}
@@ -326,6 +406,27 @@ function RechnungSeite() {
                 </ul>
               )}
             </Karte>
+
+            {gutschriften.length > 0 && (
+              <Karte>
+                <KartenKopf titel="Gutschriften" />
+                <ul className="divide-y divide-linie">
+                  {gutschriften.map((g) => (
+                    <li key={g.id} className="flex items-center gap-3 px-5 py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <Link to="/rechnungen/$rechnungId" params={{ rechnungId: g.id }} className="block font-semibold hover:text-signal-hover">
+                          <span className="zahl font-normal text-grau">{g.nummer ?? 'Entwurf'}</span> {g.titel}
+                        </Link>
+                        <span className="block text-sm text-grau">
+                          {datum(g.datum)} · {(gutschriftStatus({ typ: 'gutschrift', status: g.status }) ?? RECHNUNG_STATUS[g.status]).label}
+                        </span>
+                      </span>
+                      <span className="zahl">{euro(g.status === 'entwurf' ? g.brutto_cents : g.forderung_cents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Karte>
+            )}
 
             {mahnungen.length > 0 && (
               <Karte>
@@ -343,6 +444,22 @@ function RechnungSeite() {
                       <KnopfLink variante="still" groesse="klein" to="/rechnungen/$rechnungId/druck" params={{ rechnungId }} search={{ mahnung: m.stufe }} aria-label="Mahnschreiben drucken">
                         <Printer className="h-4 w-4" />
                       </KnopfLink>
+                    </li>
+                  ))}
+                </ul>
+              </Karte>
+            )}
+
+            {verlauf.length > 0 && (
+              <Karte>
+                <KartenKopf titel="Rechnungsverlauf" />
+                <ul className="divide-y divide-linie">
+                  {verlauf.map((v, i) => (
+                    <li key={`${v.zeit}-${i}`} className="px-5 py-2.5">
+                      <span className="block break-words">{verlaufSatz(v)}</span>
+                      <span className="block text-sm text-grau">
+                        {v.wer} · {datumZeit(v.zeit)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -374,27 +491,37 @@ function RechnungSeite() {
         onBestaetigt={() => loeschen.mutate()}
       />
 
-      <Dialog offen={dialog === 'zahlung'} onOffen={(o) => !o && setDialog(null)} titel="Zahlung buchen" beschreibung={`Offen: ${euro(offen)}`} breite="schmal">
-        <Formular
-          key={`zahlung-${offen}`}
-          felder={[
-            { name: 'betrag_cents', label: 'Betrag', art: 'betrag', pflicht: true },
-            { name: 'datum', label: 'Eingang am', art: 'datum', pflicht: true },
-            { name: 'art', label: 'Zahlart', art: 'auswahl', pflicht: true, optionen: ZAHLARTEN, spalten: 2 },
-            { name: 'notiz', label: 'Notiz', spalten: 2 },
-          ]}
-          start={{ betrag_cents: offen as number | null, datum: isoDatum(), art: 'ueberweisung', notiz: null as string | null }}
-          absenden="Buchen"
-          onAbbrechen={() => setDialog(null)}
-          onAbsenden={async (w) => {
-            if (!w.betrag_cents) throw new Error('Gib einen Betrag an.')
-            daten(await supabase.from('zahlungen').insert({ rechnung_id: rechnungId, betrag_cents: w.betrag_cents, datum: w.datum, art: w.art, notiz: w.notiz }).select('id'))
-            toast.success('Zahlung gebucht')
-            setDialog(null)
-            neuLaden()
-          }}
-        />
-      </Dialog>
+      {dialog === 'zahlung' && (
+        <ZahlungDialog rechnung={rechnung} skontoGebucht={skontoGebucht} offen onZu={() => setDialog(null)} onGebucht={() => { setDialog(null); neuLaden() }} />
+      )}
+      <Bestaetigen
+        offen={dialog === 'gutschrift'}
+        onOffen={(o) => !o && setDialog(null)}
+        titel="Gutschrift erstellen?"
+        text="Polier legt einen Entwurf mit allen Positionen dieser Rechnung an, die Mengen stehen im Minus. Dort streichst oder kürzt du, was gutgeschrieben wird."
+        aktion="Entwurf anlegen"
+        laedt={gutschriftErstellen.isPending}
+        onBestaetigt={() => gutschriftErstellen.mutate()}
+      />
+      <Bestaetigen
+        offen={dialog === 'verrechnen'}
+        onOffen={(o) => !o && setDialog(null)}
+        titel="Mit Rechnung verrechnen?"
+        text={`Das Guthaben von ${euro(guthabenOffen)} wird gegen den offenen Rest der Rechnung ${rechnung.bezug?.nummer ?? ''} gebucht. Ist dort weniger offen, verrechnet Polier nur diesen Teil.`}
+        aktion="Verrechnen"
+        laedt={verrechnen.isPending}
+        onBestaetigt={() => verrechnen.mutate()}
+      />
+      <Bestaetigen
+        offen={zahlungWeg !== null}
+        onOffen={(o) => !o && setZahlungWeg(null)}
+        titel="Verrechnung entfernen?"
+        text="Die Buchung an der Gutschrift und die Gegenbuchung an der Rechnung verschwinden zusammen."
+        aktion="Entfernen"
+        gefahr
+        laedt={zahlungLoeschen.isPending}
+        onBestaetigt={() => zahlungWeg && zahlungLoeschen.mutate(zahlungWeg)}
+      />
 
       {dialog === 'mahnung' && rechnung.faellig_am && (
         <MahnDialog
@@ -451,6 +578,52 @@ function RechnungSeite() {
   )
 }
 
+function SkontoZeile({ rechnung, skontoGebucht, heute }: { rechnung: { forderung_cents: number | null; skonto_prozent: number | null; skonto_bis: string | null; status: string }; skontoGebucht: number; heute: string }) {
+  const rest = skontoRest(rechnung.forderung_cents ?? 0, rechnung.skonto_prozent ?? 0, skontoGebucht)
+  const abgelaufen = skontoAbgelaufen(rechnung.skonto_bis, heute)
+  if (skontoGebucht > 0 && rest === 0) return null
+  return (
+    <div className="border-t border-linie px-5 py-3 text-sm">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-semibold">
+          Skonto {menge(rechnung.skonto_prozent)} % bis {datum(rechnung.skonto_bis)}
+        </span>
+        <span className="zahl">{euro(rest)}</span>
+      </p>
+      <p className={abgelaufen ? 'text-grau' : 'text-erfolg'}>
+        {abgelaufen ? 'Frist abgelaufen. Du kannst den Abzug trotzdem noch buchen.' : `Frist endet ${relativ(rechnung.skonto_bis)}.`}
+      </p>
+    </div>
+  )
+}
+
+function EinbehaltZeile({
+  rechnung,
+  heute,
+}: {
+  rechnung: { einbehalt_cents: number; einbehalt_bezahlt_cents: number; einbehalt_faellig_am: string | null; einbehalt_prozent: number }
+  heute: string
+}) {
+  const stand = einbehaltStand(rechnung, heute)
+  return (
+    <div className="border-t border-linie px-5 py-3 text-sm">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-semibold">Sicherheitseinbehalt {menge(rechnung.einbehalt_prozent)} %</span>
+        <span className="zahl">{euro(rechnung.einbehalt_cents)}</span>
+      </p>
+      <p className="flex flex-wrap justify-between gap-x-3 text-grau">
+        <span>{rechnung.einbehalt_faellig_am ? `fällig am ${datum(rechnung.einbehalt_faellig_am)}` : 'ohne Fälligkeit'}</span>
+        <span>
+          bezahlt <span className="zahl">{euro(rechnung.einbehalt_bezahlt_cents)}</span>
+        </span>
+      </p>
+      <p className={stand === 'ueberfaellig' ? 'font-semibold text-fehler' : stand === 'bezahlt' ? 'text-erfolg' : ''}>
+        {stand === 'bezahlt' ? 'Einbehalt ausgezahlt.' : `Offen: ${euro(einbehaltOffen(rechnung))}${stand === 'ueberfaellig' ? `, ${relativ(rechnung.einbehalt_faellig_am)} fällig` : ''}`}
+      </p>
+    </div>
+  )
+}
+
 function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor: React.RefObject<EditorHandle | null>; gesperrt: boolean }) {
   const { betrieb } = useKontext()
   const queryClient = useQueryClient()
@@ -488,12 +661,31 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
     },
   })
   const kunde = rechnung.kunden
+  const gutschrift = rechnung.typ === 'gutschrift'
+  const [skontoProzent, setSkontoProzent] = useState<number | null>(rechnung.skonto_prozent ?? 0)
+  const [skontoTage, setSkontoTage] = useState<number | null>(rechnung.skonto_tage ?? 0)
+  const [einbehaltProzent, setEinbehaltProzent] = useState<number | null>(rechnung.einbehalt_prozent)
+  const [einbehaltFaellig, setEinbehaltFaellig] = useState(rechnung.einbehalt_faellig_am ?? '')
+  const begrenzt = (w: number | null, max: number) => Math.min(max, Math.max(0, w ?? 0))
+  const zahl = (name: 'skonto_prozent' | 'skonto_tage' | 'einbehalt_prozent', wert: number | null, max: number, ganz = false) => {
+    const neu = begrenzt(ganz ? Math.trunc(wert ?? 0) : wert, max)
+    if (neu !== (rechnung[name] ?? 0)) speichern({ [name]: neu })
+    if (name === 'skonto_prozent') setSkontoProzent(neu)
+    else if (name === 'skonto_tage') setSkontoTage(neu)
+    else setEinbehaltProzent(neu)
+  }
 
   return (
     <div className="flex flex-col gap-5">
       <Meldung variante="stahl">
         <strong>Entwurf.</strong> Die Rechnungsnummer vergibt Polier beim Festschreiben, fortlaufend und ohne Lücken. Bis dahin kannst du alles ändern.
       </Meldung>
+      {gutschrift && (
+        <Meldung variante="hinweis">
+          <strong>Mengen im Minus.</strong> Alle Positionen der Rechnung stehen mit negativer Menge im Entwurf. Streiche, was nicht gutgeschrieben wird, oder kürze die Mengen. Festschreiben lässt sich nur ein Betrag im Minus, höchstens
+          der Rest der Rechnung.
+        </Meldung>
+      )}
       <Karte>
         <div className="grid gap-x-4 gap-y-3.5 p-5 sm:grid-cols-4">
           <Feld label="Titel" className="sm:col-span-2">
@@ -521,6 +713,46 @@ function Entwurf({ rechnungId, editor, gesperrt }: { rechnungId: string; editor:
                 <span className="block text-sm text-grau">Bauleistung an einen anderen Bauunternehmer: Rechnung ohne Umsatzsteuer, alle Positionen brauchen dann 0 %.</span>
               </span>
             </label>
+          )}
+          {!gutschrift && (
+            <>
+              <Feld label="Skonto in %" hinweis="0 = kein Skonto">
+                {(id) => <MengeEingabe id={id} wert={skontoProzent} onWert={setSkontoProzent} disabled={gesperrt} onBlur={() => zahl('skonto_prozent', skontoProzent, 20)} />}
+              </Feld>
+              <Feld label="Skonto in Tagen" hinweis="Höchstens das Zahlungsziel.">
+                {(id) => <MengeEingabe id={id} wert={skontoTage} onWert={setSkontoTage} disabled={gesperrt} onBlur={() => zahl('skonto_tage', skontoTage, 60, true)} />}
+              </Feld>
+              <Feld label="Sicherheitseinbehalt in %" hinweis="0 bis 20, vom Rechnungsbetrag.">
+                {(id) => <MengeEingabe id={id} wert={einbehaltProzent} onWert={setEinbehaltProzent} disabled={gesperrt} onBlur={() => zahl('einbehalt_prozent', einbehaltProzent, 20)} />}
+              </Feld>
+              <Feld label="Einbehalt fällig am" hinweis="Ohne Angabe: Ende der Gewährleistung.">
+                {(id) => (
+                  <Eingabe
+                    id={id}
+                    type="date"
+                    value={einbehaltFaellig}
+                    disabled={gesperrt || !einbehaltProzent}
+                    onChange={(e) => setEinbehaltFaellig(e.target.value)}
+                    onBlur={() => {
+                      if (einbehaltFaellig !== (rechnung.einbehalt_faellig_am ?? '')) speichern({ einbehalt_faellig_am: einbehaltFaellig || null })
+                    }}
+                  />
+                )}
+              </Feld>
+              <label className="flex items-start gap-2.5 sm:col-span-4">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 accent-signal"
+                  checked={rechnung.lohnanteil_zeigen ?? false}
+                  disabled={gesperrt}
+                  onChange={(e) => speichern({ lohnanteil_zeigen: e.target.checked })}
+                />
+                <span>
+                  <span className="font-semibold">Lohnanteil nach § 35a ausweisen</span>
+                  <span className="block text-sm text-grau">Die Rechnung nennt die Lohnkosten für die Steuerermäßigung des Kunden. Bei Privatkunden vorbelegt.</span>
+                </span>
+              </label>
+            </>
           )}
           <Feld label="Einleitung" className="sm:col-span-4">
             {(id) => <Textfeld id={id} rows={2} placeholder="Für die ausgeführten Arbeiten berechnen wir Ihnen:" {...feld('vortext')} />}

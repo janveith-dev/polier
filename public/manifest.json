@@ -1,11 +1,23 @@
 {
+  "id": "/",
   "name": "Polier",
   "short_name": "Polier",
   "description": "Software fürs Handwerk. Von der Anfrage bis zur Rechnung.",
   "lang": "de",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F3F4F2",
   "theme_color": "#1B1D21",
-  "icons": [{ "src": "/polier-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    { "src": "/polier-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/polier-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/polier-maskierbar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/polier-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Zeiterfassung", "url": "/zeiterfassung" },
+    { "name": "Meine Woche", "url": "/meine-woche" }
+  ]
 }

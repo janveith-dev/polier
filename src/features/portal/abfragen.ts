@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
+import { berichtFotosErneuern } from '#/features/abschlussbericht/abfragen'
 import { daten, supabase } from '#/lib/supabase'
 
 /** Alle Kundenlinks des Betriebs, neueste zuerst. */
@@ -9,7 +10,9 @@ export const kundenlinksAbfrage = queryOptions({
     daten(
       await supabase
         .from('portal_links')
-        .select('*, angebote(nummer, titel, status, kunden(anzeigename)), rechnungen(nummer, titel, status, kunden(anzeigename))')
+        .select(
+          '*, angebote(nummer, titel, status, kunden(anzeigename)), rechnungen(nummer, titel, status, kunden(anzeigename)), auftraege(nummer, titel, kunden(anzeigename)), bewertungen(sterne, abgegeben_am, kunden(anzeigename), auftraege(nummer, titel))',
+        )
         .order('erstellt_am', { ascending: false })
         .limit(300),
     ),
@@ -29,6 +32,8 @@ function useAuffrischen() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: ['kundenlinks'] })
     void queryClient.invalidateQueries({ queryKey: ['angebote'] })
+    void queryClient.invalidateQueries({ queryKey: ['abschlussbericht'] })
+    void queryClient.invalidateQueries({ queryKey: ['bewertungen'] })
   }
 }
 
@@ -45,15 +50,18 @@ export function useLinkSperren() {
 export function useLinkVerlaengern() {
   const auffrischen = useAuffrischen()
   return useMutation({
-    mutationFn: async (id: string) =>
-      daten(
+    mutationFn: async (link: Pick<Kundenlink, 'id' | 'auftrag_id'>) => {
+      // Fotos im Bericht tragen eine eigene Frist. Zuerst erneuern: Scheitert es, bleibt der Link, wie er war.
+      if (link.auftrag_id) await berichtFotosErneuern(link.auftrag_id)
+      return daten(
         await supabase
           .from('portal_links')
           .update({ widerrufen_am: null, gueltig_bis: addDays(new Date(), 90).toISOString() })
-          .eq('id', id)
+          .eq('id', link.id)
           .select('id')
           .single(),
-      ),
+      )
+    },
     onSuccess: auffrischen,
   })
 }

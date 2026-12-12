@@ -16,6 +16,7 @@ import { nurBuero, useKontext } from '#/lib/kontext'
 import { datum, isoDatum, relativ } from '#/lib/format'
 import { euro } from '#/lib/geld'
 import { MAHNSTUFEN, RECHNUNG_STATUS, RECHNUNG_TYPEN, istUeberfaellig } from '#/lib/status'
+import { guthaben, gutschriftStatus } from '#/features/rechnungen/rechenlogik'
 
 export const Route = createFileRoute('/_app/rechnungen/')({
   beforeLoad: nurBuero,
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/_app/rechnungen/')({
   component: RechnungenListe,
 })
 
-type Filter = 'alle' | 'entwurf' | 'offen' | 'ueberfaellig' | 'bezahlt' | 'storniert'
+type Filter = 'alle' | 'entwurf' | 'offen' | 'ueberfaellig' | 'bezahlt' | 'teil' | 'gutschrift' | 'storniert'
 
 function RechnungenListe() {
   const { abo } = useKontext()
@@ -33,13 +34,16 @@ function RechnungenListe() {
   const [datev, setDatev] = useState(false)
 
   const gruppen = useMemo(() => {
-    const offen = rechnungen.filter((r) => r.status === 'offen' || r.status === 'teilbezahlt')
+    // Gutschriften sind Guthaben, keine Forderung: eigener Filter, nie in den Summen.
+    const offen = rechnungen.filter((r) => (r.status === 'offen' || r.status === 'teilbezahlt') && r.typ !== 'gutschrift')
     return {
       alle: rechnungen,
       entwurf: rechnungen.filter((r) => r.status === 'entwurf'),
       offen,
       ueberfaellig: offen.filter(istUeberfaellig),
-      bezahlt: rechnungen.filter((r) => r.status === 'bezahlt'),
+      bezahlt: rechnungen.filter((r) => r.status === 'bezahlt' && r.typ !== 'gutschrift'),
+      teil: rechnungen.filter((r) => r.typ === 'teil'),
+      gutschrift: rechnungen.filter((r) => r.typ === 'gutschrift'),
       storniert: rechnungen.filter((r) => r.status === 'storniert'),
     } satisfies Record<Filter, typeof rechnungen>
   }, [rechnungen])
@@ -94,6 +98,8 @@ function RechnungenListe() {
               { wert: 'offen', label: 'Offen', anzahl: gruppen.offen.length },
               { wert: 'ueberfaellig', label: 'Überfällig', anzahl: gruppen.ueberfaellig.length },
               { wert: 'bezahlt', label: 'Bezahlt', anzahl: gruppen.bezahlt.length },
+              { wert: 'teil', label: 'Teilrechnungen', anzahl: gruppen.teil.length },
+              { wert: 'gutschrift', label: 'Gutschriften', anzahl: gruppen.gutschrift.length },
               { wert: 'storniert', label: 'Storniert', anzahl: gruppen.storniert.length },
             ]}
           />
@@ -106,7 +112,7 @@ function RechnungenListe() {
             titel={filter === 'alle' ? 'Noch keine Rechnung' : 'Hier ist nichts'}
             text={
               filter === 'alle'
-                ? 'Rechnungen entstehen am schnellsten aus einem Auftrag: Abschlag, Schlussrechnung oder Rechnung mit allen Positionen.'
+                ? 'Rechnungen entstehen am schnellsten aus einem Auftrag: Rechnung, Teilrechnung, Abschlag oder Schlussrechnung.'
                 : filter === 'ueberfaellig'
                   ? 'Keine Rechnung ist überfällig.'
                   : 'In diesem Status gibt es gerade keine Rechnung.'
@@ -131,7 +137,9 @@ function RechnungenListe() {
                 <tbody>
                   {gefiltert.map((r) => {
                     const ueberfaellig = istUeberfaellig(r)
-                    const offen = r.status === 'offen' || r.status === 'teilbezahlt' ? (r.forderung_cents ?? 0) - r.bezahlt_cents : 0
+                    const gutschrift = r.typ === 'gutschrift'
+                    const offen = !gutschrift && (r.status === 'offen' || r.status === 'teilbezahlt') ? (r.forderung_cents ?? 0) - r.bezahlt_cents : 0
+                    const status = gutschriftStatus(r) ?? RECHNUNG_STATUS[r.status]
                     return (
                       <tr key={r.id} className="hover:bg-beton/60">
                         <Td className="zahl text-grau">{r.nummer ?? '–'}</Td>
@@ -139,18 +147,25 @@ function RechnungenListe() {
                           <ZeilenLink to="/rechnungen/$rechnungId" params={{ rechnungId: r.id }}>
                             {r.titel}
                           </ZeilenLink>
-                          {r.typ !== 'rechnung' && r.titel !== RECHNUNG_TYPEN[r.typ] && <span className="ml-2 text-sm text-grau">{RECHNUNG_TYPEN[r.typ]}</span>}
+                          {(r.typ === 'teil' || r.typ === 'gutschrift') && (
+                            <Badge variante="stahl" className="ml-2">
+                              {RECHNUNG_TYPEN[r.typ]}
+                            </Badge>
+                          )}
+                          {r.typ !== 'rechnung' && r.typ !== 'teil' && r.typ !== 'gutschrift' && r.titel !== RECHNUNG_TYPEN[r.typ] && (
+                            <span className="ml-2 text-sm text-grau">{RECHNUNG_TYPEN[r.typ]}</span>
+                          )}
                         </Td>
                         <Td className="text-grau">{r.kunden?.anzeigename}</Td>
                         <Td className="text-grau">{datum(r.datum)}</Td>
                         <Td className={ueberfaellig ? 'font-semibold text-fehler' : 'text-grau'}>{r.faellig_am ? (ueberfaellig ? relativ(r.faellig_am) : datum(r.faellig_am)) : '–'}</Td>
                         <Td zahl>{euro(r.status === 'entwurf' ? r.brutto_cents : r.forderung_cents)}</Td>
                         <Td zahl className={ueberfaellig ? 'font-medium text-fehler' : undefined}>
-                          {offen > 0 ? euro(offen) : '–'}
+                          {gutschrift ? (guthaben(r) > 0 ? <span className="text-grau">Guthaben {euro(guthaben(r))}</span> : '–') : offen > 0 ? euro(offen) : '–'}
                         </Td>
                         <Td>
                           <span className="inline-flex flex-wrap gap-1">
-                            <Badge variante={ueberfaellig ? 'fehler' : RECHNUNG_STATUS[r.status].variante}>{ueberfaellig ? 'Überfällig' : RECHNUNG_STATUS[r.status].label}</Badge>
+                            <Badge variante={ueberfaellig ? 'fehler' : status.variante}>{ueberfaellig ? 'Überfällig' : status.label}</Badge>
                             {r.mahnstufe > 0 && (r.status === 'offen' || r.status === 'teilbezahlt') && <Badge variante="hinweis">{MAHNSTUFEN[r.mahnstufe]}</Badge>}
                           </span>
                         </Td>
@@ -170,11 +185,14 @@ function RechnungenListe() {
                         <span className="block truncate font-semibold">{r.titel}</span>
                         <span className="block truncate text-sm text-grau">
                           {r.nummer ?? 'Entwurf'} · {r.kunden?.anzeigename}
+                          {(r.typ === 'teil' || r.typ === 'gutschrift') && ` · ${RECHNUNG_TYPEN[r.typ]}`}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className="zahl">{euro(r.status === 'entwurf' ? r.brutto_cents : r.forderung_cents)}</span>
-                        <Badge variante={ueberfaellig ? 'fehler' : RECHNUNG_STATUS[r.status].variante}>{ueberfaellig ? 'Überfällig' : RECHNUNG_STATUS[r.status].label}</Badge>
+                        <Badge variante={ueberfaellig ? 'fehler' : (gutschriftStatus(r) ?? RECHNUNG_STATUS[r.status]).variante}>
+                          {ueberfaellig ? 'Überfällig' : (gutschriftStatus(r) ?? RECHNUNG_STATUS[r.status]).label}
+                        </Badge>
                       </span>
                     </Link>
                   </li>

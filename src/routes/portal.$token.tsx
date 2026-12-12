@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CheckCircle2, LinkIcon, Printer, XCircle } from 'lucide-react'
+import { CheckCircle2, Printer, XCircle } from 'lucide-react'
 import { Meldung } from '#/components/ui/bausteine'
 import { Eingabe, Feld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
-import { Libelle } from '#/components/logo'
 import { AngebotBlatt } from '#/features/angebote/angebot-blatt'
 import { RechnungBlatt } from '#/features/rechnungen/rechnung-blatt'
+import { BerichtBlatt, type BerichtAnsicht } from '#/features/portal/bericht'
+import { BewertungSeite, type BewertungAnsicht } from '#/features/portal/bewertung'
+import { Hinweisseite, Rahmen } from '#/features/portal/rahmen'
 import { Unterschrift, type UnterschriftHandle } from '#/features/portal/unterschrift'
 import type { BelegEmpfaenger, BelegPartei } from '#/features/belege/beleg-blatt'
 import type { BelegPosition } from '#/features/belege/typen'
@@ -16,7 +18,8 @@ import { supabase } from '#/lib/supabase'
 import { datum } from '#/lib/format'
 
 // Das Kundenportal: Der Kunde des Betriebs öffnet den Link aus der Mail,
-// sieht Angebot oder Rechnung und nimmt das Angebot mit Unterschrift an.
+// sieht Angebot, Rechnung oder Abschlussbericht, nimmt das Angebot mit
+// Unterschrift an oder gibt eine Bewertung ab.
 // Ohne Konto, ohne Anmeldung. Der Zugriff hängt allein am Token.
 
 type Position = Omit<BelegPosition, 'id' | 'sortierung' | 'katalog_id'>
@@ -50,7 +53,7 @@ interface RechnungAnsicht {
   rechnung: Parameters<typeof RechnungBlatt>[0]['rechnung']
 }
 
-type Ansicht = AngebotAnsicht | RechnungAnsicht
+type Ansicht = AngebotAnsicht | RechnungAnsicht | BerichtAnsicht | BewertungAnsicht
 
 const portalAbfrage = (token: string) =>
   queryOptions({
@@ -80,13 +83,18 @@ function Portal() {
   if (!ansicht) {
     return (
       <Rahmen>
-        <div className="mx-auto max-w-md py-16 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-hinweis-tint">
-            <LinkIcon className="h-6 w-6 text-hinweis" strokeWidth={1.7} />
-          </div>
-          <h1>Dieser Link ist nicht mehr gültig.</h1>
-          <p className="mt-2 text-grau">Er ist abgelaufen oder wurde zurückgezogen. Bitte wenden Sie sich an den Betrieb, von dem Sie den Link bekommen haben.</p>
-        </div>
+        <Hinweisseite
+          titel="Dieser Link ist nicht mehr gültig."
+          text="Er ist abgelaufen oder wurde zurückgezogen. Bitte wenden Sie sich an den Betrieb, von dem Sie den Link bekommen haben."
+        />
+      </Rahmen>
+    )
+  }
+
+  if (ansicht.art === 'bewertung') {
+    return (
+      <Rahmen betrieb={ansicht.betrieb.name}>
+        <BewertungSeite token={token} ansicht={ansicht} />
       </Rahmen>
     )
   }
@@ -96,7 +104,7 @@ function Portal() {
       <div className="nicht-drucken mb-4 flex justify-end">
         <Knopf variante="sekundaer" onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
-          Drucken oder als PDF speichern
+          {ansicht.art === 'bericht' ? 'Drucken' : 'Drucken oder als PDF speichern'}
         </Knopf>
       </div>
       {ansicht.art === 'angebot' ? (
@@ -104,6 +112,8 @@ function Portal() {
           <AngebotBlatt angebot={ansicht.angebot} absender={ansicht.betrieb} empfaenger={ansicht.kunde} positionen={ansicht.positionen} />
           <Entscheidung token={token} ansicht={ansicht} />
         </>
+      ) : ansicht.art === 'bericht' ? (
+        <BerichtBlatt ansicht={ansicht} />
       ) : (
         <RechnungBlatt
           rechnung={ansicht.rechnung}
@@ -123,23 +133,6 @@ function Portal() {
         />
       )}
     </Rahmen>
-  )
-}
-
-function Rahmen({ betrieb, children }: { betrieb?: string | null; children: React.ReactNode }) {
-  return (
-    <div className="min-h-dvh">
-      <header className="nicht-drucken border-b border-linie bg-white">
-        <div className="mx-auto flex h-14 max-w-[230mm] items-center px-4">
-          <span className="font-display text-xl font-semibold">{betrieb ?? 'Kundenportal'}</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[230mm] px-3 py-6 sm:px-4">{children}</main>
-      <footer className="nicht-drucken mx-auto flex max-w-[230mm] items-center justify-center gap-2 px-4 pb-10 pt-4 text-sm text-grau">
-        <Libelle className="h-3.5 w-auto" />
-        Erstellt mit Polier · Software fürs Handwerk von BidCraft
-      </footer>
-    </div>
   )
 }
 

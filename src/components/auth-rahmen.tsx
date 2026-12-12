@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { CookieEinstellungen, EinwilligungsHinweis } from './einwilligung'
 import { Logo } from './logo'
 
 /** Rahmen für Anmeldung, Registrierung und Passwort-Seiten. */
@@ -29,8 +30,18 @@ export function AuthRahmen({ titel, text, children, fuss }: { titel: string; tex
           {text && <p className="mt-1.5 text-grau">{text}</p>}
           <div className="mt-6">{children}</div>
           {fuss && <div className="mt-6 text-grau">{fuss}</div>}
+          <p className="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm text-grau">
+            <a href="https://bidcraft.de/impressum" className="hover:text-graphit hover:underline">
+              Impressum
+            </a>
+            <a href="https://bidcraft.de/datenschutz" className="hover:text-graphit hover:underline">
+              Datenschutz
+            </a>
+            <CookieEinstellungen className="hover:text-graphit hover:underline" />
+          </p>
         </div>
       </main>
+      <EinwilligungsHinweis />
     </div>
   )
 }

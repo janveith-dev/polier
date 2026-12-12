@@ -34,7 +34,9 @@ function Kontoauszug() {
   const { abo } = useKontext()
   const schreibbar = abo.schreibbar
   const { data: buchungen = [], isPending } = useQuery(bankBuchungenAbfrage)
-  const { data: rechnungen = [] } = useQuery(offeneRechnungenAbfrage)
+  const { data: alleOffenen = [] } = useQuery(offeneRechnungenAbfrage)
+  // Gutschriften (Forderung im Minus) sind kein Zahlungseingang wert und fallen hier heraus.
+  const rechnungen = useMemo(() => alleOffenen.filter((r) => r.typ !== 'gutschrift' && offen(r) > 0), [alleOffenen])
   const einlesen = useUmsaetzeEinlesen()
   const zuordnen = useZuordnen()
   const ignorieren = useIgnorieren()

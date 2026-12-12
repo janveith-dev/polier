@@ -146,6 +146,39 @@ describe('Dashboard: Zeitraum und Zahlungsmoral', () => {
   })
 })
 
+describe('Dashboard: Forderungen, Guthaben und Einbehalte getrennt', () => {
+  it('zieht eine offene Gutschrift nicht von den Forderungen ab und führt den Einbehalt für sich', async () => {
+    const b = await betriebAnlegen()
+    const kunde = await kundeAnlegen(b.client)
+    const fest = async (einbehalt: number) => {
+      const r = await b.client.from('rechnungen').insert({ kunde_id: kunde.id, einbehalt_prozent: einbehalt }).select('id').single()
+      await b.client.from('rechnung_positionen').insert({ rechnung_id: r.data!.id, kurztext: 'Fassade', einzelpreis_cents: 100000 })
+      expect((await b.client.rpc('rechnung_festschreiben', { p_rechnung_id: r.data!.id })).error).toBeNull()
+      return r.data!.id
+    }
+    const mitEinbehalt = await fest(5)
+    const ohne = await fest(0)
+    // Einbehalt 5 % von 1.190,00 = 59,50: Die Forderung ist um den Einbehalt kleiner.
+    const k1 = (await b.client.rpc('dashboard_kennzahlen')).data as Record<string, number>
+    expect(k1.forderungen_offen_cents).toBe(119000 - 5950 + 119000)
+    expect(k1.einbehalte_offen_cents).toBe(5950)
+    expect(k1.guthaben_offen_cents).toBe(0)
+
+    const gutschrift = (await b.client.rpc('gutschrift_erstellen', { p_rechnung_id: ohne })).data as string
+    await b.client.from('rechnung_positionen').update({ menge: -0.1 }).eq('rechnung_id', gutschrift)
+    expect((await b.client.rpc('rechnung_festschreiben', { p_rechnung_id: gutschrift })).error).toBeNull()
+    const k2 = (await b.client.rpc('dashboard_kennzahlen')).data as Record<string, number>
+    expect(k2.forderungen_offen_cents).toBe(k1.forderungen_offen_cents)
+    expect(k2.guthaben_offen_cents).toBe(11900)
+
+    expect((await b.client.rpc('gutschrift_verrechnen', { p_gutschrift_id: gutschrift })).data).toBe(11900)
+    const k3 = (await b.client.rpc('dashboard_kennzahlen')).data as Record<string, number>
+    expect(k3.forderungen_offen_cents).toBe(k1.forderungen_offen_cents - 11900)
+    expect(k3.guthaben_offen_cents).toBe(0)
+    expect(mitEinbehalt).toBeTruthy()
+  })
+})
+
 describe('Kundenlink: Vorschau aus dem Büro', () => {
   it('zählt nur den Besuch des Kunden, nicht die Vorschau des eigenen Betriebs', async () => {
     const b = await betriebAnlegen()

@@ -2,15 +2,17 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
-import { Meldung } from '#/components/ui/bausteine'
+import { Angabe, Badge, Meldung } from '#/components/ui/bausteine'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
 import { mitarbeiterAbfrage, name } from '#/features/mitarbeiter/abfragen'
-import { isoDatum } from '#/lib/format'
+import { datum, dauer, isoDatum, uhrzeit } from '#/lib/format'
 import { istBuero, useKontext } from '#/lib/kontext'
-import { useZeitSpeichern, type Zeit } from './abfragen'
+import { auftragPositionenAbfrage, useZeitSpeichern, useZeitenStatus, type Zeit } from './abfragen'
+import { ZEIT_STATUS, sperrgrund, zeitStatus } from './freigabe'
+import { PositionFeld } from './position-feld'
 
 interface ZeitDialogProps {
   offen: boolean
@@ -21,12 +23,105 @@ interface ZeitDialogProps {
   tag?: Date
 }
 
-/** Zeit nachtragen oder korrigieren. */
+/** Zeit nachtragen oder korrigieren. Was eingereicht oder freigegeben ist, zeigt der Dialog nur an. */
 export function ZeitDialog({ offen, onOffen, zeit, mitarbeiterId, tag }: ZeitDialogProps) {
+  const { mitarbeiter: ich } = useKontext()
+  const grund = zeit ? sperrgrund(zeit.status, istBuero(ich.rolle)) : null
   return (
-    <Dialog offen={offen} onOffen={onOffen} titel={zeit ? 'Zeit bearbeiten' : 'Zeit nachtragen'} breite="schmal">
-      {offen && <ZeitFormular key={zeit?.id ?? 'neu'} zeit={zeit} mitarbeiterId={mitarbeiterId} tag={tag} onFertig={() => onOffen(false)} />}
+    <Dialog offen={offen} onOffen={onOffen} titel={!zeit ? 'Zeit nachtragen' : grund ? 'Zeit ansehen' : 'Zeit bearbeiten'} breite="schmal">
+      {offen &&
+        (zeit && grund ? (
+          <ZeitAnsicht key={zeit.id} zeit={zeit} grund={grund} onFertig={() => onOffen(false)} />
+        ) : (
+          <ZeitFormular key={zeit?.id ?? 'neu'} zeit={zeit} mitarbeiterId={mitarbeiterId} tag={tag} onFertig={() => onOffen(false)} />
+        ))}
     </Dialog>
+  )
+}
+
+/** Gesperrter Eintrag: was drinsteht, warum er sich nicht ändern lässt und wie man ihn wieder aufbekommt. */
+function ZeitAnsicht({ zeit, grund, onFertig }: { zeit: Zeit; grund: string; onFertig: () => void }) {
+  const { mitarbeiter: ich, abo } = useKontext()
+  const buero = istBuero(ich.rolle)
+  const status = zeitStatus(zeit.status)
+  const { data: positionen = [] } = useQuery({ ...auftragPositionenAbfrage(zeit.auftrag_id ?? ''), enabled: Boolean(zeit.auftrag_id && zeit.angebot_position_id) })
+  const position = positionen.find((p) => p.id === zeit.angebot_position_id)
+  const setzen = useZeitenStatus()
+
+  // Monteure holen Eingereichtes zurück, das Büro nimmt die Freigabe zurück.
+  const zurueck = status === 'freigegeben' ? (buero ? { text: 'Freigabe zurücknehmen', nach: 'eingereicht' as const, meldung: 'Freigabe zurückgenommen' } : null) : { text: 'Zurückholen', nach: 'offen' as const, meldung: 'Zurückgeholt. Jetzt kannst du die Zeit ändern.' }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Meldung variante={status === 'freigegeben' ? 'erfolg' : 'stahl'}>{grund}</Meldung>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+        {buero && <Angabe label="Mitarbeiter">{name(zeit.mitarbeiter)}</Angabe>}
+        <Angabe label="Status">
+          <Badge variante={ZEIT_STATUS[status].variante}>{ZEIT_STATUS[status].label}</Badge>
+        </Angabe>
+        <Angabe label="Datum">
+          <span className="zahl">{datum(zeit.beginn)}</span>
+        </Angabe>
+        <Angabe label="Zeit">
+          <span className="zahl">
+            {uhrzeit(zeit.beginn)}–{zeit.ende ? uhrzeit(zeit.ende) : ''}
+          </span>
+        </Angabe>
+        <Angabe label="Pause">
+          <span className="zahl">{zeit.pause_minuten} min</span>
+        </Angabe>
+        <Angabe label="Dauer">
+          <span className="zahl">{dauer(zeit.minuten)}</span>
+        </Angabe>
+        <Angabe label="Auftrag" className="col-span-2">
+          {zeit.auftraege && `${zeit.auftraege.nummer} · ${zeit.auftraege.titel}`}
+        </Angabe>
+        {zeit.angebot_position_id && (
+          <Angabe label="Position" className="col-span-2">
+            {position?.kurztext}
+          </Angabe>
+        )}
+        <Angabe label="Tätigkeit" className="col-span-2">
+          {zeit.taetigkeit}
+        </Angabe>
+        {zeit.notiz && (
+          <Angabe label="Notiz" className="col-span-2">
+            <span className="whitespace-pre-wrap">{zeit.notiz}</span>
+          </Angabe>
+        )}
+        {status === 'freigegeben' && zeit.freigegeben_am && (
+          <Angabe label="Freigegeben am" className="col-span-2">
+            <span className="zahl">{datum(zeit.freigegeben_am)}</span>
+          </Angabe>
+        )}
+      </div>
+      <DialogAktionen>
+        <Knopf variante="sekundaer" className="h-11" onClick={onFertig}>
+          Schließen
+        </Knopf>
+        {zurueck && abo.schreibbar && (
+          <Knopf
+            className="h-11"
+            laedt={setzen.isPending}
+            onClick={() =>
+              setzen.mutate(
+                { ids: [zeit.id], von: status, nach: zurueck.nach },
+                {
+                  onSuccess: (anzahl) => {
+                    if (anzahl === 0) toast.error('Der Eintrag hat sich inzwischen geändert. Schau noch einmal in die Liste.')
+                    else toast.success(zurueck.meldung)
+                    onFertig()
+                  },
+                  onError: (e) => toast.error(e.message),
+                },
+              )
+            }
+          >
+            {zurueck.text}
+          </Knopf>
+        )}
+      </DialogAktionen>
+    </div>
   )
 }
 
@@ -45,6 +140,7 @@ function ZeitFormular({ zeit, mitarbeiterId, tag, onFertig }: { zeit?: Zeit; mit
     bis: zeit?.ende ? format(parseISO(zeit.ende), 'HH:mm') : zeit ? '' : '16:00',
     pause: String(zeit?.pause_minuten ?? 30),
     auftrag_id: zeit?.auftrag_id ?? '',
+    angebot_position_id: zeit?.angebot_position_id ?? '',
     taetigkeit: zeit?.taetigkeit ?? '',
     notiz: zeit?.notiz ?? '',
   }))
@@ -83,6 +179,8 @@ function ZeitFormular({ zeit, mitarbeiterId, tag, onFertig }: { zeit?: Zeit; mit
           ende: ende ? ende.toISOString() : null,
           pause_minuten: pause,
           auftrag_id: werte.auftrag_id || null,
+          // Die Position gehört zum Auftrag: ohne Auftrag keine Position.
+          angebot_position_id: (werte.auftrag_id && werte.angebot_position_id) || null,
           taetigkeit: werte.taetigkeit.trim() || null,
           notiz: werte.notiz.trim() || null,
         },
@@ -124,7 +222,12 @@ function ZeitFormular({ zeit, mitarbeiterId, tag, onFertig }: { zeit?: Zeit; mit
         </Feld>
         <Feld label="Auftrag">
           {(id) => (
-            <Auswahl id={id} value={werte.auftrag_id} onChange={setze('auftrag_id')}>
+            <Auswahl
+              id={id}
+              value={werte.auftrag_id}
+              // Mit dem Auftrag wechseln die Positionen: Die alte Wahl passt nicht mehr.
+              onChange={(e) => setWerte((alt) => ({ ...alt, auftrag_id: e.target.value, angebot_position_id: '' }))}
+            >
               <option value="">Ohne Auftrag</option>
               {zeit?.auftraege && !auftraege.some((a) => a.id === zeit.auftraege?.id) && (
                 <option value={zeit.auftraege.id}>
@@ -139,6 +242,12 @@ function ZeitFormular({ zeit, mitarbeiterId, tag, onFertig }: { zeit?: Zeit; mit
             </Auswahl>
           )}
         </Feld>
+        <PositionFeld
+          auftragId={werte.auftrag_id}
+          wert={werte.angebot_position_id}
+          onWert={(positionId) => setWerte((alt) => ({ ...alt, angebot_position_id: positionId }))}
+          className="col-span-2"
+        />
         <Feld label="Tätigkeit" className="col-span-2">
           {(id) => <Eingabe id={id} value={werte.taetigkeit} placeholder="z. B. Wände gespachtelt" onChange={setze('taetigkeit')} />}
         </Feld>

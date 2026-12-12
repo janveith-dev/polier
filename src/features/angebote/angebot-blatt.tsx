@@ -1,7 +1,6 @@
 import { belegSummen } from '#/lib/geld'
 import { datum } from '#/lib/format'
-import { BelegBlatt, standardSummen, type BelegEmpfaenger, type BelegPartei } from '#/features/belege/beleg-blatt'
-import type { BelegPosition } from '#/features/belege/typen'
+import { BelegBlatt, nachlassSummen, type BelegEmpfaenger, type BelegPartei, type BlattPosition } from '#/features/belege/beleg-blatt'
 
 interface AngebotBlattDaten {
   nummer: string | null
@@ -12,17 +11,19 @@ interface AngebotBlattDaten {
   gueltig_bis: string | null
   vortext: string | null
   nachtext: string | null
+  /** Nachlass auf den ganzen Beleg in Prozent. */
+  rabatt_prozent?: number | null
   angenommen_am?: string | null
   unterschrift_name?: string | null
   unterschrift_bild?: string | null
 }
 
-type Position = Omit<BelegPosition, 'id' | 'sortierung' | 'katalog_id' | 'leistungsart'> & { id?: string }
-
 /** Angebot als Papier: Detailseite, Druck und Kundenportal zeigen dasselbe. */
-export function AngebotBlatt({ angebot, absender, empfaenger, positionen }: { angebot: AngebotBlattDaten; absender: BelegPartei; empfaenger: BelegEmpfaenger; positionen: readonly Position[] }) {
-  const summen = belegSummen(positionen)
-  const hatBedarf = positionen.some((p) => p.art === 'position' && p.optional)
+export function AngebotBlatt({ angebot, absender, empfaenger, positionen }: { angebot: AngebotBlattDaten; absender: BelegPartei; empfaenger: BelegEmpfaenger; positionen: readonly BlattPosition[] }) {
+  const rabatt = angebot.rabatt_prozent ?? 0
+  const summen = belegSummen(positionen, rabatt)
+  const hatBedarf = positionen.some((p) => p.art === 'position' && p.optional && !p.alternativ)
+  const hatAlternativ = positionen.some((p) => p.art === 'position' && p.optional && p.alternativ)
   return (
     <BelegBlatt
       absender={absender}
@@ -36,11 +37,16 @@ export function AngebotBlatt({ angebot, absender, empfaenger, positionen }: { an
       ]}
       vortext={angebot.vortext}
       positionen={positionen}
-      summen={standardSummen(summen.netto, summen.jeSatz, summen.brutto, 'Angebotssumme')}
+      summen={nachlassSummen(summen, rabatt, 'Angebotssumme')}
       nachtext={angebot.nachtext}
       fuss={
         <>
           {hatBedarf && <p className="text-[13px] text-grau">Bedarfspositionen sind in der Angebotssumme nicht enthalten und werden nur bei Ausführung berechnet.</p>}
+          {hatAlternativ && (
+            <p className="text-[13px] text-grau">
+              Alternativpositionen sind in der Angebotssumme nicht enthalten. Sie können sie anstelle der jeweils vorangehenden Position beauftragen.
+            </p>
+          )}
           {absender.kleinunternehmer && <p className="text-[13px] text-grau">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>}
           {angebot.angenommen_am && (
             <div className="zusammenhalten rounded-kachel border border-erfolg/30 bg-erfolg-tint p-4">

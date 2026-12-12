@@ -50,17 +50,43 @@ function Kundenlinks() {
       () => toast.error('Der Link ließ sich nicht kopieren.'),
     )
 
-  const beleg = (l: Kundenlink) =>
-    l.angebote && l.angebot_id ? (
-      <ZeilenLink to="/angebote/$angebotId" params={{ angebotId: l.angebot_id }} className="block break-words">
-        <span className="font-normal text-grau">Angebot</span> <span className="zahl">{l.angebote.nummer}</span> {l.angebote.titel}
-      </ZeilenLink>
-    ) : l.rechnungen && l.rechnung_id ? (
-      <ZeilenLink to="/rechnungen/$rechnungId" params={{ rechnungId: l.rechnung_id }} className="block break-words">
-        <span className="font-normal text-grau">Rechnung</span> <span className="zahl">{l.rechnungen.nummer}</span> {l.rechnungen.titel}
-      </ZeilenLink>
-    ) : null
-  const kunde = (l: Kundenlink) => l.angebote?.kunden?.anzeigename ?? l.rechnungen?.kunden?.anzeigename ?? ''
+  const art = (l: Kundenlink): { label: string; variante: BadgeVariante } =>
+    l.angebot_id ? { label: 'Angebot', variante: 'stahl' } : l.rechnung_id ? { label: 'Rechnung', variante: 'neutral' } : l.auftrag_id ? { label: 'Bericht', variante: 'erfolg' } : { label: 'Bewertung', variante: 'signal' }
+  const ziel = (l: Kundenlink) => {
+    const badge = <Badge variante={art(l).variante}>{art(l).label}</Badge>
+    if (l.angebote && l.angebot_id) {
+      return (
+        <ZeilenLink to="/angebote/$angebotId" params={{ angebotId: l.angebot_id }} className="block break-words">
+          {badge} <span className="zahl">{l.angebote.nummer}</span> {l.angebote.titel}
+        </ZeilenLink>
+      )
+    }
+    if (l.rechnungen && l.rechnung_id) {
+      return (
+        <ZeilenLink to="/rechnungen/$rechnungId" params={{ rechnungId: l.rechnung_id }} className="block break-words">
+          {badge} <span className="zahl">{l.rechnungen.nummer}</span> {l.rechnungen.titel}
+        </ZeilenLink>
+      )
+    }
+    if (l.auftraege && l.auftrag_id) {
+      return (
+        <ZeilenLink to="/auftraege/$auftragId" params={{ auftragId: l.auftrag_id }} className="block break-words">
+          {badge} <span className="zahl">{l.auftraege.nummer}</span> {l.auftraege.titel}
+        </ZeilenLink>
+      )
+    }
+    if (l.bewertungen && l.bewertung_id) {
+      return (
+        <ZeilenLink to="/bewertungen" className="block break-words">
+          {badge} {l.bewertungen.abgegeben_am && l.bewertungen.sterne ? `${l.bewertungen.sterne} von 5 Sternen` : 'noch nicht beantwortet'}
+          {l.bewertungen.auftraege && <span className="font-normal text-grau"> · {l.bewertungen.auftraege.titel}</span>}
+        </ZeilenLink>
+      )
+    }
+    return badge
+  }
+  const kunde = (l: Kundenlink) =>
+    l.angebote?.kunden?.anzeigename ?? l.rechnungen?.kunden?.anzeigename ?? l.auftraege?.kunden?.anzeigename ?? l.bewertungen?.kunden?.anzeigename ?? ''
   const geoeffnet = (l: Kundenlink) =>
     l.aufrufe === 0 ? <span className="text-grau-hell">noch nicht</span> : `${l.aufrufe}-mal, zuletzt ${relativ(l.zuletzt_geoeffnet_am)}`
 
@@ -90,7 +116,7 @@ function Kundenlinks() {
             <MenuePunkt
               icon={CalendarPlus}
               onSelect={() =>
-                verlaengern.mutate(l.id, {
+                verlaengern.mutate(l, {
                   onSuccess: () => toast.success(lage === 'aktiv' ? 'Link gilt wieder 90 Tage' : 'Link ist wieder aktiv, 90 Tage lang'),
                   onError: (fehler) => toast.error(fehler.message),
                 })
@@ -111,7 +137,7 @@ function Kundenlinks() {
 
   return (
     <>
-      <Seitenkopf titel="Kundenlinks" untertitel="Links, über die Kunden ihr Angebot oder ihre Rechnung sehen, ohne Konto" />
+      <Seitenkopf titel="Kundenlinks" untertitel="Links, über die Kunden Angebot, Rechnung, Abschlussbericht oder Bewertung ohne Konto öffnen" />
       <Reiter
         className="mb-4"
         aktiv={filter}
@@ -129,7 +155,7 @@ function Kundenlinks() {
           <Leer
             icon={Link2}
             titel="Noch kein Kundenlink"
-            text="Ein Link entsteht, wenn du ein Angebot versendest oder in einer Rechnung den Kundenlink erzeugst. Der Kunde sieht den Beleg im Browser und kann das Angebot dort annehmen."
+            text="Ein Link entsteht, wenn du ein Angebot versendest, einen Abschlussbericht freigibst oder eine Bewertung anfragst. Der Kunde öffnet ihn im Browser, ohne Konto."
           />
         ) : liste.length === 0 ? (
           <p className="px-5 py-8 text-center text-grau">Keine Links in dieser Ansicht.</p>
@@ -139,7 +165,7 @@ function Kundenlinks() {
               <Tabelle>
                 <thead>
                   <tr>
-                    <Th>Beleg</Th>
+                    <Th>Link zu</Th>
                     <Th>Kunde</Th>
                     <Th>Status</Th>
                     <Th>Gültig bis</Th>
@@ -152,7 +178,7 @@ function Kundenlinks() {
                     const lage = linkLage(l)
                     return (
                       <tr key={l.id} className="hover:bg-beton/60">
-                        <Td className="max-w-[320px]">{beleg(l)}</Td>
+                        <Td className="max-w-[320px]">{ziel(l)}</Td>
                         <Td className="max-w-[200px] truncate">{kunde(l)}</Td>
                         <Td>
                           <Badge variante={LAGE[lage].badge}>{LAGE[lage].label}</Badge>
@@ -172,7 +198,7 @@ function Kundenlinks() {
                 return (
                   <li key={l.id} className="flex items-start gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
-                      {beleg(l)}
+                      {ziel(l)}
                       <p className="break-words text-sm text-grau">{kunde(l)}</p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-grau">
                         <Badge variante={LAGE[lage].badge}>{LAGE[lage].label}</Badge>
@@ -193,7 +219,7 @@ function Kundenlinks() {
         offen={zuSperren !== null}
         onOffen={(o) => !o && setZuSperren(null)}
         titel="Link sperren?"
-        text={`${(zuSperren && kunde(zuSperren)) || 'Der Kunde'} kann den Beleg über diesen Link dann nicht mehr öffnen. Du kannst ihn später wieder freigeben.`}
+        text={`${(zuSperren && kunde(zuSperren)) || 'Der Kunde'} kann die Seite über diesen Link dann nicht mehr öffnen. Du kannst ihn später wieder freigeben.`}
         aktion="Sperren"
         gefahr
         laedt={sperren.isPending}

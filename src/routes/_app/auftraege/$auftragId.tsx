@@ -1,23 +1,28 @@
 import { useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Archive, Ban, Check, MapPin, MoreHorizontal, Pencil, Phone, Play, RotateCcw } from 'lucide-react'
+import { Archive, Ban, Check, MapPin, MoreHorizontal, Pencil, Phone, Play, RotateCcw, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
+import { AbschlussberichtKarte } from '#/features/abschlussbericht/karte'
 import { AuftragDialog } from '#/features/auftraege/auftrag-dialog'
 import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type AuftragStatus } from '#/features/auftraege/abfragen'
 import { AbnahmeKarte, BautagebuchKarte, MaengelKarte, TermineKarte, ZeitenKarte } from '#/features/auftraege/baustelle-karten'
-import { AngeboteKarte, RechnungenKarte } from '#/features/auftraege/kaufmaennisch-karten'
+import { AngeboteKarte } from '#/features/auftraege/kaufmaennisch-karten'
+import { RechnungenKarte } from '#/features/rechnungen/auftrag-rechnungen'
 import { DateienKarte } from '#/features/dateien/dateien'
 import { MaterialKarte } from '#/features/material/karte'
+import { useBewertungAnfragen } from '#/features/bewertungen/abfragen'
 import { name } from '#/features/mitarbeiter/abfragen'
 import { NachkalkulationKarte } from '#/features/nachkalkulation/karte'
 import { ProtokolleKarte } from '#/features/protokolle/protokolle-karte'
 import { SubunternehmerEinsaetzeKarte } from '#/features/subunternehmer/einsaetze-karte'
+import { TagesberichteKarte } from '#/features/tagesberichte/karte'
 import { Verlauf } from '#/features/verlauf/verlauf'
 import { istBuero, useKontext } from '#/lib/kontext'
+import { kopieren } from '#/lib/kopieren'
 import { datum } from '#/lib/format'
 import { AUFTRAG_STATUS } from '#/lib/status'
 
@@ -34,6 +39,7 @@ function AuftragSeite() {
   const navigate = useNavigate()
   const { data: auftrag } = useSuspenseQuery(auftragAbfrage(auftragId))
   const aendern = useAuftragAendern(auftragId)
+  const bewertungAnfragen = useBewertungAnfragen()
   const [bearbeiten, setBearbeiten] = useState(false)
   const [stornieren, setStornieren] = useState(false)
 
@@ -122,6 +128,22 @@ function AuftragSeite() {
                     Stornieren
                   </MenuePunkt>
                 )}
+                {(auftrag.status === 'abgeschlossen' || auftrag.status === 'abgerechnet') && (
+                  <MenuePunkt
+                    icon={Star}
+                    onSelect={() =>
+                      bewertungAnfragen.mutate(
+                        { kundeId: auftrag.kunde_id, auftragId },
+                        {
+                          onSuccess: async (url) => ((await kopieren(url)) ? toast.success('Link zur Bewertung kopiert') : toast.error('Der Link ließ sich nicht kopieren. Du findest ihn unter Bewertungen.')),
+                          onError: (e) => toast.error(e.message),
+                        },
+                      )
+                    }
+                  >
+                    Bewertung anfragen
+                  </MenuePunkt>
+                )}
                 {!auftrag.archiviert_am && (
                   <>
                     <MenueTrenner />
@@ -204,6 +226,7 @@ function AuftragSeite() {
           {buero && <NachkalkulationKarte auftragId={auftragId} auftragStatus={auftrag.status} />}
           <MaterialKarte auftragId={auftragId} auftragStatus={auftrag.status} />
           {buero && <SubunternehmerEinsaetzeKarte auftragId={auftragId} />}
+          <TagesberichteKarte auftragId={auftragId} />
           <ProtokolleKarte auftragId={auftragId} kundeId={auftrag.kunde_id} objektId={auftrag.objekt_id} />
           <BautagebuchKarte auftragId={auftragId} />
           <MaengelKarte auftragId={auftragId} />
@@ -214,6 +237,7 @@ function AuftragSeite() {
           <TermineKarte auftragId={auftragId} />
           <ZeitenKarte auftragId={auftragId} />
           <AbnahmeKarte auftrag={auftrag} />
+          {buero && <AbschlussberichtKarte auftragId={auftragId} />}
           {buero && <Verlauf bezug={{ auftrag_id: auftragId }} weitere={{ kunde_id: auftrag.kunde_id }} />}
         </div>
       </div>

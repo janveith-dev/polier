@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '#/lib/cn'
-import { euro, menge } from '#/lib/geld'
-import { nummerieren, positionSumme, titelSummen, type BelegPosition } from './typen'
+import { euro, menge, type BelegSummen } from '#/lib/geld'
+import { nummerieren, papierZeilen, positionSumme, summenzeilen, titelSummen, unterSummen, type BelegPosition } from './typen'
 
 // Das Papier: so sieht der Kunde Angebot und Rechnung, am Bildschirm, im
 // Kundenportal und im Druck. Angesprochen wird der Kunde des Betriebs,
@@ -40,7 +40,12 @@ export interface SummenZeile {
   gedaempft?: boolean
 }
 
-type BlattPosition = Omit<BelegPosition, 'id' | 'sortierung' | 'katalog_id' | 'leistungsart'> & { id?: string }
+/**
+ * Zeilen in Papierreihenfolge. Unterpositionen erkennt das Blatt an eltern_id
+ * (Zeilen aus der Datenbank) oder an `unter: true` (Kundenportal, ohne id):
+ * Sie gehören dann zur Position davor. Siehe papierZeilen.
+ */
+export type BlattPosition = Omit<BelegPosition, 'id' | 'sortierung' | 'katalog_id' | 'leistungsart'> & { id?: string }
 
 interface BelegBlattProps {
   absender: BelegPartei
@@ -63,9 +68,11 @@ export function formatIban(iban?: string | null): string {
 }
 
 export function BelegBlatt({ absender, empfaenger, titel, angaben, vortext, positionen, summen, nachtext, fuss, entwurf, className }: BelegBlattProps) {
-  const mitId = positionen.map((p, i) => ({ ...p, id: p.id ?? String(i) }))
-  const zeilen = nummerieren(mitId)
-  const zwischensummen = titelSummen(mitId)
+  const papier = papierZeilen(positionen)
+  const zeilen = nummerieren(papier)
+  const zwischensummen = titelSummen(papier)
+  // Eine Position mit Unterpositionen zeigt deren Summe, keinen eigenen Preis.
+  const unter = unterSummen(papier)
   const mitRabatt = positionen.some((p) => p.art === 'position' && p.rabatt_prozent > 0)
   const absenderzeile = [absender.name, absender.strasse, [absender.plz, absender.ort].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
 
@@ -147,39 +154,49 @@ export function BelegBlatt({ absender, empfaenger, titel, angaben, vortext, posi
                 </tr>
               )
             }
+            const istUnter = Boolean(p.eltern_id)
             if (p.art === 'text') {
               return (
                 <tr key={p.id} className="border-b border-linie">
                   <td />
-                  <td colSpan={mitRabatt ? 5 : 4} className="whitespace-pre-wrap py-2 text-grau">
+                  <td colSpan={mitRabatt ? 5 : 4} className={cn('whitespace-pre-wrap py-2 text-grau', istUnter && 'pl-4')}>
                     {p.kurztext}
                   </td>
                 </tr>
               )
             }
+            const summeUnter = unter.get(p.id)
+            const betrag = summeUnter ?? positionSumme(p)
             return (
               <tr key={p.id} className="border-b border-linie align-top">
-                <td className="zahl py-2 pr-2 text-grau">{nummer}</td>
-                <td className="py-2 pr-2">
-                  <span className="font-medium">{p.kurztext}</span>
-                  {p.optional && <span className="ml-2 rounded-full border border-hinweis/40 px-1.5 text-[11px] font-semibold text-hinweis">Bedarfsposition</span>}
+                <td className="zahl whitespace-nowrap py-2 pr-2 text-grau">{nummer}</td>
+                <td className={cn('py-2 pr-2', istUnter && 'pl-4')}>
+                  <span className={cn(!istUnter && 'font-medium')}>{p.kurztext}</span>
+                  {/* Unterpositionen erben die Kennzeichnung, sie steht einmal an der Position darüber. */}
+                  {p.optional && !istUnter && (
+                    <span className="ml-2 whitespace-nowrap rounded-full border border-hinweis/40 px-1.5 text-[11px] font-semibold text-hinweis">
+                      {p.alternativ ? 'Alternativ' : 'Bedarf'}
+                    </span>
+                  )}
                   {p.langtext && <span className="mt-0.5 block whitespace-pre-wrap text-[13px] text-grau">{p.langtext}</span>}
-                  <span className="zahl mt-0.5 block text-[12px] text-grau sm:hidden print:hidden">
-                    je {euro(p.einzelpreis_cents)}
-                    {p.rabatt_prozent > 0 && ` · ${menge(p.rabatt_prozent)} % Rabatt`}
-                  </span>
+                  {summeUnter === undefined && (
+                    <span className="zahl mt-0.5 block text-[12px] text-grau sm:hidden print:hidden">
+                      je {euro(p.einzelpreis_cents)}
+                      {p.rabatt_prozent > 0 && ` · ${menge(p.rabatt_prozent)} % Rabatt`}
+                    </span>
+                  )}
                 </td>
-                <td className="zahl whitespace-nowrap py-2 pl-2 text-right">
-                  {menge(p.menge)} {p.einheit}
+                <td className="zahl whitespace-nowrap py-2 pl-2 text-right">{summeUnter === undefined && `${menge(p.menge)} ${p.einheit}`}</td>
+                <td className="zahl hidden whitespace-nowrap py-2 pl-3 text-right sm:table-cell print:table-cell">
+                  {summeUnter === undefined && euro(p.einzelpreis_cents)}
                 </td>
-                <td className="zahl hidden whitespace-nowrap py-2 pl-3 text-right sm:table-cell print:table-cell">{euro(p.einzelpreis_cents)}</td>
                 {mitRabatt && (
                   <td className="zahl hidden whitespace-nowrap py-2 pl-3 text-right sm:table-cell print:table-cell">
-                    {p.rabatt_prozent > 0 ? `${menge(p.rabatt_prozent)} %` : ''}
+                    {summeUnter === undefined && p.rabatt_prozent > 0 ? `${menge(p.rabatt_prozent)} %` : ''}
                   </td>
                 )}
-                <td className={cn('zahl whitespace-nowrap py-2 pl-3 text-right', p.optional && 'text-grau')}>
-                  {p.optional ? `(${euro(positionSumme(p))})` : euro(positionSumme(p))}
+                <td className={cn('zahl whitespace-nowrap py-2 pl-3 text-right', p.optional && 'text-grau', summeUnter !== undefined && 'font-medium')}>
+                  {p.optional ? `(${euro(betrag)})` : euro(betrag)}
                 </td>
               </tr>
             )
@@ -219,6 +236,29 @@ export function BelegBlatt({ absender, empfaenger, titel, angaben, vortext, posi
       </footer>
     </article>
   )
+}
+
+/**
+ * Summenzeilen mit Nachlass auf den Beleg: Summe der Positionen, Nachlass,
+ * Netto, Umsatzsteuer je Satz, Gesamt. Ohne Nachlass wie standardSummen.
+ */
+export function nachlassSummen(summen: BelegSummen, rabattProzent: number, gesamtLabel = 'Gesamtbetrag'): SummenZeile[] {
+  return summenzeilen(summen, rabattProzent)
+    .filter((z) => z.art !== 'ust' || (z.prozent ?? 0) > 0)
+    .map((z): SummenZeile => {
+      switch (z.art) {
+        case 'positionen':
+          return { label: 'Summe Positionen', cents: z.cents }
+        case 'nachlass':
+          return { label: `abzüglich ${menge(z.prozent)} % Nachlass`, cents: z.cents }
+        case 'netto':
+          return { label: 'Summe netto', cents: z.cents }
+        case 'ust':
+          return { label: `zzgl. ${menge(z.prozent)} % Umsatzsteuer`, cents: z.cents, gedaempft: true }
+        case 'brutto':
+          return { label: gesamtLabel, cents: z.cents, stark: true }
+      }
+    })
 }
 
 /** Die üblichen Summenzeilen: Netto, Umsatzsteuer je Satz, Gesamt. */

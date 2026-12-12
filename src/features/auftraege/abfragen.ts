@@ -125,7 +125,7 @@ export function useNachtragAnlegen(auftrag: Pick<Auftrag, 'id' | 'kunde_id' | 'o
 export function useRechnungErstellen(auftragId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ typ, prozent }: { typ: 'rechnung' | 'abschlag' | 'schluss'; prozent?: number }) =>
+    mutationFn: async ({ typ, prozent }: { typ: 'rechnung' | 'abschlag' | 'schluss' | 'teil'; prozent?: number }) =>
       daten(await supabase.rpc('rechnung_aus_auftrag', { p_auftrag_id: auftragId, p_typ: typ, p_abschlag_prozent: prozent })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rechnungen'] }),
   })
@@ -153,7 +153,7 @@ export const auftragZeitenAbfrage = (auftragId: string) =>
       daten(
         await supabase
           .from('zeiten')
-          .select('id, beginn, ende, pause_minuten, minuten, taetigkeit, mitarbeiter_id, mitarbeiter!zeiten_mitarbeiter_fkey(vorname, nachname, farbe)')
+          .select('id, beginn, ende, pause_minuten, minuten, taetigkeit, status, angebot_position_id, mitarbeiter_id, mitarbeiter!zeiten_mitarbeiter_fkey(vorname, nachname, farbe)')
           .eq('auftrag_id', auftragId)
           .order('beginn', { ascending: false }),
       ),

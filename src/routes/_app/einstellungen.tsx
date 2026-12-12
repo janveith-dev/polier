@@ -5,10 +5,11 @@ import { BetriebReiter } from '#/features/einstellungen/betrieb-reiter'
 import { KostenReiter } from '#/features/einstellungen/kosten-reiter'
 import { MitarbeiterReiter } from '#/features/einstellungen/mitarbeiter-reiter'
 import { NummernReiter } from '#/features/einstellungen/nummern-reiter'
+import { TextbausteineReiter } from '#/features/einstellungen/textbausteine-reiter'
 import { nurAdmin, useKontext } from '#/lib/kontext'
 
-export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'kosten' | 'nummern' | 'abo'
-const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'kosten', 'nummern', 'abo']
+export type EinstellungenReiter = 'betrieb' | 'mitarbeiter' | 'kosten' | 'nummern' | 'textbausteine' | 'abo'
+const REITER: EinstellungenReiter[] = ['betrieb', 'mitarbeiter', 'kosten', 'nummern', 'textbausteine', 'abo']
 
 export const Route = createFileRoute('/_app/einstellungen')({
   validateSearch: (s: Record<string, unknown>): { reiter?: EinstellungenReiter } => ({
@@ -35,6 +36,7 @@ function Einstellungen() {
           { wert: 'mitarbeiter', label: 'Mitarbeiter' },
           { wert: 'kosten', label: 'Kostensätze' },
           { wert: 'nummern', label: 'Nummernkreise' },
+          { wert: 'textbausteine', label: 'Textbausteine' },
           { wert: 'abo', label: 'Abo' },
         ]}
       />
@@ -42,6 +44,7 @@ function Einstellungen() {
       {reiter === 'mitarbeiter' && <MitarbeiterReiter />}
       {reiter === 'kosten' && <KostenReiter />}
       {reiter === 'nummern' && <NummernReiter />}
+      {reiter === 'textbausteine' && <TextbausteineReiter />}
       {reiter === 'abo' && <AboReiter />}
     </>
   )

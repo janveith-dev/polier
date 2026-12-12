@@ -13,13 +13,16 @@ import { fahrzeugeAbfrage } from '#/features/fahrzeuge/abfragen'
 import { name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
 import { cn } from '#/lib/cn'
 import { anschrift, datum, datumZeit, initialen, isoDatum, lokalDatumZeit } from '#/lib/format'
-import { TERMIN_ARTEN } from '#/lib/status'
+import { TERMIN_ARTEN, istAbwesenheit } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
+import { istFrei } from './abwesenheit'
 import { einsatzort, fahrzeugBelegungAbfrage, kartenLink, kundeVon, useTerminLoeschen, useTerminSpeichern, type PlanTermin } from './abfragen'
 
 export interface TerminVorgabe {
   tag: Date
   mitarbeiterId?: string
+  /** Vorbelegte Art, z. B. Urlaub. Ohne Angabe ein Einsatz. */
+  art?: Enums['termin_art']
 }
 
 interface Werte {
@@ -55,11 +58,13 @@ function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | und
     }
   }
   const tag = isoDatum(vorgabe?.tag ?? new Date())
+  const art = vorgabe?.art ?? 'einsatz'
   return {
-    art: 'einsatz',
+    art,
     auftrag_id: '',
-    titel: '',
-    ganztaegig: false,
+    // Urlaub und Krankheit gehen über ganze Tage und heißen, wie sie heißen.
+    titel: istFrei(art) ? TERMIN_ARTEN[art] : '',
+    ganztaegig: istFrei(art),
     beginn: `${tag}T07:00`,
     ende: `${tag}T16:00`,
     beginnTag: tag,
@@ -82,7 +87,7 @@ interface TerminDialogProps {
 /** Termin anlegen oder bearbeiten (Büro). */
 export function TerminDialog({ offen, onOffen, termin, vorgabe, mitarbeiter }: TerminDialogProps) {
   return (
-    <Dialog offen={offen} onOffen={onOffen} titel={termin ? 'Termin bearbeiten' : 'Neuer Termin'}>
+    <Dialog offen={offen} onOffen={onOffen} titel={termin ? 'Termin bearbeiten' : vorgabe?.art && istFrei(vorgabe.art) ? 'Urlaub oder Krankheit eintragen' : 'Neuer Termin'}>
       {offen && <TerminFormular key={termin?.id ?? 'neu'} termin={termin} vorgabe={vorgabe} mitarbeiter={mitarbeiter} onFertig={() => onOffen(false)} />}
     </Dialog>
   )
@@ -99,6 +104,11 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
   // Titel und Ort folgen dem gewählten Auftrag, solange niemand sie von Hand geändert hat.
   const [titelVonHand, setTitelVonHand] = useState(Boolean(termin))
   const [ortVonHand, setOrtVonHand] = useState(Boolean(termin?.ort))
+  const [ganztaegigVonHand, setGanztaegigVonHand] = useState(Boolean(termin))
+
+  /** Urlaub oder Krankheit: ganze Tage, kein Auftrag, kein Fahrzeug, kein Ort. */
+  const frei = istFrei(werte.art)
+  const abwesend = istAbwesenheit(werte.art)
 
   const setze = <K extends keyof Werte>(feld: K, wert: Werte[K]) => setWerte((alt) => ({ ...alt, [feld]: wert }))
 
@@ -124,6 +134,27 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
       titel: auftrag && !titelVonHand ? auftrag.titel : alt.titel,
       ort: auftrag?.kunden && !ortVonHand ? anschrift(auftrag.kunden) : alt.ort,
     }))
+  }
+
+  function artGewaehlt(art: Enums['termin_art']) {
+    setWerte((alt) => {
+      const neu = { ...alt, art }
+      // Der Titel folgt der Art, solange er vorbelegt oder leer ist.
+      const vorbelegt = alt.titel.trim() === '' || (istFrei(alt.art) && alt.titel === TERMIN_ARTEN[alt.art])
+      if (istFrei(art)) {
+        if (!titelVonHand || vorbelegt) neu.titel = TERMIN_ARTEN[art]
+        if (!ganztaegigVonHand) neu.ganztaegig = true
+        neu.auftrag_id = ''
+        neu.fahrzeug_id = ''
+        neu.ort = ''
+      } else if (istFrei(alt.art)) {
+        if (vorbelegt) neu.titel = ''
+        if (!ganztaegigVonHand) neu.ganztaegig = false
+      }
+      return neu
+    })
+    // Der Ort ist mit dem Wechsel geleert: Danach folgt er wieder dem gewählten Auftrag.
+    if (istFrei(art)) setOrtVonHand(false)
   }
 
   function umschalten(id: string) {
@@ -152,23 +183,25 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
     }
     // Der Kunde kommt vom Auftrag. Fällt der Auftrag weg, fällt auch der daraus
     // abgeleitete Kunde weg; ein Kundenbezug ohne Auftrag bleibt stehen.
-    const auftrag = auftraege.find((a) => a.id === werte.auftrag_id)
+    const auftrag = frei ? undefined : auftraege.find((a) => a.id === werte.auftrag_id)
     let kundeId = termin?.kunde_id ?? null
     if (auftrag) kundeId = auftrag.kunde_id
     else if (!werte.auftrag_id && termin?.auftrag_id) kundeId = null
+    // Urlaub und Krankheit hängen an keinem Auftrag, keinem Kunden und keinem Fahrzeug.
+    if (frei) kundeId = null
     try {
       await speichern.mutateAsync({
         id: termin?.id,
         werte: {
           art: werte.art,
           titel: werte.titel.trim(),
-          auftrag_id: werte.auftrag_id || null,
+          auftrag_id: frei ? null : werte.auftrag_id || null,
           kunde_id: kundeId,
           beginn: beginn.toISOString(),
           ende: ende.toISOString(),
           ganztaegig: werte.ganztaegig,
-          fahrzeug_id: werte.fahrzeug_id || null,
-          ort: werte.ort.trim() || null,
+          fahrzeug_id: frei ? null : werte.fahrzeug_id || null,
+          ort: frei ? null : werte.ort.trim() || null,
           notiz: werte.notiz.trim() || null,
         },
         mitarbeiterIds: werte.mitarbeiterIds,
@@ -183,9 +216,9 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
   return (
     <form onSubmit={senden} noValidate>
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
-        <Feld label="Art">
+        <Feld label="Art" className={frei ? 'sm:col-span-2' : undefined} hinweis={frei ? 'Ganze Tage, ohne Auftrag und Fahrzeug. Zählt nicht zur Auslastung.' : undefined}>
           {(id) => (
-            <Auswahl id={id} value={werte.art} onChange={(e) => setze('art', e.target.value as Enums['termin_art'])}>
+            <Auswahl id={id} value={werte.art} onChange={(e) => artGewaehlt(e.target.value as Enums['termin_art'])}>
               {Object.entries(TERMIN_ARTEN).map(([wert, label]) => (
                 <option key={wert} value={wert}>
                   {label}
@@ -194,31 +227,33 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
             </Auswahl>
           )}
         </Feld>
-        <Feld label="Auftrag">
-          {(id) => (
-            <Auswahl id={id} value={werte.auftrag_id} onChange={(e) => auftragGewaehlt(e.target.value)}>
-              <option value="">Ohne Auftrag</option>
-              {/* Ein inzwischen abgerechneter Auftrag steht nicht mehr in der Auswahl, bleibt am Termin aber erhalten. */}
-              {termin?.auftraege && !auftraege.some((a) => a.id === termin.auftraege?.id) && (
-                <option value={termin.auftraege.id}>
-                  {termin.auftraege.nummer} · {termin.auftraege.titel}
-                </option>
-              )}
-              {auftraege.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nummer} · {a.titel}
-                  {a.kunden ? ` · ${a.kunden.anzeigename}` : ''}
-                </option>
-              ))}
-            </Auswahl>
-          )}
-        </Feld>
+        {!frei && (
+          <Feld label="Auftrag">
+            {(id) => (
+              <Auswahl id={id} value={werte.auftrag_id} onChange={(e) => auftragGewaehlt(e.target.value)}>
+                <option value="">Ohne Auftrag</option>
+                {/* Ein inzwischen abgerechneter Auftrag steht nicht mehr in der Auswahl, bleibt am Termin aber erhalten. */}
+                {termin?.auftraege && !auftraege.some((a) => a.id === termin.auftraege?.id) && (
+                  <option value={termin.auftraege.id}>
+                    {termin.auftraege.nummer} · {termin.auftraege.titel}
+                  </option>
+                )}
+                {auftraege.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nummer} · {a.titel}
+                    {a.kunden ? ` · ${a.kunden.anzeigename}` : ''}
+                  </option>
+                ))}
+              </Auswahl>
+            )}
+          </Feld>
+        )}
         <Feld label="Titel" pflicht className="sm:col-span-2">
           {(id) => (
             <Eingabe
               id={id}
               value={werte.titel}
-              placeholder="z. B. Wohnzimmer streichen"
+              placeholder={abwesend ? 'z. B. Urlaub, Berufsschule' : 'z. B. Wohnzimmer streichen'}
               onChange={(e) => {
                 setTitelVonHand(true)
                 setze('titel', e.target.value)
@@ -228,7 +263,15 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
         </Feld>
 
         <label className="flex items-center gap-2.5 py-1 sm:col-span-2">
-          <input type="checkbox" className="h-4 w-4 accent-signal" checked={werte.ganztaegig} onChange={(e) => setze('ganztaegig', e.target.checked)} />
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-signal"
+            checked={werte.ganztaegig}
+            onChange={(e) => {
+              setGanztaegigVonHand(true)
+              setze('ganztaegig', e.target.checked)
+            }}
+          />
           <span className="font-semibold">Ganztägig</span>
         </label>
         {werte.ganztaegig ? (
@@ -281,7 +324,7 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
         )}
 
         <fieldset className="sm:col-span-2">
-          <legend className="mb-1 text-sm font-semibold">Wer ist dabei?</legend>
+          <legend className="mb-1 text-sm font-semibold">{abwesend ? 'Wer fehlt?' : 'Wer ist dabei?'}</legend>
           {waehlbar.length === 0 ? (
             <p className="text-sm text-grau">Noch keine Mitarbeiter angelegt.</p>
           ) : (
@@ -306,7 +349,7 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
           )}
         </fieldset>
 
-        {fahrzeugWahl.length > 0 && (
+        {!frei && fahrzeugWahl.length > 0 && (
           <Feld label="Fahrzeug oder Gerät" className="sm:col-span-2">
             {(id) => (
               <Auswahl id={id} value={werte.fahrzeug_id} onChange={(e) => setze('fahrzeug_id', e.target.value)}>
@@ -322,26 +365,30 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
             )}
           </Feld>
         )}
-        {werte.fahrzeug_id !== '' && belegt.length > 0 && (
+        {!frei && werte.fahrzeug_id !== '' && belegt.length > 0 && (
           <Meldung className="sm:col-span-2">
             Schon eingeplant in dieser Zeit: {belegt.map((b) => `„${b.titel}“ (${datumZeit(b.beginn)})`).join(', ')}. Speichern geht trotzdem.
           </Meldung>
         )}
 
-        <Feld label="Ort" className="sm:col-span-2" hinweis="Leer lassen, wenn es die Anschrift des Kunden ist.">
-          {(id) => (
-            <Eingabe
-              id={id}
-              value={werte.ort}
-              onChange={(e) => {
-                setOrtVonHand(true)
-                setze('ort', e.target.value)
-              }}
-            />
-          )}
-        </Feld>
+        {!frei && (
+          <Feld label="Ort" className="sm:col-span-2" hinweis="Leer lassen, wenn es die Anschrift des Kunden ist.">
+            {(id) => (
+              <Eingabe
+                id={id}
+                value={werte.ort}
+                onChange={(e) => {
+                  setOrtVonHand(true)
+                  setze('ort', e.target.value)
+                }}
+              />
+            )}
+          </Feld>
+        )}
         <Feld label="Notiz" className="sm:col-span-2">
-          {(id) => <Textfeld id={id} rows={2} value={werte.notiz} placeholder="Schlüssel, Material, Zugang …" onChange={(e) => setze('notiz', e.target.value)} />}
+          {(id) => (
+            <Textfeld id={id} rows={2} value={werte.notiz} placeholder={abwesend ? 'z. B. Vertretung, wieder da ab …' : 'Schlüssel, Material, Zugang …'} onChange={(e) => setze('notiz', e.target.value)} />
+          )}
         </Feld>
       </div>
 
@@ -395,8 +442,10 @@ export function TerminAnsicht({ termin, onOffen, mitarbeiter }: { termin: PlanTe
   const kunde = termin ? kundeVon(termin) : null
   const telefon = kunde?.mobil ?? kunde?.telefon
   const dabei = termin ? mitarbeiter.filter((m) => termin.termin_mitarbeiter.some((z) => z.mitarbeiter_id === m.id)) : []
+  // „Urlaub“ heißt meist auch so: Dann steht die Art nicht noch einmal darunter.
+  const art = termin && termin.titel.trim() !== TERMIN_ARTEN[termin.art] ? TERMIN_ARTEN[termin.art] : undefined
   return (
-    <Dialog offen={termin !== null} onOffen={onOffen} titel={termin?.titel ?? 'Termin'} beschreibung={termin ? TERMIN_ARTEN[termin.art] : undefined} breite="schmal">
+    <Dialog offen={termin !== null} onOffen={onOffen} titel={termin?.titel ?? 'Termin'} beschreibung={art} breite="schmal">
       {termin && (
         <div className="flex flex-col gap-4">
           <Angabe label="Wann">
@@ -423,7 +472,7 @@ export function TerminAnsicht({ termin, onOffen, mitarbeiter }: { termin: PlanTe
               </a>
             </Angabe>
           )}
-          <Angabe label="Wer ist dabei">{dabei.length > 0 ? dabei.map((m) => name(m)).join(', ') : 'Noch niemand zugeteilt'}</Angabe>
+          <Angabe label={istAbwesenheit(termin.art) ? 'Wer fehlt' : 'Wer ist dabei'}>{dabei.length > 0 ? dabei.map((m) => name(m)).join(', ') : 'Noch niemand zugeteilt'}</Angabe>
           {termin.fahrzeuge && (
             <Angabe label="Fahrzeug oder Gerät">
               <span className="inline-flex items-center gap-2">

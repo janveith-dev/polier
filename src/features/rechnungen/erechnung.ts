@@ -20,6 +20,9 @@ export interface ERechnungPartei {
 }
 
 export interface ERechnungPosition {
+  id?: string
+  /** Unterposition der Zeile mit dieser id. */
+  eltern_id?: string | null
   art: 'position' | 'titel' | 'text'
   kurztext: string
   langtext?: string | null
@@ -53,6 +56,10 @@ export interface ERechnungDaten {
   abschlaege_brutto_cents?: number
   /** Nummer und Datum der Rechnung, auf die sich ein Storno oder eine Gutschrift bezieht. */
   storno_von?: { nummer: string; datum: string } | null
+  /** Vereinbartes Skonto: Prozent bei Zahlung innerhalb der Tage ab Rechnungsdatum. */
+  skonto?: { prozent: number; tage: number } | null
+  /** Sicherheitseinbehalt: Der Betrag bleibt bis zur Fälligkeit stehen. */
+  einbehalt?: { cents: number; faellig_am?: string | null } | null
 }
 
 /** UN/ECE Recommendation 20: Mengeneinheiten. */
@@ -103,6 +110,23 @@ function esc(wert: string | number | null | undefined): string {
 
 const geld = (cents: number) => (cents / 100).toFixed(2)
 const datum102 = (iso: string) => iso.slice(0, 10).replace(/-/g, '')
+const datumDe = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
+const geldDe = (cents: number) => `${geld(cents).replace('.', ',')} EUR`
+
+/**
+ * Zahlungsbedingungen (BT-20). Skonto steht in der maschinenlesbaren Form der
+ * XRechnung in einer eigenen Zeile, die mit einem Zeilenumbruch endet.
+ */
+export function zahlungsbedingungen(d: Pick<ERechnungDaten, 'typ' | 'faellig_am' | 'skonto' | 'einbehalt'>): string {
+  if (d.typ === 'storno' || d.typ === 'gutschrift') return 'Der Betrag wird verrechnet oder erstattet.'
+  const skonto = d.skonto && d.skonto.prozent > 0 && d.skonto.tage > 0 ? d.skonto : null
+  const zeilen = [d.faellig_am ? `Zahlbar bis ${datumDe(d.faellig_am)}${skonto ? '' : ' ohne Abzug'}` : `Zahlbar sofort${skonto ? '' : ' ohne Abzug'}`]
+  if (d.einbehalt && d.einbehalt.cents > 0) {
+    zeilen.push(`Sicherheitseinbehalt ${geldDe(d.einbehalt.cents)}${d.einbehalt.faellig_am ? `, fällig am ${datumDe(d.einbehalt.faellig_am)}` : ''}`)
+  }
+  if (!skonto) return zeilen.join('\n')
+  return `${zeilen.join('\n')}\n#SKONTO#TAGE=${Math.round(skonto.tage)}#PROZENT=${skonto.prozent.toFixed(2)}#\n`
+}
 const zahl = (wert: number, stellen = 4) => String(Number(wert.toFixed(stellen)))
 
 function steuerkategorie(satz: number, d: Pick<ERechnungDaten, 'reverse_charge' | 'kleinunternehmer'>): { code: string; grund?: string } {
@@ -129,7 +153,16 @@ export function erechnungPruefen(d: ERechnungDaten): string[] {
 export function xrechnungXml(d: ERechnungDaten): string {
   // Stornorechnung und Gutschrift gehen als Gutschrift (381) mit positiven Beträgen hinaus.
   const vz = d.typ === 'storno' || d.typ === 'gutschrift' ? -1 : 1
-  const positionen = d.positionen.filter((p) => p.art === 'position')
+  // Eine Position mit Unterpositionen trägt selbst keinen Betrag: Abgerechnet
+  // werden die Unterpositionen, die Position darüber geht in deren Namen auf.
+  const eltern = new Map(d.positionen.filter((p) => p.art === 'position' && p.id).map((p) => [p.id as string, p]))
+  const mitUnter = new Set(d.positionen.filter((p) => p.art === 'position' && p.eltern_id && eltern.has(p.eltern_id)).map((p) => p.eltern_id as string))
+  const positionen = d.positionen
+    .filter((p) => p.art === 'position' && !(p.id && mitUnter.has(p.id)))
+    .map((p) => {
+      const oben = p.eltern_id ? eltern.get(p.eltern_id) : undefined
+      return oben?.kurztext ? { ...p, kurztext: `${oben.kurztext}: ${p.kurztext}` } : p
+    })
 
   const zeilen = positionen.map((p, i) => {
     const mengeAbs = p.menge * vz
@@ -231,10 +264,8 @@ export function xrechnungXml(d: ERechnungDaten): string {
         `<ram:EndDateTime><udt:DateTimeString format="102">${datum102(d.leistung_bis)}</udt:DateTimeString></ram:EndDateTime></ram:BillingSpecifiedPeriod>`
       : '',
     '<ram:SpecifiedTradePaymentTerms>' +
-      (d.faellig_am
-        ? `<ram:Description>Zahlbar bis ${d.faellig_am.slice(8, 10)}.${d.faellig_am.slice(5, 7)}.${d.faellig_am.slice(0, 4)} ohne Abzug</ram:Description>` +
-          `<ram:DueDateDateTime><udt:DateTimeString format="102">${datum102(d.faellig_am)}</udt:DateTimeString></ram:DueDateDateTime>`
-        : '<ram:Description>Zahlbar sofort ohne Abzug</ram:Description>') +
+      `<ram:Description>${esc(zahlungsbedingungen(d))}</ram:Description>` +
+      (d.faellig_am && vz === 1 ? `<ram:DueDateDateTime><udt:DateTimeString format="102">${datum102(d.faellig_am)}</udt:DateTimeString></ram:DueDateDateTime>` : '') +
       '</ram:SpecifiedTradePaymentTerms>',
     '<ram:SpecifiedTradeSettlementHeaderMonetarySummation>',
     `<ram:LineTotalAmount>${geld(netto)}</ram:LineTotalAmount>`,

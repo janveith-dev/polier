@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { addDays, format, startOfDay } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { CalendarCheck, CalendarRange, HardHat, MapPin, NotebookPen, Phone, Users } from 'lucide-react'
+import { CalendarCheck, CalendarRange, HardHat, MapPin, NotebookPen, NotebookText, Phone, Route as RouteIcon, Users } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Laden, Leer, Seitenkopf } from '#/components/ui/bausteine'
 import { Dialog } from '#/components/ui/dialog'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
@@ -11,6 +12,7 @@ import { mitarbeiterAbfrage } from '#/features/mitarbeiter/abfragen'
 import { einsatzort, kartenLink, kundeVon, meineTermineAbfrage, type MeinTermin } from '#/features/planung/abfragen'
 import { BautagebuchSchnell } from '#/features/planung/bautagebuch-schnell'
 import { beruehrtTag, zeitAmTag } from '#/features/planung/woche'
+import { useTagesberichtOeffnen } from '#/features/tagesberichte/abfragen'
 import { Stempeluhr } from '#/features/zeiten/stempeluhr'
 import { isoDatum, wochenstart } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
@@ -66,10 +68,16 @@ function MeineWoche() {
           </>
         }
         aktionen={
-          <KnopfLink to="/planung" variante="sekundaer">
-            <CalendarRange className="h-4 w-4" />
-            Plantafel
-          </KnopfLink>
+          <>
+            <KnopfLink to="/tagesrouten" variante="sekundaer">
+              <RouteIcon className="h-4 w-4" />
+              Route des Tages
+            </KnopfLink>
+            <KnopfLink to="/planung" variante="sekundaer">
+              <CalendarRange className="h-4 w-4" />
+              Plantafel
+            </KnopfLink>
+          </>
         }
       />
 
@@ -184,6 +192,18 @@ function EinsatzKarte({
   onTagebuch: (auftrag: { id: string; nummer: string | null; titel: string }) => void
 }) {
   const kunde = kundeVon(termin)
+  const { abo } = useKontext()
+  const navigate = useNavigate()
+  const bericht = useTagesberichtOeffnen()
+  // Der Tagesbericht von heute: Gibt es ihn schon, geht er auf, sonst wird er angelegt.
+  const zumTagesbericht = (auftragId: string) =>
+    bericht.mutate(
+      { auftragId, datum: isoDatum(tag) },
+      {
+        onSuccess: ({ id }) => void navigate({ to: '/tagesberichte/$tagesberichtId', params: { tagesberichtId: id } }),
+        onError: (e) => toast.error(e.message, { duration: 8000 }),
+      },
+    )
   return (
     <Karte className="overflow-hidden">
       <div className="masskante" aria-hidden />
@@ -214,6 +234,12 @@ function EinsatzKarte({
               <NotebookPen className="h-4 w-4" />
               Bautagebuch
             </Knopf>
+            {abo.schreibbar && (
+              <Knopf variante="sekundaer" onClick={() => termin.auftraege && zumTagesbericht(termin.auftraege.id)} laedt={bericht.isPending}>
+                {!bericht.isPending && <NotebookText className="h-4 w-4" />}
+                Tagesbericht
+              </Knopf>
+            )}
           </div>
         )}
       </div>
@@ -236,7 +262,8 @@ function EinsatzZeile({ termin, tag, mit }: { termin: MeinTermin; tag: Date; mit
         ) : (
           <span className="font-semibold">{termin.titel}</span>
         )}
-        {termin.art !== 'einsatz' && <span className="text-sm text-grau">{TERMIN_ARTEN[termin.art]}</span>}
+        {/* „Urlaub“ heißt meist auch so: Dann reicht der Titel. */}
+        {termin.art !== 'einsatz' && termin.titel.trim() !== TERMIN_ARTEN[termin.art] && <span className="text-sm text-grau">{TERMIN_ARTEN[termin.art]}</span>}
       </p>
       <p className="text-sm text-grau">
         {[kunde?.anzeigename, mit && `mit ${mit}`, termin.fahrzeuge?.name].filter(Boolean).join(' · ')}

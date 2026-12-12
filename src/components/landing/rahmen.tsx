@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { CookieEinstellungen, EinwilligungsHinweis } from '#/components/einwilligung'
 import { Logo } from '#/components/logo'
 import { KnopfLink } from '#/components/ui/knopf'
 import { supabase } from '#/lib/supabase'
@@ -97,6 +98,7 @@ function Fuss() {
           <a href="https://bidcraft.de/datenschutz" className={link}>
             Datenschutz
           </a>
+          <CookieEinstellungen className={`${link} text-left`} />
         </nav>
       </div>
       <div className="border-t border-white/10">
@@ -113,6 +115,7 @@ export function LandingRahmen({ children }: { children: ReactNode }) {
       <Kopf />
       <main className="flex-1">{children}</main>
       <Fuss />
+      <EinwilligungsHinweis />
     </div>
   )
 }

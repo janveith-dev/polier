@@ -17,8 +17,10 @@ import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergess
 import { Route as PreiseRouteImport } from './routes/preise'
 import { Route as RegistrierenRouteImport } from './routes/registrieren'
 import { Route as WillkommenRouteImport } from './routes/willkommen'
+import { Route as AppAppInstallierenRouteImport } from './routes/_app/app-installieren'
 import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
 import { Route as AppAuswertungRouteImport } from './routes/_app/auswertung'
+import { Route as AppBewertungenRouteImport } from './routes/_app/bewertungen'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEingangsrechnungenRouteImport } from './routes/_app/eingangsrechnungen'
 import { Route as AppEinstellungenRouteImport } from './routes/_app/einstellungen'
@@ -27,10 +29,14 @@ import { Route as AppGewaehrleistungRouteImport } from './routes/_app/gewaehrlei
 import { Route as AppKatalogRouteImport } from './routes/_app/katalog'
 import { Route as AppKundenlinksRouteImport } from './routes/_app/kundenlinks'
 import { Route as AppMeineWocheRouteImport } from './routes/_app/meine-woche'
+import { Route as AppOnlineTermineRouteImport } from './routes/_app/online-termine'
 import { Route as AppPlanungRouteImport } from './routes/_app/planung'
+import { Route as AppTagesroutenRouteImport } from './routes/_app/tagesrouten'
 import { Route as AppWartungRouteImport } from './routes/_app/wartung'
 import { Route as AppZeiterfassungRouteImport } from './routes/_app/zeiterfassung'
+import { Route as BuchungTokenRouteImport } from './routes/buchung.$token'
 import { Route as PortalTokenRouteImport } from './routes/portal.$token'
+import { Route as TerminSlugRouteImport } from './routes/termin.$slug'
 import { Route as AppAngeboteIndexRouteImport } from './routes/_app/angebote/index'
 import { Route as AppAngeboteAngebotIdRouteImport } from './routes/_app/angebote/$angebotId'
 import { Route as AppAufmassIndexRouteImport } from './routes/_app/aufmass/index'
@@ -53,10 +59,13 @@ import { Route as AppRechnungenKontoauszugRouteImport } from './routes/_app/rech
 import { Route as AppRechnungenOffenePostenRouteImport } from './routes/_app/rechnungen/offene-posten'
 import { Route as AppSubunternehmerIndexRouteImport } from './routes/_app/subunternehmer/index'
 import { Route as AppSubunternehmerSubIdRouteImport } from './routes/_app/subunternehmer/$subId'
+import { Route as AppTagesberichteTagesberichtIdRouteImport } from './routes/_app/tagesberichte/$tagesberichtId'
+import { Route as AppZeiterfassungDruckRouteImport } from './routes/_app/zeiterfassung_.druck'
 import { Route as AppAngeboteAngebotIdDruckRouteImport } from './routes/_app/angebote/$angebotId_.druck'
 import { Route as AppProtokolleProtokollIdDruckRouteImport } from './routes/_app/protokolle/$protokollId_.druck'
 import { Route as AppProtokolleVorlagenVorlageIdRouteImport } from './routes/_app/protokolle/vorlagen.$vorlageId'
 import { Route as AppRechnungenRechnungIdDruckRouteImport } from './routes/_app/rechnungen/$rechnungId_.druck'
+import { Route as AppTagesberichteTagesberichtIdDruckRouteImport } from './routes/_app/tagesberichte/$tagesberichtId_.druck'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -97,6 +106,11 @@ const WillkommenRoute = WillkommenRouteImport.update({
   path: '/willkommen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAppInstallierenRoute = AppAppInstallierenRouteImport.update({
+  id: '/app-installieren',
+  path: '/app-installieren',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAufgabenRoute = AppAufgabenRouteImport.update({
   id: '/aufgaben',
   path: '/aufgaben',
@@ -105,6 +119,11 @@ const AppAufgabenRoute = AppAufgabenRouteImport.update({
 const AppAuswertungRoute = AppAuswertungRouteImport.update({
   id: '/auswertung',
   path: '/auswertung',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBewertungenRoute = AppBewertungenRouteImport.update({
+  id: '/bewertungen',
+  path: '/bewertungen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -147,9 +166,19 @@ const AppMeineWocheRoute = AppMeineWocheRouteImport.update({
   path: '/meine-woche',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOnlineTermineRoute = AppOnlineTermineRouteImport.update({
+  id: '/online-termine',
+  path: '/online-termine',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPlanungRoute = AppPlanungRouteImport.update({
   id: '/planung',
   path: '/planung',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTagesroutenRoute = AppTagesroutenRouteImport.update({
+  id: '/tagesrouten',
+  path: '/tagesrouten',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWartungRoute = AppWartungRouteImport.update({
@@ -162,9 +191,19 @@ const AppZeiterfassungRoute = AppZeiterfassungRouteImport.update({
   path: '/zeiterfassung',
   getParentRoute: () => AppRoute,
 } as any)
+const BuchungTokenRoute = BuchungTokenRouteImport.update({
+  id: '/buchung/$token',
+  path: '/buchung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortalTokenRoute = PortalTokenRouteImport.update({
   id: '/portal/$token',
   path: '/portal/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TerminSlugRoute = TerminSlugRouteImport.update({
+  id: '/termin/$slug',
+  path: '/termin/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAngeboteIndexRoute = AppAngeboteIndexRouteImport.update({
@@ -281,6 +320,17 @@ const AppSubunternehmerSubIdRoute = AppSubunternehmerSubIdRouteImport.update({
   path: '/subunternehmer/$subId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTagesberichteTagesberichtIdRoute =
+  AppTagesberichteTagesberichtIdRouteImport.update({
+    id: '/tagesberichte/$tagesberichtId',
+    path: '/tagesberichte/$tagesberichtId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppZeiterfassungDruckRoute = AppZeiterfassungDruckRouteImport.update({
+  id: '/zeiterfassung_/druck',
+  path: '/zeiterfassung/druck',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAngeboteAngebotIdDruckRoute =
   AppAngeboteAngebotIdDruckRouteImport.update({
     id: '/angebote/$angebotId_/druck',
@@ -305,6 +355,12 @@ const AppRechnungenRechnungIdDruckRoute =
     path: '/rechnungen/$rechnungId/druck',
     getParentRoute: () => AppRoute,
   } as any)
+const AppTagesberichteTagesberichtIdDruckRoute =
+  AppTagesberichteTagesberichtIdDruckRouteImport.update({
+    id: '/tagesberichte/$tagesberichtId_/druck',
+    path: '/tagesberichte/$tagesberichtId/druck',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -314,8 +370,10 @@ export interface FileRoutesByFullPath {
   '/preise': typeof PreiseRoute
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
+  '/app-installieren': typeof AppAppInstallierenRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/auswertung': typeof AppAuswertungRoute
+  '/bewertungen': typeof AppBewertungenRoute
   '/dashboard': typeof AppDashboardRoute
   '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
@@ -324,10 +382,14 @@ export interface FileRoutesByFullPath {
   '/katalog': typeof AppKatalogRoute
   '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
+  '/online-termine': typeof AppOnlineTermineRoute
   '/planung': typeof AppPlanungRoute
+  '/tagesrouten': typeof AppTagesroutenRoute
   '/wartung': typeof AppWartungRoute
   '/zeiterfassung': typeof AppZeiterfassungRoute
+  '/buchung/$token': typeof BuchungTokenRoute
   '/portal/$token': typeof PortalTokenRoute
+  '/termin/$slug': typeof TerminSlugRoute
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
@@ -340,6 +402,8 @@ export interface FileRoutesByFullPath {
   '/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
   '/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
   '/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
+  '/tagesberichte/$tagesberichtId': typeof AppTagesberichteTagesberichtIdRoute
+  '/zeiterfassung/druck': typeof AppZeiterfassungDruckRoute
   '/angebote/': typeof AppAngeboteIndexRoute
   '/aufmass/': typeof AppAufmassIndexRoute
   '/auftraege/': typeof AppAuftraegeIndexRoute
@@ -354,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/protokolle/$protokollId/druck': typeof AppProtokolleProtokollIdDruckRoute
   '/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/rechnungen/$rechnungId/druck': typeof AppRechnungenRechnungIdDruckRoute
+  '/tagesberichte/$tagesberichtId/druck': typeof AppTagesberichteTagesberichtIdDruckRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -363,8 +428,10 @@ export interface FileRoutesByTo {
   '/preise': typeof PreiseRoute
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
+  '/app-installieren': typeof AppAppInstallierenRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/auswertung': typeof AppAuswertungRoute
+  '/bewertungen': typeof AppBewertungenRoute
   '/dashboard': typeof AppDashboardRoute
   '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
@@ -373,10 +440,14 @@ export interface FileRoutesByTo {
   '/katalog': typeof AppKatalogRoute
   '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
+  '/online-termine': typeof AppOnlineTermineRoute
   '/planung': typeof AppPlanungRoute
+  '/tagesrouten': typeof AppTagesroutenRoute
   '/wartung': typeof AppWartungRoute
   '/zeiterfassung': typeof AppZeiterfassungRoute
+  '/buchung/$token': typeof BuchungTokenRoute
   '/portal/$token': typeof PortalTokenRoute
+  '/termin/$slug': typeof TerminSlugRoute
   '/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
@@ -389,6 +460,8 @@ export interface FileRoutesByTo {
   '/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
   '/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
   '/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
+  '/tagesberichte/$tagesberichtId': typeof AppTagesberichteTagesberichtIdRoute
+  '/zeiterfassung/druck': typeof AppZeiterfassungDruckRoute
   '/angebote': typeof AppAngeboteIndexRoute
   '/aufmass': typeof AppAufmassIndexRoute
   '/auftraege': typeof AppAuftraegeIndexRoute
@@ -403,6 +476,7 @@ export interface FileRoutesByTo {
   '/protokolle/$protokollId/druck': typeof AppProtokolleProtokollIdDruckRoute
   '/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/rechnungen/$rechnungId/druck': typeof AppRechnungenRechnungIdDruckRoute
+  '/tagesberichte/$tagesberichtId/druck': typeof AppTagesberichteTagesberichtIdDruckRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -414,8 +488,10 @@ export interface FileRoutesById {
   '/preise': typeof PreiseRoute
   '/registrieren': typeof RegistrierenRoute
   '/willkommen': typeof WillkommenRoute
+  '/_app/app-installieren': typeof AppAppInstallierenRoute
   '/_app/aufgaben': typeof AppAufgabenRoute
   '/_app/auswertung': typeof AppAuswertungRoute
+  '/_app/bewertungen': typeof AppBewertungenRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/_app/einstellungen': typeof AppEinstellungenRoute
@@ -424,10 +500,14 @@ export interface FileRoutesById {
   '/_app/katalog': typeof AppKatalogRoute
   '/_app/kundenlinks': typeof AppKundenlinksRoute
   '/_app/meine-woche': typeof AppMeineWocheRoute
+  '/_app/online-termine': typeof AppOnlineTermineRoute
   '/_app/planung': typeof AppPlanungRoute
+  '/_app/tagesrouten': typeof AppTagesroutenRoute
   '/_app/wartung': typeof AppWartungRoute
   '/_app/zeiterfassung': typeof AppZeiterfassungRoute
+  '/buchung/$token': typeof BuchungTokenRoute
   '/portal/$token': typeof PortalTokenRoute
+  '/termin/$slug': typeof TerminSlugRoute
   '/_app/angebote/$angebotId': typeof AppAngeboteAngebotIdRoute
   '/_app/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/_app/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
@@ -440,6 +520,8 @@ export interface FileRoutesById {
   '/_app/rechnungen/kontoauszug': typeof AppRechnungenKontoauszugRoute
   '/_app/rechnungen/offene-posten': typeof AppRechnungenOffenePostenRoute
   '/_app/subunternehmer/$subId': typeof AppSubunternehmerSubIdRoute
+  '/_app/tagesberichte/$tagesberichtId': typeof AppTagesberichteTagesberichtIdRoute
+  '/_app/zeiterfassung_/druck': typeof AppZeiterfassungDruckRoute
   '/_app/angebote/': typeof AppAngeboteIndexRoute
   '/_app/aufmass/': typeof AppAufmassIndexRoute
   '/_app/auftraege/': typeof AppAuftraegeIndexRoute
@@ -454,6 +536,7 @@ export interface FileRoutesById {
   '/_app/protokolle/$protokollId_/druck': typeof AppProtokolleProtokollIdDruckRoute
   '/_app/protokolle/vorlagen/$vorlageId': typeof AppProtokolleVorlagenVorlageIdRoute
   '/_app/rechnungen/$rechnungId_/druck': typeof AppRechnungenRechnungIdDruckRoute
+  '/_app/tagesberichte/$tagesberichtId_/druck': typeof AppTagesberichteTagesberichtIdDruckRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -465,8 +548,10 @@ export interface FileRouteTypes {
     | '/preise'
     | '/registrieren'
     | '/willkommen'
+    | '/app-installieren'
     | '/aufgaben'
     | '/auswertung'
+    | '/bewertungen'
     | '/dashboard'
     | '/eingangsrechnungen'
     | '/einstellungen'
@@ -475,10 +560,14 @@ export interface FileRouteTypes {
     | '/katalog'
     | '/kundenlinks'
     | '/meine-woche'
+    | '/online-termine'
     | '/planung'
+    | '/tagesrouten'
     | '/wartung'
     | '/zeiterfassung'
+    | '/buchung/$token'
     | '/portal/$token'
+    | '/termin/$slug'
     | '/angebote/$angebotId'
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
@@ -491,6 +580,8 @@ export interface FileRouteTypes {
     | '/rechnungen/kontoauszug'
     | '/rechnungen/offene-posten'
     | '/subunternehmer/$subId'
+    | '/tagesberichte/$tagesberichtId'
+    | '/zeiterfassung/druck'
     | '/angebote/'
     | '/aufmass/'
     | '/auftraege/'
@@ -505,6 +596,7 @@ export interface FileRouteTypes {
     | '/protokolle/$protokollId/druck'
     | '/protokolle/vorlagen/$vorlageId'
     | '/rechnungen/$rechnungId/druck'
+    | '/tagesberichte/$tagesberichtId/druck'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -514,8 +606,10 @@ export interface FileRouteTypes {
     | '/preise'
     | '/registrieren'
     | '/willkommen'
+    | '/app-installieren'
     | '/aufgaben'
     | '/auswertung'
+    | '/bewertungen'
     | '/dashboard'
     | '/eingangsrechnungen'
     | '/einstellungen'
@@ -524,10 +618,14 @@ export interface FileRouteTypes {
     | '/katalog'
     | '/kundenlinks'
     | '/meine-woche'
+    | '/online-termine'
     | '/planung'
+    | '/tagesrouten'
     | '/wartung'
     | '/zeiterfassung'
+    | '/buchung/$token'
     | '/portal/$token'
+    | '/termin/$slug'
     | '/angebote/$angebotId'
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
@@ -540,6 +638,8 @@ export interface FileRouteTypes {
     | '/rechnungen/kontoauszug'
     | '/rechnungen/offene-posten'
     | '/subunternehmer/$subId'
+    | '/tagesberichte/$tagesberichtId'
+    | '/zeiterfassung/druck'
     | '/angebote'
     | '/aufmass'
     | '/auftraege'
@@ -554,6 +654,7 @@ export interface FileRouteTypes {
     | '/protokolle/$protokollId/druck'
     | '/protokolle/vorlagen/$vorlageId'
     | '/rechnungen/$rechnungId/druck'
+    | '/tagesberichte/$tagesberichtId/druck'
   id:
     | '__root__'
     | '/'
@@ -564,8 +665,10 @@ export interface FileRouteTypes {
     | '/preise'
     | '/registrieren'
     | '/willkommen'
+    | '/_app/app-installieren'
     | '/_app/aufgaben'
     | '/_app/auswertung'
+    | '/_app/bewertungen'
     | '/_app/dashboard'
     | '/_app/eingangsrechnungen'
     | '/_app/einstellungen'
@@ -574,10 +677,14 @@ export interface FileRouteTypes {
     | '/_app/katalog'
     | '/_app/kundenlinks'
     | '/_app/meine-woche'
+    | '/_app/online-termine'
     | '/_app/planung'
+    | '/_app/tagesrouten'
     | '/_app/wartung'
     | '/_app/zeiterfassung'
+    | '/buchung/$token'
     | '/portal/$token'
+    | '/termin/$slug'
     | '/_app/angebote/$angebotId'
     | '/_app/aufmass/$aufmassId'
     | '/_app/auftraege/$auftragId'
@@ -590,6 +697,8 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/kontoauszug'
     | '/_app/rechnungen/offene-posten'
     | '/_app/subunternehmer/$subId'
+    | '/_app/tagesberichte/$tagesberichtId'
+    | '/_app/zeiterfassung_/druck'
     | '/_app/angebote/'
     | '/_app/aufmass/'
     | '/_app/auftraege/'
@@ -604,6 +713,7 @@ export interface FileRouteTypes {
     | '/_app/protokolle/$protokollId_/druck'
     | '/_app/protokolle/vorlagen/$vorlageId'
     | '/_app/rechnungen/$rechnungId_/druck'
+    | '/_app/tagesberichte/$tagesberichtId_/druck'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -615,7 +725,9 @@ export interface RootRouteChildren {
   PreiseRoute: typeof PreiseRoute
   RegistrierenRoute: typeof RegistrierenRoute
   WillkommenRoute: typeof WillkommenRoute
+  BuchungTokenRoute: typeof BuchungTokenRoute
   PortalTokenRoute: typeof PortalTokenRoute
+  TerminSlugRoute: typeof TerminSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -676,6 +788,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WillkommenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/app-installieren': {
+      id: '/_app/app-installieren'
+      path: '/app-installieren'
+      fullPath: '/app-installieren'
+      preLoaderRoute: typeof AppAppInstallierenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/aufgaben': {
       id: '/_app/aufgaben'
       path: '/aufgaben'
@@ -688,6 +807,13 @@ declare module '@tanstack/react-router' {
       path: '/auswertung'
       fullPath: '/auswertung'
       preLoaderRoute: typeof AppAuswertungRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bewertungen': {
+      id: '/_app/bewertungen'
+      path: '/bewertungen'
+      fullPath: '/bewertungen'
+      preLoaderRoute: typeof AppBewertungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -746,11 +872,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMeineWocheRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/online-termine': {
+      id: '/_app/online-termine'
+      path: '/online-termine'
+      fullPath: '/online-termine'
+      preLoaderRoute: typeof AppOnlineTermineRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/planung': {
       id: '/_app/planung'
       path: '/planung'
       fullPath: '/planung'
       preLoaderRoute: typeof AppPlanungRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tagesrouten': {
+      id: '/_app/tagesrouten'
+      path: '/tagesrouten'
+      fullPath: '/tagesrouten'
+      preLoaderRoute: typeof AppTagesroutenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/wartung': {
@@ -767,11 +907,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppZeiterfassungRouteImport
       parentRoute: typeof AppRoute
     }
+    '/buchung/$token': {
+      id: '/buchung/$token'
+      path: '/buchung/$token'
+      fullPath: '/buchung/$token'
+      preLoaderRoute: typeof BuchungTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/portal/$token': {
       id: '/portal/$token'
       path: '/portal/$token'
       fullPath: '/portal/$token'
       preLoaderRoute: typeof PortalTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termin/$slug': {
+      id: '/termin/$slug'
+      path: '/termin/$slug'
+      fullPath: '/termin/$slug'
+      preLoaderRoute: typeof TerminSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/angebote/': {
@@ -928,6 +1082,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubunternehmerSubIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/tagesberichte/$tagesberichtId': {
+      id: '/_app/tagesberichte/$tagesberichtId'
+      path: '/tagesberichte/$tagesberichtId'
+      fullPath: '/tagesberichte/$tagesberichtId'
+      preLoaderRoute: typeof AppTagesberichteTagesberichtIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/zeiterfassung_/druck': {
+      id: '/_app/zeiterfassung_/druck'
+      path: '/zeiterfassung/druck'
+      fullPath: '/zeiterfassung/druck'
+      preLoaderRoute: typeof AppZeiterfassungDruckRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/angebote/$angebotId_/druck': {
       id: '/_app/angebote/$angebotId_/druck'
       path: '/angebote/$angebotId/druck'
@@ -956,12 +1124,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRechnungenRechnungIdDruckRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/tagesberichte/$tagesberichtId_/druck': {
+      id: '/_app/tagesberichte/$tagesberichtId_/druck'
+      path: '/tagesberichte/$tagesberichtId/druck'
+      fullPath: '/tagesberichte/$tagesberichtId/druck'
+      preLoaderRoute: typeof AppTagesberichteTagesberichtIdDruckRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppAppInstallierenRoute: typeof AppAppInstallierenRoute
   AppAufgabenRoute: typeof AppAufgabenRoute
   AppAuswertungRoute: typeof AppAuswertungRoute
+  AppBewertungenRoute: typeof AppBewertungenRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEingangsrechnungenRoute: typeof AppEingangsrechnungenRoute
   AppEinstellungenRoute: typeof AppEinstellungenRoute
@@ -970,7 +1147,9 @@ interface AppRouteChildren {
   AppKatalogRoute: typeof AppKatalogRoute
   AppKundenlinksRoute: typeof AppKundenlinksRoute
   AppMeineWocheRoute: typeof AppMeineWocheRoute
+  AppOnlineTermineRoute: typeof AppOnlineTermineRoute
   AppPlanungRoute: typeof AppPlanungRoute
+  AppTagesroutenRoute: typeof AppTagesroutenRoute
   AppWartungRoute: typeof AppWartungRoute
   AppZeiterfassungRoute: typeof AppZeiterfassungRoute
   AppAngeboteAngebotIdRoute: typeof AppAngeboteAngebotIdRoute
@@ -985,6 +1164,8 @@ interface AppRouteChildren {
   AppRechnungenKontoauszugRoute: typeof AppRechnungenKontoauszugRoute
   AppRechnungenOffenePostenRoute: typeof AppRechnungenOffenePostenRoute
   AppSubunternehmerSubIdRoute: typeof AppSubunternehmerSubIdRoute
+  AppTagesberichteTagesberichtIdRoute: typeof AppTagesberichteTagesberichtIdRoute
+  AppZeiterfassungDruckRoute: typeof AppZeiterfassungDruckRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
   AppAufmassIndexRoute: typeof AppAufmassIndexRoute
   AppAuftraegeIndexRoute: typeof AppAuftraegeIndexRoute
@@ -999,11 +1180,14 @@ interface AppRouteChildren {
   AppProtokolleProtokollIdDruckRoute: typeof AppProtokolleProtokollIdDruckRoute
   AppProtokolleVorlagenVorlageIdRoute: typeof AppProtokolleVorlagenVorlageIdRoute
   AppRechnungenRechnungIdDruckRoute: typeof AppRechnungenRechnungIdDruckRoute
+  AppTagesberichteTagesberichtIdDruckRoute: typeof AppTagesberichteTagesberichtIdDruckRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAppInstallierenRoute: AppAppInstallierenRoute,
   AppAufgabenRoute: AppAufgabenRoute,
   AppAuswertungRoute: AppAuswertungRoute,
+  AppBewertungenRoute: AppBewertungenRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEingangsrechnungenRoute: AppEingangsrechnungenRoute,
   AppEinstellungenRoute: AppEinstellungenRoute,
@@ -1012,7 +1196,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppKatalogRoute: AppKatalogRoute,
   AppKundenlinksRoute: AppKundenlinksRoute,
   AppMeineWocheRoute: AppMeineWocheRoute,
+  AppOnlineTermineRoute: AppOnlineTermineRoute,
   AppPlanungRoute: AppPlanungRoute,
+  AppTagesroutenRoute: AppTagesroutenRoute,
   AppWartungRoute: AppWartungRoute,
   AppZeiterfassungRoute: AppZeiterfassungRoute,
   AppAngeboteAngebotIdRoute: AppAngeboteAngebotIdRoute,
@@ -1027,6 +1213,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenKontoauszugRoute: AppRechnungenKontoauszugRoute,
   AppRechnungenOffenePostenRoute: AppRechnungenOffenePostenRoute,
   AppSubunternehmerSubIdRoute: AppSubunternehmerSubIdRoute,
+  AppTagesberichteTagesberichtIdRoute: AppTagesberichteTagesberichtIdRoute,
+  AppZeiterfassungDruckRoute: AppZeiterfassungDruckRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
   AppAufmassIndexRoute: AppAufmassIndexRoute,
   AppAuftraegeIndexRoute: AppAuftraegeIndexRoute,
@@ -1041,6 +1229,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppProtokolleProtokollIdDruckRoute: AppProtokolleProtokollIdDruckRoute,
   AppProtokolleVorlagenVorlageIdRoute: AppProtokolleVorlagenVorlageIdRoute,
   AppRechnungenRechnungIdDruckRoute: AppRechnungenRechnungIdDruckRoute,
+  AppTagesberichteTagesberichtIdDruckRoute:
+    AppTagesberichteTagesberichtIdDruckRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -1054,7 +1244,9 @@ const rootRouteChildren: RootRouteChildren = {
   PreiseRoute: PreiseRoute,
   RegistrierenRoute: RegistrierenRoute,
   WillkommenRoute: WillkommenRoute,
+  BuchungTokenRoute: BuchungTokenRoute,
   PortalTokenRoute: PortalTokenRoute,
+  TerminSlugRoute: TerminSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

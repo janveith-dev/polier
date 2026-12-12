@@ -9,6 +9,7 @@ import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
 import { dauer, uhrzeit } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
 import { laufendeUhrAbfrage, useUhrStarten, useZeitSpeichern } from './abfragen'
+import { PositionFeld } from './position-feld'
 
 /** Sekunden seit dem Beginn als 1:23:45 */
 function laufzeit(beginn: string, jetzt: number): string {
@@ -21,7 +22,8 @@ function laufzeit(beginn: string, jetzt: number): string {
 
 /**
  * Stempeluhr des angemeldeten Mitarbeiters: Start, mitlaufende Zeit, Stop mit
- * Pause und Tätigkeit. Je Person läuft höchstens eine Uhr.
+ * Pause, Tätigkeit und auf Wunsch der Position des Auftrags. Je Person läuft
+ * höchstens eine Uhr.
  */
 export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   const { mitarbeiter, abo } = useKontext()
@@ -31,6 +33,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   const speichern = useZeitSpeichern()
 
   const [auftrag, setAuftrag] = useState<string>(auftragId ?? '')
+  const [position, setPosition] = useState('')
   const [pause, setPause] = useState('0')
   const [taetigkeit, setTaetigkeit] = useState('')
   const [jetzt, setJetzt] = useState(() => Date.now())
@@ -46,6 +49,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   useEffect(() => {
     if (uhr) {
       setAuftrag(uhr.auftrag_id ?? '')
+      setPosition(uhr.angebot_position_id ?? '')
       setTaetigkeit(uhr.taetigkeit ?? '')
       setPause(String(uhr.pause_minuten))
     }
@@ -76,7 +80,13 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
     speichern.mutate(
       {
         id: uhr.id,
-        werte: { ende: ende.toISOString(), pause_minuten: pauseMinuten, taetigkeit: taetigkeit.trim() || null, auftrag_id: auftrag || null },
+        werte: {
+          ende: ende.toISOString(),
+          pause_minuten: pauseMinuten,
+          taetigkeit: taetigkeit.trim() || null,
+          auftrag_id: auftrag || null,
+          angebot_position_id: (auftrag && position) || null,
+        },
       },
       {
         onSuccess: () => {
@@ -84,6 +94,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
           toast.success(`Gestoppt: ${dauer(minuten)}`)
           setPause('0')
           setTaetigkeit('')
+          setPosition('')
         },
         onError: (e) => toast.error(e.message),
       },
@@ -91,7 +102,15 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   }
 
   const auftragFeld = (id: string) => (
-    <Auswahl id={id} value={auftrag} onChange={(e) => setAuftrag(e.target.value)}>
+    <Auswahl
+      id={id}
+      value={auftrag}
+      onChange={(e) => {
+        setAuftrag(e.target.value)
+        // Die Position gehört zum Auftrag: Mit ihm wechselt die Auswahl.
+        setPosition('')
+      }}
+    >
       <option value="">Ohne Auftrag</option>
       {uhr?.auftraege && !auftraege.some((a) => a.id === uhr.auftraege?.id) && (
         <option value={uhr.auftraege.id}>
@@ -121,6 +140,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
               </p>
             </div>
             <Feld label="Auftrag">{auftragFeld}</Feld>
+            <PositionFeld auftragId={auftrag} wert={position} onWert={setPosition} gross />
             <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3">
               <Feld label="Pause (Min.)">
                 {(id) => <Eingabe id={id} type="number" inputMode="numeric" min={0} step={5} value={pause} onChange={(e) => setPause(e.target.value)} className="zahl" />}

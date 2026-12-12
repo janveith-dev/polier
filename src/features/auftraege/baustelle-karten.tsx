@@ -12,7 +12,10 @@ import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Formular, type FeldDef } from '#/components/formular'
 import { Dateien } from '#/features/dateien/dateien'
 import { name } from '#/features/mitarbeiter/abfragen'
+import { auftragPositionenAbfrage } from '#/features/zeiten/abfragen'
+import { ZEIT_STATUS, istStundenEinheit, zeitStatus } from '#/features/zeiten/freigabe'
 import { datum, datumKurz, dauer, initialen, isoDatum, relativ, tageBis, uhrzeit } from '#/lib/format'
+import { menge } from '#/lib/geld'
 import { istBuero, useKontext } from '#/lib/kontext'
 import { TERMIN_ARTEN } from '#/lib/status'
 import {
@@ -235,6 +238,12 @@ export function ZeitenKarte({ auftragId }: { auftragId: string }) {
   const { mitarbeiter } = useKontext()
   const buero = istBuero(mitarbeiter.rolle)
   const { data: zeiten = [] } = useQuery(auftragZeitenAbfrage(auftragId))
+  // Die Namen der Positionen kommen aus der Datenbankfunktion: Monteure lesen keine Angebote.
+  const { data: positionen = [] } = useQuery(auftragPositionenAbfrage(auftragId))
+  const positionName = new Map(positionen.map((p) => [p.id, p.kurztext]))
+  // Für das Büro: Positionen, auf die schon gebucht wurde oder die in Stunden geplant sind.
+  const jePosition = buero ? positionen.filter((p) => p.stunden_ist > 0 || (istStundenEinheit(p.einheit) && p.leistungsart !== 'material')) : []
+  const ohnePosition = zeiten.reduce((s, z) => s + (z.angebot_position_id ? 0 : (z.minuten ?? 0)), 0)
   const [alle, setAlle] = useState(false)
 
   const jePerson = new Map<string, { name: string; farbe: string; minuten: number }>()
@@ -278,22 +287,67 @@ export function ZeitenKarte({ auftragId }: { auftragId: string }) {
             )}
           </div>
           <ul className="divide-y divide-linie">
-            {sichtbar.map((z) => (
-              <li key={z.id} className="flex items-start justify-between gap-3 px-5 py-2.5 text-sm">
-                <div className="min-w-0">
-                  <p className="zahl">
-                    {datumKurz(z.beginn)} {uhrzeit(z.beginn)}–{z.ende ? uhrzeit(z.ende) : ''}
-                  </p>
-                  <p className="truncate text-grau">{[buero ? name(z.mitarbeiter) : null, z.taetigkeit].filter(Boolean).join(' · ') || '–'}</p>
-                </div>
-                {z.ende ? <span className="zahl whitespace-nowrap">{dauer(z.minuten)}</span> : <Badge variante="signal">läuft</Badge>}
-              </li>
-            ))}
+            {sichtbar.map((z) => {
+              const position = z.angebot_position_id ? positionName.get(z.angebot_position_id) : undefined
+              const status = zeitStatus(z.status)
+              return (
+                <li key={z.id} className="flex items-start justify-between gap-3 px-5 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <p className="zahl">
+                      {datumKurz(z.beginn)} {uhrzeit(z.beginn)}–{z.ende ? uhrzeit(z.ende) : ''}
+                    </p>
+                    <p className="truncate text-grau">{[buero ? name(z.mitarbeiter) : null, z.taetigkeit].filter(Boolean).join(' · ') || '–'}</p>
+                    {position && (
+                      <p className="truncate text-grau" title={position}>
+                        Position: {position}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {z.ende ? <span className="zahl whitespace-nowrap">{dauer(z.minuten)}</span> : <Badge variante="signal">läuft</Badge>}
+                    {z.ende && status !== 'offen' && <Badge variante={ZEIT_STATUS[status].variante}>{ZEIT_STATUS[status].label}</Badge>}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
           {zeiten.length > 6 && (
             <button className="w-full border-t border-linie px-5 py-2.5 text-sm font-semibold text-grau hover:text-graphit" onClick={() => setAlle(!alle)}>
               {alle ? 'Weniger zeigen' : `Alle ${zeiten.length} Einträge zeigen`}
             </button>
+          )}
+          {jePosition.length > 0 && (
+            <div className="border-t border-linie px-5 py-4" data-testid="stunden-je-position">
+              <div className="eyebrow">Stunden je Position</div>
+              <ul className="mt-2 flex flex-col gap-2 text-sm">
+                {jePosition.map((p) => {
+                  const geplant = istStundenEinheit(p.einheit) ? p.menge : null
+                  const drueber = geplant !== null && p.stunden_ist > geplant
+                  return (
+                    <li key={p.id}>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 break-words">{p.kurztext}</span>
+                        <span className={cn('zahl shrink-0 whitespace-nowrap', drueber && 'font-semibold text-fehler')}>
+                          {menge(p.stunden_ist)}
+                          {geplant !== null && ` von ${menge(geplant)}`} Std
+                        </span>
+                      </div>
+                      {geplant !== null && geplant > 0 && (
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-linie" aria-hidden>
+                          <div className={cn('h-full rounded-full', drueber ? 'bg-fehler' : 'bg-stahl')} style={{ width: `${Math.min(100, (p.stunden_ist / geplant) * 100)}%` }} />
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+                {ohnePosition > 0 && (
+                  <li className="flex items-baseline justify-between gap-3 text-grau">
+                    <span>Ohne Position</span>
+                    <span className="zahl shrink-0 whitespace-nowrap">{menge(ohnePosition / 60)} Std</span>
+                  </li>
+                )}
+              </ul>
+            </div>
           )}
         </>
       )}

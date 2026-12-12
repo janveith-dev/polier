@@ -46,7 +46,10 @@ export const rechnungAbfrage = (id: string) =>
       const storno_von = rechnung.storno_von_id
         ? (await supabase.from('rechnungen').select('id, nummer, datum, typ').eq('id', rechnung.storno_von_id).maybeSingle()).data
         : null
-      return { ...rechnung, storno_von }
+      const bezug = rechnung.bezug_rechnung_id
+        ? (await supabase.from('rechnungen').select('id, nummer, datum, typ').eq('id', rechnung.bezug_rechnung_id).maybeSingle()).data
+        : null
+      return { ...rechnung, storno_von, bezug }
     },
   })
 
@@ -76,12 +79,52 @@ export const stornoZuAbfrage = (rechnungId: string) =>
     queryFn: async () => (await supabase.from('rechnungen').select('id, nummer').eq('storno_von_id', rechnungId).maybeSingle()).data,
   })
 
+/** Gutschriften, die an dieser Rechnung hängen. */
+export const gutschriftenZuAbfrage = (rechnungId: string) =>
+  queryOptions({
+    queryKey: ['rechnungen', rechnungId, 'gutschriften'],
+    queryFn: async () =>
+      daten(
+        await supabase
+          .from('rechnungen')
+          .select('id, nummer, titel, status, brutto_cents, forderung_cents, bezahlt_cents, datum')
+          .eq('bezug_rechnung_id', rechnungId)
+          .eq('typ', 'gutschrift')
+          .order('erstellt_am'),
+      ),
+  })
+
+/** Änderungs- und Buchungsverlauf einer Rechnung, neueste zuerst. */
+export const rechnungVerlaufAbfrage = (rechnungId: string) =>
+  queryOptions({
+    queryKey: ['rechnungen', rechnungId, 'verlauf'],
+    queryFn: async () => daten(await supabase.rpc('rechnung_verlauf', { p_rechnung_id: rechnungId })),
+  })
+
+/** Festgeschriebene Rechnungen mit offener Forderung, offenem Guthaben (Gutschrift) oder offenem Einbehalt. */
+export const offenePostenAbfrage = queryOptions({
+  queryKey: ['rechnungen', 'posten'],
+  queryFn: async () =>
+    daten(
+      await supabase
+        .from('rechnungen')
+        .select(
+          'id, nummer, typ, titel, datum, faellig_am, forderung_cents, bezahlt_cents, einbehalt_cents, einbehalt_bezahlt_cents, einbehalt_faellig_am, mahnstufe, status, kunde_id, kunden(anzeigename)',
+        )
+        .not('festgeschrieben_am', 'is', null)
+        .neq('status', 'storniert')
+        .or('status.in.(offen,teilbezahlt),einbehalt_cents.gt.0')
+        .order('faellig_am', { ascending: true, nullsFirst: false }),
+    ),
+})
+
 export function rechnungPositionenApi(rechnungId: string): PositionenApi {
-  // Rechnungen kennen keine Bedarfspositionen.
-  const ohneOptional = <T extends { optional?: boolean }>({ optional: _optional, ...rest }: T) => rest
+  // Rechnungen kennen weder Bedarfspositionen noch eine Kalkulation.
+  const NUR_ANGEBOT = ['optional', 'alternativ', 'ek_cents', 'aufschlag_prozent', 'minuten', 'unter']
+  const nurRechnung = (werte: Partial<Omit<BelegPosition, 'id'>>) => Object.fromEntries(Object.entries(werte).filter(([k]) => !NUR_ANGEBOT.includes(k))) as Omit<Partial<BelegPosition>, 'id' | 'optional' | 'alternativ' | 'ek_cents' | 'aufschlag_prozent' | 'minuten' | 'unter'>
   return {
-    anlegen: async (werte) => daten(await supabase.from('rechnung_positionen').insert({ ...ohneOptional(werte), rechnung_id: rechnungId }).select().single()),
-    aendern: async (id, werte) => daten(await supabase.from('rechnung_positionen').update(ohneOptional(werte)).eq('id', id).select('id')),
+    anlegen: async (werte) => daten(await supabase.from('rechnung_positionen').insert({ ...nurRechnung(werte), rechnung_id: rechnungId }).select().single()),
+    aendern: async (id, werte) => daten(await supabase.from('rechnung_positionen').update(nurRechnung(werte)).eq('id', id).select('id')),
     loeschen: async (id) => daten(await supabase.from('rechnung_positionen').delete().eq('id', id).select('id')),
   }
 }
@@ -107,12 +150,14 @@ export function empfaengerVon(rechnung: Pick<Rechnung, 'empfaenger'>, kunde: Zei
 
 /** Daten für den XRechnung-Export einer festgeschriebenen Rechnung. */
 export function erechnungDaten(
-  rechnung: Rechnung & { storno_von?: { nummer: string | null; datum: string } | null },
+  rechnung: Rechnung & { storno_von?: { nummer: string | null; datum: string } | null; bezug?: { nummer: string | null; datum: string } | null },
   positionen: readonly BelegPosition[],
   ansprechpartner: string,
 ): ERechnungDaten {
   const a = (rechnung.absender ?? {}) as BelegPartei & { land?: string }
   const e = (rechnung.empfaenger ?? {}) as EmpfaengerAbbild
+  // Storno und Gutschrift nennen beide die Rechnung, auf die sie sich beziehen.
+  const bezug = rechnung.storno_von ?? rechnung.bezug
   return {
     nummer: rechnung.nummer ?? '',
     typ: rechnung.typ,
@@ -143,7 +188,9 @@ export function erechnungDaten(
     kontoinhaber: a.name,
     positionen,
     abschlaege_brutto_cents: rechnung.abschlaege_netto_cents + rechnung.abschlaege_ust_cents,
-    storno_von: rechnung.storno_von?.nummer ? { nummer: rechnung.storno_von.nummer, datum: rechnung.storno_von.datum } : null,
+    storno_von: bezug?.nummer ? { nummer: bezug.nummer, datum: bezug.datum } : null,
+    skonto: rechnung.skonto_prozent && rechnung.skonto_tage ? { prozent: rechnung.skonto_prozent, tage: rechnung.skonto_tage } : null,
+    einbehalt: rechnung.einbehalt_cents > 0 ? { cents: rechnung.einbehalt_cents, faellig_am: rechnung.einbehalt_faellig_am } : null,
   }
 }
 

@@ -55,9 +55,11 @@ export const angebotPortalAbfrage = (angebotId: string) =>
 
 /** Schreibzugriffe des Positionseditors auf angebot_positionen. */
 export function angebotPositionenApi(angebotId: string): PositionenApi {
+  // Der Bezug zur Angebotsposition gehört nur an Rechnungszeilen, `unter` gibt es nur in der Anzeige.
+  const nurAngebot = ({ angebot_position_id: _b, unter: _u, ...rest }: Partial<Omit<BelegPosition, 'id'>>) => rest
   return {
-    anlegen: async (werte) => daten(await supabase.from('angebot_positionen').insert({ ...werte, angebot_id: angebotId }).select().single()),
-    aendern: async (id, werte) => daten(await supabase.from('angebot_positionen').update(werte).eq('id', id).select('id')),
+    anlegen: async (werte) => daten(await supabase.from('angebot_positionen').insert({ ...nurAngebot(werte), angebot_id: angebotId }).select().single()),
+    aendern: async (id, werte) => daten(await supabase.from('angebot_positionen').update(nurAngebot(werte)).eq('id', id).select('id')),
     loeschen: async (id) => daten(await supabase.from('angebot_positionen').delete().eq('id', id).select('id')),
   }
 }
