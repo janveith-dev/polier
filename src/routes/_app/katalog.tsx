@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ClipboardList, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ClipboardList, MoreHorizontal, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, Laden, Leer, Menue, MenuePunkt, Reiter, Seitenkopf, Tabelle, Td, Th } from '#/components/ui/bausteine'
 import { Auswahl, Eingabe } from '#/components/ui/eingabe'
-import { Knopf } from '#/components/ui/knopf'
+import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { katalogAbfrage, katalogSetsAbfrage, marge, useKatalogLoeschen, useStarterKatalogLaden, type KatalogPosition } from '#/features/katalog/abfragen'
 import { SetsReiter } from '#/features/katalog/sets'
@@ -110,10 +110,16 @@ function Katalog() {
               Neues Set
             </Knopf>
           ) : (
-            <Knopf onClick={() => setDialog({ offen: true })}>
-              <Plus className="h-4 w-4" />
-              Neue Leistung
-            </Knopf>
+            <>
+              <KnopfLink to="/katalog/import" variante="sekundaer" aria-label="Importieren" className="max-sm:w-10 max-sm:px-0">
+                <Upload className="h-4 w-4" />
+                <span className="max-sm:hidden">Importieren</span>
+              </KnopfLink>
+              <Knopf onClick={() => setDialog({ offen: true })}>
+                <Plus className="h-4 w-4" />
+                Neue Leistung
+              </Knopf>
+            </>
           ))
         }
       />

@@ -45,8 +45,10 @@ import { Route as AppAuftraegeIndexRouteImport } from './routes/_app/auftraege/i
 import { Route as AppAuftraegeAuftragIdRouteImport } from './routes/_app/auftraege/$auftragId'
 import { Route as AppBestellungenIndexRouteImport } from './routes/_app/bestellungen/index'
 import { Route as AppBestellungenBestellungIdRouteImport } from './routes/_app/bestellungen/$bestellungId'
+import { Route as AppKatalogImportRouteImport } from './routes/_app/katalog_.import'
 import { Route as AppKundenIndexRouteImport } from './routes/_app/kunden/index'
 import { Route as AppKundenKundeIdRouteImport } from './routes/_app/kunden/$kundeId'
+import { Route as AppKundenImportRouteImport } from './routes/_app/kunden/import'
 import { Route as AppObjekteIndexRouteImport } from './routes/_app/objekte/index'
 import { Route as AppObjekteObjektIdRouteImport } from './routes/_app/objekte/$objektId'
 import { Route as AppPipelineIndexRouteImport } from './routes/_app/pipeline/index'
@@ -247,6 +249,11 @@ const AppBestellungenBestellungIdRoute =
     path: '/bestellungen/$bestellungId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppKatalogImportRoute = AppKatalogImportRouteImport.update({
+  id: '/katalog_/import',
+  path: '/katalog/import',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKundenIndexRoute = AppKundenIndexRouteImport.update({
   id: '/kunden/',
   path: '/kunden/',
@@ -255,6 +262,11 @@ const AppKundenIndexRoute = AppKundenIndexRouteImport.update({
 const AppKundenKundeIdRoute = AppKundenKundeIdRouteImport.update({
   id: '/kunden/$kundeId',
   path: '/kunden/$kundeId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKundenImportRoute = AppKundenImportRouteImport.update({
+  id: '/kunden/import',
+  path: '/kunden/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppObjekteIndexRoute = AppObjekteIndexRouteImport.update({
@@ -394,7 +406,9 @@ export interface FileRoutesByFullPath {
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
+  '/katalog/import': typeof AppKatalogImportRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/kunden/import': typeof AppKundenImportRoute
   '/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
@@ -452,7 +466,9 @@ export interface FileRoutesByTo {
   '/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
+  '/katalog/import': typeof AppKatalogImportRoute
   '/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/kunden/import': typeof AppKundenImportRoute
   '/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
@@ -512,7 +528,9 @@ export interface FileRoutesById {
   '/_app/aufmass/$aufmassId': typeof AppAufmassAufmassIdRoute
   '/_app/auftraege/$auftragId': typeof AppAuftraegeAuftragIdRoute
   '/_app/bestellungen/$bestellungId': typeof AppBestellungenBestellungIdRoute
+  '/_app/katalog_/import': typeof AppKatalogImportRoute
   '/_app/kunden/$kundeId': typeof AppKundenKundeIdRoute
+  '/_app/kunden/import': typeof AppKundenImportRoute
   '/_app/objekte/$objektId': typeof AppObjekteObjektIdRoute
   '/_app/pipeline/$anfrageId': typeof AppPipelineAnfrageIdRoute
   '/_app/protokolle/$protokollId': typeof AppProtokolleProtokollIdRoute
@@ -572,7 +590,9 @@ export interface FileRouteTypes {
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
     | '/bestellungen/$bestellungId'
+    | '/katalog/import'
     | '/kunden/$kundeId'
+    | '/kunden/import'
     | '/objekte/$objektId'
     | '/pipeline/$anfrageId'
     | '/protokolle/$protokollId'
@@ -630,7 +650,9 @@ export interface FileRouteTypes {
     | '/aufmass/$aufmassId'
     | '/auftraege/$auftragId'
     | '/bestellungen/$bestellungId'
+    | '/katalog/import'
     | '/kunden/$kundeId'
+    | '/kunden/import'
     | '/objekte/$objektId'
     | '/pipeline/$anfrageId'
     | '/protokolle/$protokollId'
@@ -689,7 +711,9 @@ export interface FileRouteTypes {
     | '/_app/aufmass/$aufmassId'
     | '/_app/auftraege/$auftragId'
     | '/_app/bestellungen/$bestellungId'
+    | '/_app/katalog_/import'
     | '/_app/kunden/$kundeId'
+    | '/_app/kunden/import'
     | '/_app/objekte/$objektId'
     | '/_app/pipeline/$anfrageId'
     | '/_app/protokolle/$protokollId'
@@ -984,6 +1008,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBestellungenBestellungIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/katalog_/import': {
+      id: '/_app/katalog_/import'
+      path: '/katalog/import'
+      fullPath: '/katalog/import'
+      preLoaderRoute: typeof AppKatalogImportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kunden/': {
       id: '/_app/kunden/'
       path: '/kunden'
@@ -996,6 +1027,13 @@ declare module '@tanstack/react-router' {
       path: '/kunden/$kundeId'
       fullPath: '/kunden/$kundeId'
       preLoaderRoute: typeof AppKundenKundeIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kunden/import': {
+      id: '/_app/kunden/import'
+      path: '/kunden/import'
+      fullPath: '/kunden/import'
+      preLoaderRoute: typeof AppKundenImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/objekte/': {
@@ -1156,7 +1194,9 @@ interface AppRouteChildren {
   AppAufmassAufmassIdRoute: typeof AppAufmassAufmassIdRoute
   AppAuftraegeAuftragIdRoute: typeof AppAuftraegeAuftragIdRoute
   AppBestellungenBestellungIdRoute: typeof AppBestellungenBestellungIdRoute
+  AppKatalogImportRoute: typeof AppKatalogImportRoute
   AppKundenKundeIdRoute: typeof AppKundenKundeIdRoute
+  AppKundenImportRoute: typeof AppKundenImportRoute
   AppObjekteObjektIdRoute: typeof AppObjekteObjektIdRoute
   AppPipelineAnfrageIdRoute: typeof AppPipelineAnfrageIdRoute
   AppProtokolleProtokollIdRoute: typeof AppProtokolleProtokollIdRoute
@@ -1205,7 +1245,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAufmassAufmassIdRoute: AppAufmassAufmassIdRoute,
   AppAuftraegeAuftragIdRoute: AppAuftraegeAuftragIdRoute,
   AppBestellungenBestellungIdRoute: AppBestellungenBestellungIdRoute,
+  AppKatalogImportRoute: AppKatalogImportRoute,
   AppKundenKundeIdRoute: AppKundenKundeIdRoute,
+  AppKundenImportRoute: AppKundenImportRoute,
   AppObjekteObjektIdRoute: AppObjekteObjektIdRoute,
   AppPipelineAnfrageIdRoute: AppPipelineAnfrageIdRoute,
   AppProtokolleProtokollIdRoute: AppProtokolleProtokollIdRoute,

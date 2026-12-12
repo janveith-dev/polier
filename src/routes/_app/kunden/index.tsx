@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Search, Users } from 'lucide-react'
+import { Plus, Search, Upload, Users } from 'lucide-react'
 import { Karte, Laden, Leer, Seitenkopf, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Eingabe } from '#/components/ui/eingabe'
-import { Knopf } from '#/components/ui/knopf'
+import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { KundeDialog } from '#/features/kunden/kunde-dialog'
 import { kundenAbfrage } from '#/features/kunden/abfragen'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -38,10 +38,16 @@ function KundenListe() {
         untertitel={kunden ? `${kunden.length} ${kunden.length === 1 ? 'Kunde' : 'Kunden'}` : undefined}
         aktionen={
           darfAnlegen && (
-            <Knopf onClick={() => setNeu(true)}>
-              <Plus className="h-4 w-4" />
-              Neuer Kunde
-            </Knopf>
+            <>
+              <KnopfLink to="/kunden/import" variante="sekundaer" aria-label="Importieren" className="max-sm:w-10 max-sm:px-0">
+                <Upload className="h-4 w-4" />
+                <span className="max-sm:hidden">Importieren</span>
+              </KnopfLink>
+              <Knopf onClick={() => setNeu(true)}>
+                <Plus className="h-4 w-4" />
+                Neuer Kunde
+              </Knopf>
+            </>
           )
         }
       />
