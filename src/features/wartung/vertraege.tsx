@@ -1,44 +1,62 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { addMonths } from 'date-fns'
-import { CheckCheck, History, MoreHorizontal, Pencil, Plus, Trash2, Wrench } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, CheckCheck, History, ListChecks, MoreHorizontal, Pencil, Plus, Send, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, Laden, Leer, Meldung, Menue, MenuePunkt, MenueTrenner, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Auswahl, BetragEingabe, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Formular, type FeldDef } from '#/components/formular'
+import { AufgabeDialog } from '#/features/aufgaben/aufgabe-dialog'
 import { objekteAbfrage } from '#/features/kunden/abfragen'
 import { KundeWahl } from '#/features/kunden/kunde-wahl'
 import { name } from '#/features/mitarbeiter/abfragen'
+import { NachrichtDialog } from '#/features/nachrichten/nachricht-dialog'
 import { cn } from '#/lib/cn'
-import { datum, isoDatum } from '#/lib/format'
+import { datum, datumZeit, isoDatum, uhrzeit } from '#/lib/format'
 import { euro } from '#/lib/geld'
 import { istBuero, useKontext } from '#/lib/kontext'
 import {
   anlagenAbfrage,
   intervallText,
+  terminGeplant,
   useVertragLoeschen,
   useVertragSpeichern,
   useWartungErledigen,
+  verbrauchteTermine,
   vertraegeAbfrage,
   wartungAmpel,
+  wartungBezuegeAbfrage,
   wartungenAbfrage,
   type Vertrag,
 } from './abfragen'
 import { AnlageDialog } from './anlagen'
+import { WartungPlanenDialog } from './planen'
+import { terminZurWartung } from './planung'
 
 // --- Wartung erledigt --------------------------------------------------------
 
-type ErledigtWerte = { datum: string | null; notiz: string | null }
-
-const ERLEDIGT_FELDER: FeldDef<ErledigtWerte>[] = [
-  { name: 'datum', label: 'Durchgeführt am', art: 'datum', pflicht: true, spalten: 2 },
-  { name: 'notiz', label: 'Notiz', art: 'mehrzeilig', platzhalter: 'Was wurde gemacht, was ist aufgefallen?' },
-]
+type ErledigtWerte = { datum: string | null; notiz: string | null; protokoll_id: string | null; auftrag_id: string | null }
 
 function ErledigtDialog({ vertrag, onZu }: { vertrag: Vertrag | null; onZu: () => void }) {
   const erledigen = useWartungErledigen()
+  const { data: bezuege } = useQuery({ ...wartungBezuegeAbfrage(vertrag?.kunde_id ?? ''), enabled: vertrag !== null })
+  const protokolle = bezuege?.protokolle ?? []
+  const auftraege = bezuege?.auftraege ?? []
+  // Protokoll und Auftrag stehen nur zur Wahl, wenn es beim Kunden welche gibt.
+  const felder: FeldDef<ErledigtWerte>[] = [
+    { name: 'datum', label: 'Durchgeführt am', art: 'datum', pflicht: true, spalten: 2 },
+    { name: 'notiz', label: 'Notiz', art: 'mehrzeilig', platzhalter: 'Was wurde gemacht, was ist aufgefallen?' },
+    ...(protokolle.length > 0
+      ? [{ name: 'protokoll_id', label: 'Protokoll dazu', art: 'auswahl', spalten: 2, optionen: protokolle.map((p) => ({ wert: p.id, label: `${p.titel} · ${datum(p.durchgefuehrt_am)}` })) } satisfies FeldDef<ErledigtWerte>]
+      : []),
+    ...(auftraege.length > 0
+      ? [{ name: 'auftrag_id', label: 'Auftrag dazu', art: 'auswahl', spalten: 2, optionen: auftraege.map((a) => ({ wert: a.id, label: `${a.nummer} · ${a.titel}` })) } satisfies FeldDef<ErledigtWerte>]
+      : []),
+  ]
+  const terminHeute = vertrag ? terminZurWartung(vertrag.termine, verbrauchteTermine(vertrag), isoDatum()) : null
   return (
     <Dialog
       offen={vertrag !== null}
@@ -50,19 +68,27 @@ function ErledigtDialog({ vertrag, onZu }: { vertrag: Vertrag | null; onZu: () =
       {vertrag && (
         <Formular
           key={vertrag.id}
-          felder={ERLEDIGT_FELDER}
-          start={{ datum: isoDatum(), notiz: null }}
+          felder={felder}
+          start={{ datum: isoDatum(), notiz: null, protokoll_id: null, auftrag_id: null }}
           absenden="Eintragen"
           onAbbrechen={onZu}
           zusatz={
             <p className="mt-3 text-sm text-grau">
               Polier setzt die nächste Fälligkeit auf das Datum plus {vertrag.intervall_monate} {vertrag.intervall_monate === 1 ? 'Monat' : 'Monate'}.
+              {terminHeute && ` Der Termin vom ${datumZeit(terminHeute.beginn)} aus der Plantafel wird dazu vermerkt.`}
             </p>
           }
           onAbsenden={async (werte) => {
             if (!werte.datum) throw new Error('Das Datum fehlt.')
             if (werte.datum > isoDatum()) throw new Error('Das Datum liegt in der Zukunft.')
-            await erledigen.mutateAsync({ vertrag_id: vertrag.id, datum: werte.datum, notiz: werte.notiz })
+            await erledigen.mutateAsync({
+              vertrag_id: vertrag.id,
+              datum: werte.datum,
+              notiz: werte.notiz,
+              termin_id: terminZurWartung(vertrag.termine, verbrauchteTermine(vertrag), werte.datum)?.id ?? null,
+              protokoll_id: werte.protokoll_id,
+              auftrag_id: werte.auftrag_id,
+            })
             toast.success(`Wartung eingetragen. Nächste Fälligkeit: ${datum(addMonths(new Date(werte.datum), vertrag.intervall_monate))}`)
             onZu()
           }}
@@ -96,6 +122,21 @@ function HistorieDialog({ vertrag, onZu }: { vertrag: Vertrag | null; onZu: () =
                 <span className="text-grau"> · {name(w.mitarbeiter)}</span>
               </p>
               {w.notiz && <p className="mt-0.5 whitespace-pre-wrap">{w.notiz}</p>}
+              {(w.termine || w.protokolle || w.auftraege) && (
+                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
+                  {w.termine && <span className="text-grau">Termin {datumZeit(w.termine.beginn)}</span>}
+                  {w.protokolle && (
+                    <Link to="/protokolle/$protokollId" params={{ protokollId: w.protokolle.id }} className="font-semibold text-stahl hover:underline">
+                      Protokoll: {w.protokolle.titel}
+                    </Link>
+                  )}
+                  {w.auftraege && (
+                    <Link to="/auftraege/$auftragId" params={{ auftragId: w.auftraege.id }} className="font-semibold text-stahl hover:underline">
+                      Auftrag <span className="zahl">{w.auftraege.nummer}</span>
+                    </Link>
+                  )}
+                </p>
+              )}
             </li>
           ))}
         </ol>
@@ -262,6 +303,20 @@ function VertragDialog({ offen, onOffen, vertrag }: { offen: boolean; onOffen: (
 
 // --- Liste ------------------------------------------------------------------
 
+/** Steht für den Vertrag ein Termin in der Plantafel, zeigt die Zeile, wann. */
+function TerminZeile({ vertrag, className }: { vertrag: Vertrag; className?: string }) {
+  const termin = terminGeplant(vertrag)
+  if (!termin) return null
+  return (
+    <span className={cn('flex items-center gap-1.5 text-sm font-semibold text-stahl', className)}>
+      <CalendarCheck className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+      <span>
+        Termin <span className="zahl">{datum(termin.beginn)}</span>, <span className="zahl">{uhrzeit(termin.beginn)}</span> Uhr
+      </span>
+    </span>
+  )
+}
+
 export function VertraegeReiter() {
   const { mitarbeiter, abo } = useKontext()
   const buero = istBuero(mitarbeiter.rolle)
@@ -273,6 +328,9 @@ export function VertraegeReiter() {
   const [erledigt, setErledigt] = useState<Vertrag | null>(null)
   const [historie, setHistorie] = useState<Vertrag | null>(null)
   const [zuLoeschen, setZuLoeschen] = useState<Vertrag | null>(null)
+  const [planen, setPlanen] = useState<Vertrag | null>(null)
+  const [wiedervorlage, setWiedervorlage] = useState<Vertrag | null>(null)
+  const [nachricht, setNachricht] = useState<Vertrag | null>(null)
   const oeffnen = (vertrag?: Vertrag) => setDialog((alt) => ({ offen: true, vertrag, schluessel: alt.schluessel + 1 }))
 
   const alle = vertraege ?? []
@@ -299,8 +357,22 @@ export function VertraegeReiter() {
         <MenuePunkt icon={History} onSelect={() => setHistorie(v)}>
           Historie
         </MenuePunkt>
+        {darfVerwalten && v.aktiv && (
+          <>
+            <MenuePunkt icon={CalendarPlus} onSelect={() => setPlanen(v)}>
+              {terminGeplant(v) ? 'Termin ändern' : 'Termin planen'}
+            </MenuePunkt>
+            <MenuePunkt icon={Send} onSelect={() => setNachricht(v)}>
+              Kunde benachrichtigen
+            </MenuePunkt>
+            <MenuePunkt icon={ListChecks} onSelect={() => setWiedervorlage(v)}>
+              Wiedervorlage
+            </MenuePunkt>
+          </>
+        )}
         {darfVerwalten && (
           <>
+            <MenueTrenner />
             <MenuePunkt icon={Pencil} onSelect={() => oeffnen(v)}>
               Bearbeiten
             </MenuePunkt>
@@ -374,6 +446,7 @@ export function VertraegeReiter() {
                         <Td className="whitespace-nowrap">
                           {v.aktiv ? <Badge variante={ampel.variante}>{ampel.text}</Badge> : <Badge>Beendet</Badge>}
                           {v.aktiv && ampel.stufe !== 2 && <span className="zahl ml-2 text-sm text-grau">{datum(v.naechste_faelligkeit)}</span>}
+                          {v.aktiv && <TerminZeile vertrag={v} className="mt-1" />}
                         </Td>
                         <Td>
                           <span className="font-semibold">{v.bezeichnung}</span>
@@ -410,6 +483,7 @@ export function VertraegeReiter() {
                       {v.aktiv ? <Badge variante={ampel.variante}>{ampel.text}</Badge> : <Badge>Beendet</Badge>}
                       {v.aktiv && ampel.stufe !== 2 && <span className="zahl text-sm text-grau">{datum(v.naechste_faelligkeit)}</span>}
                     </div>
+                    {v.aktiv && <TerminZeile vertrag={v} className="mt-1" />}
                     <p className="mt-1.5 font-semibold">{v.bezeichnung}</p>
                     <p className="text-sm text-grau">
                       {[v.kunden?.anzeigename, v.objekte?.bezeichnung ?? v.kunden?.ort, v.anlagen?.bezeichnung].filter(Boolean).join(' · ')}
@@ -431,6 +505,29 @@ export function VertraegeReiter() {
 
       <VertragDialog key={dialog.schluessel} offen={dialog.offen} onOffen={(offen) => setDialog((alt) => ({ ...alt, offen }))} vertrag={dialog.vertrag} />
       <ErledigtDialog vertrag={erledigt} onZu={() => setErledigt(null)} />
+      <WartungPlanenDialog vertrag={planen} onZu={() => setPlanen(null)} />
+      <AufgabeDialog
+        offen={wiedervorlage !== null}
+        onOffen={(offen) => !offen && setWiedervorlage(null)}
+        vorgabe={
+          wiedervorlage
+            ? {
+                titel: `Wartung: ${wiedervorlage.bezeichnung}${wiedervorlage.kunden?.anzeigename ? ` bei ${wiedervorlage.kunden.anzeigename}` : ''}`,
+                art: 'aufgabe',
+                kunde_id: wiedervorlage.kunde_id,
+                wartungsvertrag_id: wiedervorlage.id,
+              }
+            : undefined
+        }
+      />
+      <NachrichtDialog
+        bezug={
+          nachricht
+            ? { kundeId: nachricht.kunde_id, anlass: 'wartung', titel: nachricht.bezeichnung, datum: nachricht.naechste_faelligkeit, termin: terminGeplant(nachricht)?.beginn }
+            : null
+        }
+        onZu={() => setNachricht(null)}
+      />
       <HistorieDialog vertrag={historie} onZu={() => setHistorie(null)} />
       <Bestaetigen
         offen={zuLoeschen !== null}

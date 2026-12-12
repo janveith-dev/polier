@@ -6,7 +6,7 @@ import { kundenAuswahlAbfrage } from '#/features/kunden/abfragen'
 import { mitarbeiterAbfrage } from '#/features/mitarbeiter/abfragen'
 import { isoDatum } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
-import { AUFGABEN_ARTEN, useAufgabeSpeichern, type Aufgabe } from './abfragen'
+import { AUFGABEN_ARTEN, useAufgabeSpeichern, type Aufgabe, type AufgabenArt } from './abfragen'
 
 type Werte = {
   titel: string
@@ -17,7 +17,18 @@ type Werte = {
   notiz: string | null
 }
 
-export function AufgabeDialog({ offen, onOffen, aufgabe }: { offen: boolean; onOffen: (o: boolean) => void; aufgabe?: Aufgabe }) {
+/** Womit eine neue Aufgabe vorbelegt wird, wenn sie aus einem Vorgang heraus entsteht. */
+export interface AufgabeVorgabe {
+  titel: string
+  art?: AufgabenArt
+  faellig_am?: string
+  kunde_id?: string | null
+  auftrag_id?: string | null
+  rechnung_id?: string | null
+  wartungsvertrag_id?: string | null
+}
+
+export function AufgabeDialog({ offen, onOffen, aufgabe, vorgabe }: { offen: boolean; onOffen: (o: boolean) => void; aufgabe?: Aufgabe; vorgabe?: AufgabeVorgabe }) {
   const { mitarbeiter: ich } = useKontext()
   const speichern = useAufgabeSpeichern()
   const { data: kunden = [] } = useQuery({ ...kundenAuswahlAbfrage, enabled: offen })
@@ -43,16 +54,16 @@ export function AufgabeDialog({ offen, onOffen, aufgabe }: { offen: boolean; onO
   ]
 
   return (
-    <Dialog offen={offen} onOffen={onOffen} titel={aufgabe ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}>
+    <Dialog offen={offen} onOffen={onOffen} titel={aufgabe ? 'Aufgabe bearbeiten' : vorgabe ? 'Wiedervorlage' : 'Neue Aufgabe'}>
       <Formular
-        key={aufgabe?.id ?? 'neu'}
+        key={aufgabe?.id ?? `neu-${vorgabe?.titel ?? ''}`}
         felder={felder}
         start={{
-          titel: aufgabe?.titel ?? '',
-          art: aufgabe?.art ?? 'nachfassen',
-          faellig_am: aufgabe?.faellig_am ?? isoDatum(),
+          titel: aufgabe?.titel ?? vorgabe?.titel ?? '',
+          art: aufgabe?.art ?? vorgabe?.art ?? 'nachfassen',
+          faellig_am: aufgabe?.faellig_am ?? vorgabe?.faellig_am ?? isoDatum(),
           zugewiesen_an: aufgabe ? aufgabe.zugewiesen_an : ich.id,
-          kunde_id: aufgabe?.kunde_id ?? null,
+          kunde_id: aufgabe?.kunde_id ?? vorgabe?.kunde_id ?? null,
           notiz: aufgabe?.notiz ?? null,
         }}
         absenden="Speichern"
@@ -67,9 +78,11 @@ export function AufgabeDialog({ offen, onOffen, aufgabe }: { offen: boolean; onO
               zugewiesen_an: werte.zugewiesen_an,
               kunde_id: werte.kunde_id,
               notiz: werte.notiz,
+              // Der Bezug zum Vorgang kommt nur beim Anlegen dazu und bleibt danach, wie er ist.
+              ...(aufgabe || !vorgabe ? {} : { auftrag_id: vorgabe.auftrag_id ?? null, rechnung_id: vorgabe.rechnung_id ?? null, wartungsvertrag_id: vorgabe.wartungsvertrag_id ?? null }),
             },
           })
-          toast.success(aufgabe ? 'Aufgabe gespeichert' : 'Aufgabe angelegt')
+          toast.success(aufgabe ? 'Aufgabe gespeichert' : vorgabe ? 'Wiedervorlage angelegt' : 'Aufgabe angelegt')
           onOffen(false)
         }}
       />

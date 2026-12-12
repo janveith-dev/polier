@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"aufgaben": {
                   Row: {
-                    "aktualisiert_am": string,"anfrage_id": string | null,"angebot_id": string | null,"art": string,"auftrag_id": string | null,"betrieb_id": string,"erledigt_am": string | null,"erstellt_am": string,"faellig_am": string,"id": string,"kunde_id": string | null,"notiz": string | null,"titel": string,"zugewiesen_an": string | null
+                    "aktualisiert_am": string,"anfrage_id": string | null,"angebot_id": string | null,"art": string,"auftrag_id": string | null,"betrieb_id": string,"erledigt_am": string | null,"erstellt_am": string,"faellig_am": string,"id": string,"kunde_id": string | null,"notiz": string | null,"rechnung_id": string | null,"titel": string,"wartungsvertrag_id": string | null,"zugewiesen_an": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"titel": string,"zugewiesen_an"?: string | null
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"rechnung_id"?: string | null,"titel": string,"wartungsvertrag_id"?: string | null,"zugewiesen_an"?: string | null
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"titel"?: string,"zugewiesen_an"?: string | null
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"angebot_id"?: string | null,"art"?: string,"auftrag_id"?: string | null,"betrieb_id"?: string,"erledigt_am"?: string | null,"erstellt_am"?: string,"faellig_am"?: string,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"rechnung_id"?: string | null,"titel"?: string,"wartungsvertrag_id"?: string | null,"zugewiesen_an"?: string | null
                   }
                   Relationships: [
                     {
@@ -338,6 +338,18 @@ isOneToOne: false
       columns: ["kunde_id","betrieb_id"]
 isOneToOne: false
       referencedRelation: "kunden"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_rechnung_id_betrieb_id_fkey"
+      columns: ["rechnung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufgaben_wartungsvertrag_id_betrieb_id_fkey"
+      columns: ["wartungsvertrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "wartungsvertraege"
       referencedColumns: ["id","betrieb_id"]
     },{
       foreignKeyName: "aufgaben_zugewiesen_an_betrieb_id_fkey"
@@ -1717,14 +1729,14 @@ isOneToOne: false
                   ]
                 },"termine": {
                   Row: {
-                    "aktualisiert_am": string,"anfrage_id": string | null,"art": Database["public"]['Enums']["termin_art"],"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string,"erstellt_am": string,"fahrzeug_id": string | null,"ganztaegig": boolean,"id": string,"kunde_id": string | null,"notiz": string | null,"ort": string | null,"titel": string
+                    "aktualisiert_am": string,"anfrage_id": string | null,"art": Database["public"]['Enums']["termin_art"],"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string,"erstellt_am": string,"fahrzeug_id": string | null,"ganztaegig": boolean,"id": string,"kunde_id": string | null,"notiz": string | null,"ort": string | null,"titel": string,"wartungsvertrag_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn": string,"betrieb_id"?: string,"ende": string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel": string
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn": string,"betrieb_id"?: string,"ende": string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel": string,"wartungsvertrag_id"?: string | null
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel"?: string
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel"?: string,"wartungsvertrag_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1757,6 +1769,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "kunden"
       referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "termine_wartungsvertrag_id_betrieb_id_fkey"
+      columns: ["wartungsvertrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "wartungsvertraege"
+      referencedColumns: ["id","betrieb_id"]
     }
                   ]
                 },"textbausteine": {
@@ -1781,17 +1799,23 @@ isOneToOne: false
                   ]
                 },"wartungen": {
                   Row: {
-                    "betrieb_id": string,"datum": string,"durchgefuehrt_von": string | null,"erstellt_am": string,"id": string,"notiz": string | null,"vertrag_id": string
+                    "auftrag_id": string | null,"betrieb_id": string,"datum": string,"durchgefuehrt_von": string | null,"erstellt_am": string,"id": string,"notiz": string | null,"protokoll_id": string | null,"termin_id": string | null,"vertrag_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"vertrag_id": string
+                    "auftrag_id"?: string | null,"betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"protokoll_id"?: string | null,"termin_id"?: string | null,"vertrag_id": string
                   }
                   Update: {
-                    "betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"vertrag_id"?: string
+                    "auftrag_id"?: string | null,"betrieb_id"?: string,"datum"?: string,"durchgefuehrt_von"?: string | null,"erstellt_am"?: string,"id"?: string,"notiz"?: string | null,"protokoll_id"?: string | null,"termin_id"?: string | null,"vertrag_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "wartungen_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
       foreignKeyName: "wartungen_betrieb_id_fkey"
       columns: ["betrieb_id"]
 isOneToOne: false
@@ -1802,6 +1826,18 @@ isOneToOne: false
       columns: ["durchgefuehrt_von","betrieb_id"]
 isOneToOne: false
       referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "wartungen_protokoll_id_betrieb_id_fkey"
+      columns: ["protokoll_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "protokolle"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "wartungen_termin_id_betrieb_id_fkey"
+      columns: ["termin_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "termine"
       referencedColumns: ["id","betrieb_id"]
     },{
       foreignKeyName: "wartungen_vertrag_id_betrieb_id_fkey"

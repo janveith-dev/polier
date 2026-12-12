@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ListChecks, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, ListChecks, MoreHorizontal, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, Badge, Karte, Laden, Leer, Menue, MenuePunkt, Reiter, Seitenkopf } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { AUFGABEN_ARTEN, aufgabenAbfrage, useAufgabeErledigen, useAufgabeLoeschen, type AufgabeZeile, type AufgabenArt } from '#/features/aufgaben/abfragen'
 import { AufgabeDialog } from '#/features/aufgaben/aufgabe-dialog'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { cn } from '#/lib/cn'
 import { datum, initialen, isoDatum, relativ } from '#/lib/format'
 import { nurBuero, useKontext } from '#/lib/kontext'
@@ -20,6 +21,19 @@ export const Route = createFileRoute('/_app/aufgaben')({
 
 type Ansicht = 'offen' | 'erledigt'
 
+/** Wozu die Nachricht aus einer Aufgabe gehört: Rechnung vor Angebot vor Wartung, sonst nur der Kunde. */
+function nachrichtZu(a: AufgabeZeile): NachrichtBezug | null {
+  if (!a.kunde_id) return null
+  const basis = { kundeId: a.kunde_id, verlauf: { anfrage_id: a.anfrage_id, angebot_id: a.angebot_id, auftrag_id: a.auftrag_id, rechnung_id: a.rechnung_id } }
+  if (a.rechnungen) {
+    const r = a.rechnungen
+    return { ...basis, anlass: 'rechnung', nummer: r.nummer, titel: r.titel, betragCents: (r.forderung_cents ?? 0) - r.bezahlt_cents, datum: r.faellig_am }
+  }
+  if (a.angebote) return { ...basis, anlass: 'angebot', nummer: a.angebote.nummer, titel: a.angebote.titel, betragCents: a.angebote.brutto_cents, datum: a.angebote.gueltig_bis }
+  if (a.wartungsvertraege) return { ...basis, anlass: 'wartung', titel: a.wartungsvertraege.bezeichnung, datum: a.wartungsvertraege.naechste_faelligkeit }
+  return { ...basis, anlass: null, nummer: a.auftraege?.nummer, titel: a.auftraege?.titel ?? a.anfragen?.titel }
+}
+
 function Aufgaben() {
   const { abo } = useKontext()
   const schreibbar = abo.schreibbar
@@ -30,6 +44,7 @@ function Aufgaben() {
   const loeschen = useAufgabeLoeschen()
   const [dialog, setDialog] = useState<{ offen: boolean; aufgabe?: AufgabeZeile }>({ offen: false })
   const [zuLoeschen, setZuLoeschen] = useState<AufgabeZeile | null>(null)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
 
   const heute = isoDatum()
   const liste = offene.data ?? []
@@ -79,7 +94,7 @@ function Aufgaben() {
             </span>
           )}
         </p>
-        {(a.kunden || a.angebote || a.anfragen || a.auftraege) && (
+        {(a.kunden || a.angebote || a.anfragen || a.auftraege || a.rechnungen || a.wartungsvertraege) && (
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
             {a.angebote && a.angebot_id && (
               <Link to="/angebote/$angebotId" params={{ angebotId: a.angebot_id }} className="font-semibold text-stahl hover:underline">
@@ -94,6 +109,16 @@ function Aufgaben() {
             {a.auftraege && a.auftrag_id && (
               <Link to="/auftraege/$auftragId" params={{ auftragId: a.auftrag_id }} className="font-semibold text-stahl hover:underline">
                 Auftrag <span className="zahl">{a.auftraege.nummer}</span>
+              </Link>
+            )}
+            {a.rechnungen && a.rechnung_id && (
+              <Link to="/rechnungen/$rechnungId" params={{ rechnungId: a.rechnung_id }} className="font-semibold text-stahl hover:underline">
+                Rechnung <span className="zahl">{a.rechnungen.nummer ?? '(Entwurf)'}</span>
+              </Link>
+            )}
+            {a.wartungsvertraege && a.wartungsvertrag_id && (
+              <Link to="/wartung" className="font-semibold text-stahl hover:underline">
+                Wartung: {a.wartungsvertraege.bezeichnung}
               </Link>
             )}
             {a.kunden && a.kunde_id && (
@@ -116,6 +141,11 @@ function Aufgaben() {
             </Knopf>
           }
         >
+          {!erledigt && a.kunde_id && (
+            <MenuePunkt icon={Send} onSelect={() => setNachricht(nachrichtZu(a))}>
+              Nachricht schreiben
+            </MenuePunkt>
+          )}
           <MenuePunkt icon={Pencil} onSelect={() => setDialog({ offen: true, aufgabe: a })}>
             Bearbeiten
           </MenuePunkt>
@@ -196,6 +226,7 @@ function Aufgaben() {
       )}
 
       <AufgabeDialog offen={dialog.offen} onOffen={(offen) => setDialog((alt) => ({ ...alt, offen }))} aufgabe={dialog.aufgabe} />
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
       <Bestaetigen
         offen={zuLoeschen !== null}
         onOffen={(offen) => !offen && setZuLoeschen(null)}

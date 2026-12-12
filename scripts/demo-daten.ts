@@ -180,6 +180,7 @@ async function main() {
   ok(await mo.rpc('mein_kontext'), 'Mo verknüpfen')
   const ich = ok(await chef.from('mitarbeiter').select('id').eq('rolle', 'admin').single(), 'Kai')
   const moId = team.find((t) => t.vorname === 'Mo')!.id
+  const beaId = team.find((t) => t.vorname === 'Bea')!.id
   const lenaId = team.find((t) => t.vorname === 'Lena')!.id
 
   // Was eine Stunde kostet (nicht, was sie dem Kunden berechnet wird). Nur der Inhaber sieht die Sätze.
@@ -861,6 +862,70 @@ async function main() {
   ok(await chef.from('kunden').update({ felder: { rechnung_per: 'E-Mail' } }).eq('id', k('Wagner')).select('id'), 'Felder Kunde')
   ok(await chef.from('objekte').update({ felder: { wohnflaeche_m2: 142, schluessel_hinterlegt: true } }).eq('id', objekt('Einfamilienhaus')).select('id'), 'Felder Objekt')
   ok(await chef.from('auftraege').update({ felder: { farbton: 'Caparol 3D Palazzo 110', geruest_noetig: false } }).eq('id', auftragLaeuft).select('id'), 'Felder Auftrag')
+
+  // Service-Ausbau: Vorlagen für Nachrichten, Wiedervorlagen zu Rechnung und Wartung, ein Wartungstermin in der Plantafel
+  ok(
+    await chef
+      .from('textbausteine')
+      .insert([
+        {
+          art: 'nachricht',
+          beleg: 'angebot',
+          titel: 'Angebot nachfassen',
+          text: 'Betreff: Ihr Angebot {nummer}\n\n{anrede},\n\nvor einigen Tagen haben wir Ihnen unser Angebot {nummer} „{titel}“ geschickt. Haben Sie dazu noch Fragen, oder sollen wir etwas anpassen? Sie erreichen uns unter {telefon}.\n\nFreundliche Grüße\n{ich}\n{betrieb}',
+          sortierung: 1,
+        },
+        {
+          art: 'nachricht',
+          beleg: 'rechnung',
+          titel: 'Zahlungserinnerung, freundlich',
+          text: 'Betreff: Rechnung {nummer}\n\n{anrede},\n\nunsere Rechnung {nummer} über {betrag} war am {datum} fällig. Sicher ist sie im Alltag untergegangen. Bitte überweisen Sie den Betrag in den nächsten Tagen.\n\nFreundliche Grüße\n{ich}\n{betrieb}',
+          sortierung: 2,
+        },
+        {
+          art: 'nachricht',
+          beleg: 'wartung',
+          titel: 'Wartungstermin bestätigen',
+          text: 'Betreff: Wartung {titel}\n\n{anrede},\n\ndie Wartung „{titel}“ steht an. Wir kommen am {termin}. Passt Ihnen der Termin nicht, melden Sie sich bitte unter {telefon}.\n\nFreundliche Grüße\n{ich}\n{betrieb}',
+          sortierung: 3,
+        },
+      ])
+      .select('id'),
+    'Nachrichten-Vorlagen',
+  )
+  const gemahnt = ok(await chef.from('rechnungen').select('nummer').eq('id', ueberfaellig).single(), 'Gemahnte Rechnung lesen')
+  const vertraege = ok(await chef.from('wartungsvertraege').select('id, bezeichnung, kunde_id'), 'Wartungsverträge lesen')
+  const vertragTreppenhaus = vertraege.find((v) => v.bezeichnung.startsWith('Treppenhaus'))!
+  const vertragFassade = vertraege.find((v) => v.bezeichnung.startsWith('Holzfassade'))!
+  ok(
+    await chef
+      .from('aufgaben')
+      .insert([
+        { art: 'nachfassen', titel: `Rechnung ${gemahnt.nummer}: Zahlung nachhalten`, faellig_am: tag(heute), kunde_id: k('Krause'), rechnung_id: ueberfaellig, zugewiesen_an: beaId },
+        { art: 'aufgabe', titel: 'Wartung Holzfassade: Termin mit Familie Wagner abstimmen', faellig_am: tag(addDays(heute, 3)), kunde_id: vertragFassade.kunde_id, wartungsvertrag_id: vertragFassade.id, zugewiesen_an: beaId },
+      ], { defaultToNull: false })
+      .select('id'),
+    'Wiedervorlagen',
+  )
+  const wartungstag = addDays(heute, 3)
+  const wartungstermin = ok(
+    await chef
+      .from('termine')
+      .insert({
+        art: 'wartung',
+        titel: `Wartung: ${vertragTreppenhaus.bezeichnung}`,
+        kunde_id: vertragTreppenhaus.kunde_id,
+        wartungsvertrag_id: vertragTreppenhaus.id,
+        beginn: new Date(`${tag(wartungstag)}T08:00:00`).toISOString(),
+        ende: new Date(`${tag(wartungstag)}T11:00:00`).toISOString(),
+        ort: 'Meerfeldstr. 60, 68163 Mannheim',
+        notiz: 'Schlüssel beim Hausmeister, Farbton vom Vorjahr im Lager.',
+      })
+      .select('id')
+      .single(),
+    'Wartungstermin',
+  )
+  ok(await chef.from('termin_mitarbeiter').insert({ termin_id: wartungstermin.id, mitarbeiter_id: moId }).select('termin_id'), 'Wartungstermin zuteilen')
 
   console.log(`
 Demo-Betrieb „Malermeister Kett“ ist angelegt.

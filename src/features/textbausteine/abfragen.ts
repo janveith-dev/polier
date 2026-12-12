@@ -3,8 +3,9 @@ import { daten, supabase, type Zeile } from '#/lib/supabase'
 import { durchnummeriert, verschoben } from '#/features/belege/typen'
 
 export type Textbaustein = Zeile<'textbausteine'>
-export type BausteinArt = 'vortext' | 'nachtext' | 'position' | 'hinweis'
-export type BausteinBeleg = 'alle' | 'angebot' | 'rechnung'
+export type BausteinArt = 'vortext' | 'nachtext' | 'position' | 'hinweis' | 'nachricht'
+/** Bausteine für Belege kennen Angebot und Rechnung, Nachrichten zusätzlich die Wartung. */
+export type BausteinBeleg = 'alle' | 'angebot' | 'rechnung' | 'wartung'
 
 /** Wo ein Baustein hingehört, in der Reihenfolge der Verwaltung. */
 export const BAUSTEIN_ARTEN: Record<BausteinArt, { label: string; text: string }> = {
@@ -12,13 +13,29 @@ export const BAUSTEIN_ARTEN: Record<BausteinArt, { label: string; text: string }
   nachtext: { label: 'Schlusstext', text: 'Steht nach den Positionen.' },
   position: { label: 'Positionstext', text: 'Für die Beschreibung einer Position.' },
   hinweis: { label: 'Hinweis', text: 'Passt überall: Einleitung, Schlusstext und Position.' },
+  nachricht: { label: 'Nachricht an Kunden', text: 'Für E-Mail und WhatsApp, zum Beispiel beim Nachfassen.' },
 }
-export const BAUSTEIN_ART_FOLGE: BausteinArt[] = ['vortext', 'nachtext', 'position', 'hinweis']
+export const BAUSTEIN_ART_FOLGE: BausteinArt[] = ['vortext', 'nachtext', 'position', 'hinweis', 'nachricht']
 
-export const BAUSTEIN_BELEGE: Record<BausteinBeleg, string> = {
+export const BAUSTEIN_BELEGE: Record<Exclude<BausteinBeleg, 'wartung'>, string> = {
   alle: 'Angebot und Rechnung',
   angebot: 'Nur Angebot',
   rechnung: 'Nur Rechnung',
+}
+
+/** Wozu eine Nachricht passt. */
+export const NACHRICHT_ANLAESSE: Record<BausteinBeleg, string> = {
+  alle: 'Jeder Anlass',
+  angebot: 'Zum Angebot',
+  rechnung: 'Zur Rechnung',
+  wartung: 'Zur Wartung',
+}
+
+/** Wie der Bezug eines Bausteins in der Liste heißt; null, wenn er überall passt. */
+export function belegLabel(b: Pick<Textbaustein, 'art' | 'beleg'>): string | null {
+  if (b.beleg === 'alle') return null
+  const beleg = b.beleg as BausteinBeleg
+  return b.art === 'nachricht' ? NACHRICHT_ANLAESSE[beleg] : beleg === 'wartung' ? null : BAUSTEIN_BELEGE[beleg]
 }
 
 export const textbausteineAbfrage = queryOptions({
@@ -34,7 +51,7 @@ type Passend = Pick<Textbaustein, 'art' | 'beleg' | 'sortierung' | 'titel'>
  * jeweils in der Reihenfolge der Verwaltung. Bausteine für den anderen Beleg
  * bleiben draußen.
  */
-export function passendeBausteine<T extends Passend>(alle: readonly T[], art: Exclude<BausteinArt, 'hinweis'>, beleg: Exclude<BausteinBeleg, 'alle'>): T[] {
+export function passendeBausteine<T extends Passend>(alle: readonly T[], art: 'vortext' | 'nachtext' | 'position', beleg: 'angebot' | 'rechnung'): T[] {
   const rang = (b: T) => (b.art === art ? 0 : 1)
   return alle
     .filter((b) => (b.art === art || b.art === 'hinweis') && (b.beleg === 'alle' || b.beleg === beleg))

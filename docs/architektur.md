@@ -114,6 +114,12 @@ Die Stempeluhr schreibt ohne Netz in einen Zwischenspeicher im Browser (`src/lib
 
 Kunden- und Katalog-Import lesen CSV oder aus Excel kopierten Text im Browser (`src/lib/tabelle-lesen.ts`), ordnen Spalten zu, prüfen jede Zeile und schreiben in Blöcken über die normalen Tabellenrechte. Es gibt keine eigene Import-Funktion in der Datenbank und keinen Upload der Datei.
 
+## Service: Wiedervorlagen, Wartungstermine, Nachrichten
+
+Eine Aufgabe kann auf Angebot, Anfrage, Auftrag, Rechnung oder Wartungsvertrag zeigen; mit dem Vorgang verschwindet sie. Ein Wartungstermin ist ein normaler Termin der Plantafel mit `wartungsvertrag_id`. Wird die Wartung eingetragen, zeigt sie auf Termin, Protokoll und Auftrag (`wartungen.termin_id`, `protokoll_id`, `auftrag_id`). Welcher Termin dazugehört, entscheidet `src/features/wartung/planung.ts`: der späteste noch freie bis zum Tag der Wartung, höchstens zwei Wochen zurück. Fällt ein Termin oder Vertrag weg, lösen sich nur die Verweise.
+
+Nachrichten an Kunden sind Textbausteine der Art `nachricht` mit Platzhaltern in geschweiften Klammern (`src/features/nachrichten/nachricht.ts`). Polier füllt sie und baut einen `mailto:`- oder `wa.me`-Link; verschickt wird im Mailprogramm oder in WhatsApp auf dem Gerät, nicht vom Server. Der Eintrag im Verlauf entsteht beim Öffnen des Links und sagt deshalb nur, dass die Nachricht vorbereitet wurde.
+
 ## Dashboard
 
 Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur für den Inhaber. Die Kennzahlen kommen aus `dashboard_zeitraum`, `zahlungsmoral` und `dashboard_kennzahlen`. Alle drei laufen mit den Rechten des Aufrufers: Wer Rechnungen oder Kosten nicht lesen darf, bekommt auch über die Funktion keine Zahlen. Welche Ansicht, welcher Zeitraum und welche Kacheln jemand sieht, liegt in `mitarbeiter_einstellungen`. Annahmen der Kennzahlen: Auslastung rechnet Montag bis Freitag mit acht Stunden je Person abzüglich Abwesenheiten, Liquidität kommt aus den offenen Posten, Rohertrag ist Umsatz minus Eingangsrechnungen netto.
@@ -139,11 +145,13 @@ Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur f
 | `tests/db/zeiten-berichte.test.ts` | Freigabe der Zeiten nach Rolle, Tagesbericht mit Abschluss, Tagesrouten |
 | `tests/db/belege-ausbau.test.ts` | Rabatt, Unterpositionen, Alternativen, Teilrechnung, Einbehalt, Skonto, Gutschrift mit Verrechnung, Verlauf |
 | `tests/db/stammdaten.test.ts` | Steuerschuldumkehr am Kunden, eigene Felder, Einstellungen je Mitarbeiter, Dashboard-Kennzahlen nach Rolle, Vorschau von Kundenlinks |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe |
+| `tests/db/service-ausbau.test.ts` | Wiedervorlagen zu Rechnung und Wartung, Wartungstermin mit Rollen und Mandantentrennung, Verweise beim Löschen, Nachrichten-Vorlagen |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen |
 
 ## Bekannte Schwächen
 
 - Termin und Zuteilungen der Plantafel gehen in getrennten Aufrufen an die Datenbank.
+- Ob eine vorbereitete Nachricht wirklich abgeschickt wurde, weiß Polier nicht. Der Verlauf hält das Öffnen des Links fest.
 - Preise der Wartungsverträge sind für Monteure über die API lesbar, nur die Oberfläche blendet sie aus.
 - `rechnung_aus_auftrag` lässt sich mehrfach aufrufen und erzeugt dann mehrere Entwürfe.
 - Dateien im Storage können ohne Verweis zurückbleiben, wenn der Browser zwischen dem Löschen des Datensatzes und dem Löschen der Datei abbricht. Ein Aufräumlauf fehlt.

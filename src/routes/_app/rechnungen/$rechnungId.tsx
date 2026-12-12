@@ -2,13 +2,15 @@ import { useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
-import { Ban, BellRing, Coins, FileCode2, FileMinus2, HandCoins, Link2, Lock, MoreHorizontal, Printer, Quote, Scale, Trash2 } from 'lucide-react'
+import { Ban, BellRing, Coins, FileCode2, FileMinus2, HandCoins, Link2, ListChecks, Lock, MoreHorizontal, Printer, Quote, Scale, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
 import { Eingabe, Feld, MengeEingabe, Textfeld } from '#/components/ui/eingabe'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
+import { AufgabeDialog } from '#/features/aufgaben/aufgabe-dialog'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
+import { NachrichtDialog } from '#/features/nachrichten/nachricht-dialog'
 import { BausteinDialog } from '#/features/textbausteine/baustein-dialog'
 import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage, zeilenFuer } from '#/features/textbausteine/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
@@ -67,6 +69,8 @@ function RechnungSeite() {
   const [dialog, setDialog] = useState<'festschreiben' | 'loeschen' | 'zahlung' | 'mahnung' | 'storno' | 'erechnung' | 'gutschrift' | 'verrechnen' | null>(null)
   const [zahlungWeg, setZahlungWeg] = useState<string | null>(null)
   const [stornoGrund, setStornoGrund] = useState('')
+  const [wiedervorlage, setWiedervorlage] = useState(false)
+  const [nachricht, setNachricht] = useState(false)
 
   const status = RECHNUNG_STATUS[rechnung.status]
   const ueberfaellig = istUeberfaellig(rechnung)
@@ -271,6 +275,16 @@ function RechnungSeite() {
                   <MenuePunkt icon={BellRing} onSelect={() => setDialog('mahnung')}>
                     {MAHNSTUFEN[rechnung.mahnstufe + 1]} erstellen
                   </MenuePunkt>
+                )}
+                {abo.schreibbar && rechnung.status !== 'storniert' && (
+                  <>
+                    <MenuePunkt icon={Send} onSelect={() => setNachricht(true)}>
+                      Nachricht an den Kunden
+                    </MenuePunkt>
+                    <MenuePunkt icon={ListChecks} onSelect={() => setWiedervorlage(true)}>
+                      Wiedervorlage
+                    </MenuePunkt>
+                  </>
                 )}
                 {rechnung.status !== 'storniert' && abo.schreibbar && (
                   <>
@@ -576,6 +590,35 @@ function RechnungSeite() {
           <Knopf onClick={xmlLaden}>Trotzdem speichern</Knopf>
         </DialogAktionen>
       </Dialog>
+
+      <AufgabeDialog
+        offen={wiedervorlage}
+        onOffen={setWiedervorlage}
+        vorgabe={{
+          titel: `Rechnung ${rechnung.nummer ?? ''}: Zahlung nachhalten`.replace(' :', ':'),
+          art: 'nachfassen',
+          faellig_am: rechnung.faellig_am && rechnung.faellig_am > heute ? rechnung.faellig_am : heute,
+          kunde_id: rechnung.kunde_id,
+          auftrag_id: rechnung.auftrag_id,
+          rechnung_id: rechnungId,
+        }}
+      />
+      <NachrichtDialog
+        bezug={
+          nachricht
+            ? {
+                kundeId: rechnung.kunde_id,
+                anlass: 'rechnung',
+                nummer: rechnung.nummer,
+                titel: rechnung.titel,
+                betragCents: zahlbar ? offen : forderung,
+                datum: rechnung.faellig_am,
+                verlauf: { rechnung_id: rechnungId, auftrag_id: rechnung.auftrag_id },
+              }
+            : null
+        }
+        onZu={() => setNachricht(false)}
+      />
     </>
   )
 }

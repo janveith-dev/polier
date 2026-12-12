@@ -1,0 +1,138 @@
+// Nachrichten an Kunden aus Vorlagen. Polier verschickt nichts selbst: Der
+// fertige Text geht an das Mailprogramm oder an WhatsApp auf dem Gerät, dort
+// wird abgeschickt.
+
+/** Was in einer Vorlage in geschweiften Klammern stehen darf, mit Erklärung für die Verwaltung. */
+export const PLATZHALTER = {
+  anrede: 'Anrede mit Namen, z. B. „Sehr geehrte Frau Wagner“',
+  name: 'Name des Kunden',
+  nummer: 'Nummer des Angebots oder der Rechnung',
+  titel: 'Titel des Vorgangs',
+  betrag: 'Angebotssumme oder offener Betrag der Rechnung',
+  datum: 'Angebot gültig bis, Rechnung fällig am, Wartung fällig am',
+  termin: 'Geplanter Wartungstermin mit Uhrzeit',
+  betrieb: 'Name deines Betriebs',
+  telefon: 'Telefonnummer deines Betriebs',
+  ich: 'Dein Name',
+} as const
+
+export type Platzhalter = keyof typeof PLATZHALTER
+export type PlatzhalterWerte = Partial<Record<Platzhalter, string | null | undefined>>
+
+const istPlatzhalter = (wort: string): wort is Platzhalter => Object.hasOwn(PLATZHALTER, wort)
+
+/**
+ * Setzt die Werte in die Vorlage. Ein bekannter Platzhalter ohne Wert bleibt
+ * stehen und wird gemeldet, damit er vor dem Abschicken auffällt. Was Polier
+ * nicht kennt, bleibt unverändert.
+ */
+export function platzhalterFuellen(vorlage: string, werte: PlatzhalterWerte): { text: string; offen: Platzhalter[] } {
+  const offen = new Set<Platzhalter>()
+  const text = vorlage.replace(/\{([a-zäöüß_]+)\}/gi, (ganz, wort: string) => {
+    const schluessel = wort.toLowerCase()
+    if (!istPlatzhalter(schluessel)) return ganz
+    const wert = werte[schluessel]?.trim()
+    if (wert) return wert
+    offen.add(schluessel)
+    return `{${schluessel}}`
+  })
+  return { text, offen: [...offen] }
+}
+
+export interface Empfaenger {
+  anrede?: string | null
+  vorname?: string | null
+  nachname?: string | null
+  firma?: string | null
+  anzeigename?: string | null
+}
+
+/** Die Grußzeile ohne Komma. Kunden werden gesiezt. */
+export function anredeZeile(kunde: Empfaenger): string {
+  const nachname = kunde.nachname?.trim()
+  const anrede = kunde.anrede?.trim()
+  if (nachname && anrede === 'Herr') return `Sehr geehrter Herr ${nachname}`
+  if (nachname && (anrede === 'Frau' || anrede === 'Familie' || anrede === 'Eheleute')) return `Sehr geehrte ${anrede} ${nachname}`
+  if (nachname) return `Guten Tag ${[kunde.vorname?.trim(), nachname].filter(Boolean).join(' ')}`
+  if (kunde.firma?.trim()) return 'Sehr geehrte Damen und Herren'
+  return 'Guten Tag'
+}
+
+/**
+ * Beginnt die Vorlage mit „Betreff: …“, wird diese Zeile zur Betreffzeile der
+ * E-Mail und fällt aus dem Text.
+ */
+export function betreffUndText(vorlage: string): { betreff: string | null; text: string } {
+  const treffer = /^\s*betreff:[ \t]*(.*)\r?\n?/i.exec(vorlage)
+  if (!treffer) return { betreff: null, text: vorlage }
+  return { betreff: treffer[1].trim() || null, text: vorlage.slice(treffer[0].length).replace(/^\s*\n/, '') }
+}
+
+const MAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
+
+/** Link, der das Mailprogramm mit fertiger Nachricht öffnet. Ohne brauchbare Adresse gibt es keinen. */
+export function mailtoLink(an: string | null | undefined, betreff: string, text: string): string | null {
+  const adresse = an?.trim() ?? ''
+  if (!MAIL.test(adresse)) return null
+  const zeilen = text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n')
+  return `mailto:${encodeURIComponent(adresse).replace(/%40/g, '@')}?subject=${encodeURIComponent(betreff.trim())}&body=${encodeURIComponent(zeilen)}`
+}
+
+/**
+ * Macht aus einer Telefonnummer die Form, die WhatsApp erwartet: nur Ziffern
+ * mit Ländervorwahl. Nummern mit führender 0 gelten als deutsche Nummern.
+ * Liefert null, wenn daraus keine vollständige Nummer wird.
+ */
+export function whatsappNummer(roh: string | null | undefined, land = '49'): string | null {
+  const eingabe = (roh ?? '').trim().replace(/\(0\)/g, '')
+  if (eingabe === '') return null
+  const ziffern = eingabe.replace(/\D/g, '')
+  let nummer: string | null
+  if (eingabe.startsWith('+')) nummer = ziffern
+  else if (ziffern.startsWith('00')) nummer = ziffern.slice(2)
+  else if (ziffern.startsWith('0')) nummer = land + ziffern.slice(1)
+  else nummer = ziffern.startsWith(land) && ziffern.length >= 11 ? ziffern : null
+  if (!nummer || nummer.startsWith('0') || nummer.length < 9 || nummer.length > 15) return null
+  return nummer
+}
+
+/** Link, der WhatsApp mit Empfänger und vorbereitetem Text öffnet. */
+export function whatsappLink(nummer: string, text: string): string {
+  return `https://wa.me/${nummer}?text=${encodeURIComponent(text)}`
+}
+
+export type NachrichtAnlass = 'angebot' | 'rechnung' | 'wartung'
+
+interface Vorlage {
+  art: string
+  beleg: string
+  sortierung: number
+  titel: string
+}
+
+/** Die Nachrichten-Vorlagen für einen Anlass: erst die eigens dafür angelegten, dann die allgemeinen. */
+export function passendeVorlagen<T extends Vorlage>(alle: readonly T[], anlass: NachrichtAnlass | null): T[] {
+  const rang = (v: T) => (v.beleg === 'alle' ? 1 : 0)
+  return alle
+    .filter((v) => v.art === 'nachricht' && (v.beleg === 'alle' || v.beleg === anlass))
+    .sort((a, b) => rang(a) - rang(b) || a.sortierung - b.sortierung || a.titel.localeCompare(b.titel, 'de'))
+}
+
+/** Betreff, wenn die Vorlage keinen mitbringt. */
+export function standardBetreff(anlass: NachrichtAnlass | null, werte: PlatzhalterWerte): string {
+  const nummer = werte.nummer?.trim()
+  const titel = werte.titel?.trim()
+  if (anlass === 'angebot') return nummer ? `Ihr Angebot ${nummer}` : 'Ihr Angebot'
+  if (anlass === 'rechnung') return nummer ? `Rechnung ${nummer}` : 'Ihre Rechnung'
+  if (anlass === 'wartung') return titel ? `Wartung: ${titel}` : 'Ihre Wartung'
+  return werte.betrieb?.trim() ? `Nachricht von ${werte.betrieb.trim()}` : 'Nachricht'
+}
+
+const VERLAUF_LAENGE = 1500
+
+/** Was nach dem Öffnen im Verlauf steht: an wen, mit welchem Betreff, und der Text (gekürzt). */
+export function verlaufText(kanal: 'email' | 'whatsapp', an: string, betreff: string, text: string): string {
+  const kopf = kanal === 'email' ? `An ${an} · ${betreff.trim()}` : `An ${an}`
+  const inhalt = text.trim()
+  return `${kopf}\n\n${inhalt.length > VERLAUF_LAENGE ? `${inhalt.slice(0, VERLAUF_LAENGE).trimEnd()} …` : inhalt}`
+}

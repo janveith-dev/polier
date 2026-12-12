@@ -29,7 +29,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
-| Dashboard | Teil | Tagesbriefing vom Assistenten, Kachel für Wartung. Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr, Kacheln zum Ein- und Ausblenden je Nutzer, „Im Fokus", Aufträge mit Ampel aus Soll und Ist, Pipeline mit Angebotsquote, Forderungen nach Alter, Zahlungsmoral, Liquidität 30/60/90 Tage, Auslastung der nächsten vier Wochen, Guthaben und Einbehalte, Schnellaktionen und letzte Aktivitäten stehen |
+| Dashboard | Teil | Tagesbriefing vom Assistenten. Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr, Kacheln zum Ein- und Ausblenden je Nutzer, „Im Fokus", Aufträge mit Ampel aus Soll und Ist, Pipeline mit Angebotsquote, Forderungen nach Alter, Zahlungsmoral, Liquidität 30/60/90 Tage, Auslastung der nächsten vier Wochen, Guthaben und Einbehalte, Wartung mit Terminstand, Schnellaktionen und letzte Aktivitäten stehen |
 | Meine Woche | Teil | Diktat, Fotos direkt vom Einsatz. Die Route des Tages ist verlinkt, das Fahrzeug steht am Einsatz, Material bucht der Monteur am Auftrag |
 
 ### Vertrieb
@@ -37,7 +37,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
 | Posteingang | fehlt | Eingehende Mails an die Betriebsadresse, Einordnung nach Art und Dringlichkeit, Vorschlag: Anfrage anlegen, Antwort entwerfen |
-| Pipeline | Teil | Wert und Wahrscheinlichkeit je Anfrage, Aktivitäten, Kommunikation (Anruf, Mail, WhatsApp, Brief, vor Ort) mit Vorlagen, Anfrage entsteht automatisch mit jedem Angebot |
+| Pipeline | Teil | Wert und Wahrscheinlichkeit je Anfrage, Nachricht aus Vorlage direkt an der Anfrage, Anfrage entsteht automatisch mit jedem Angebot. Verlauf mit Notiz, Anruf, Mail und WhatsApp steht |
 | Angebote | Teil | Versand per Mail, Texte verbessern lassen. Kalkulation je Position (Einkauf, Aufschlag, Minuten), Alternativ- und Bedarfspositionen, Unterpositionen, Sets, Rabatt je Position und Nachlass aufs Angebot, Textbausteine, Vorlagen, Kopie und Papierkorb stehen |
 | Blitzangebot | Teil | Eigener Menüpunkt: Anfrage als Text, Foto oder Mail hineinwerfen, der Assistent baut das Angebot aus dem Katalog. Bisher nur aus dem Aufmaß |
 | Angebotsassistent | fehlt | Angebot im Gespräch erarbeiten, mit Katalog und Preisrecherche |
@@ -75,9 +75,9 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
-| Wartung | Teil | Wartungstermine mit Bezug zu Plantafel, Auftrag und Protokoll |
+| Wartung | steht | Verträge mit Fälligkeit, Anlagen. Der Termin wird aus dem Vertrag in die Plantafel gelegt; beim Erledigen hängen Termin, Protokoll und Auftrag an der Wartung. Wiedervorlage und Nachricht an den Kunden gehen aus dem Vertrag. Die Erinnerung an den Kunden verschickt der Betrieb selbst, bis der Mailversand steht |
 | Gewährleistung | steht | Eigener Menüpunkt mit Ampel, Fristen aus der Abnahme und von Hand für Arbeiten ohne Auftrag |
-| Nachfassen | Teil | Wiedervorlagen auch zu Rechnung und Wartung, Nachfass-Nachricht aus Vorlage |
+| Nachfassen | steht | Wiedervorlagen zu Angebot, Anfrage, Auftrag, Rechnung und Wartung. Nachricht aus Vorlage mit Platzhaltern: Polier füllt den Text und öffnet das Mailprogramm oder WhatsApp, abgeschickt wird dort. Auf Wunsch steht die Nachricht danach im Verlauf |
 | Bewertungen | steht | Anfrage nach dem Auftrag per Link, Sterne und Rückmeldung auf einer Seite ohne Anmeldung, danach der Weg zu Google. Den Link verschickt der Betrieb selbst, bis der Mailversand steht |
 | Online-Termine | Teil | Bestätigung und Erinnerung per Mail. Öffentliche Buchungsseite je Betrieb, Terminarten mit Dauer und Puffer, freie Zeiten aus Wochenplan und Plantafel, Termin ansehen und absagen per Link, auf Wunsch entsteht gleich eine Anfrage |
 | Kundenlinks | Teil | Links auf Projekt. Links auf Angebot, Rechnung, Abschlussbericht und Bewertung mit Ablauf, Zugriffen, Sperren und Verlängern stehen |
@@ -105,7 +105,7 @@ Reihenfolge nach zwei Regeln: Erst, was ohne fremde Dienste läuft und sich hier
 | Welle | Inhalt | Braucht von außen |
 | --- | --- | --- |
 | 1, gebaut | Menü wie in Produktion. Objekte, Fahrzeuge, Subunternehmer, Protokolle. Lieferanten, Bestellungen, Lager, Material am Auftrag. Eingangsrechnungen von Hand. Nachkalkulation, Auswertung. Gewährleistung, Kundenlinks, Offene Posten, Kontoauszug-Import | nichts |
-| 2, gebaut | Bewertungen, Online-Termine, Abschlussbericht, Tagesrouten. Angebote und Rechnungen auf dem Stand der Produktion. Zeiten-Freigabe, Tagesbericht, Urlaub und Krankheit. Kunden- und Katalog-Import, eigene Felder. Dashboard mit Ansichten und Kacheln. App installieren, Stempeluhr ohne Netz, Cookie-Einstellungen | nichts |
+| 2, gebaut | Bewertungen, Online-Termine, Abschlussbericht, Tagesrouten. Angebote und Rechnungen auf dem Stand der Produktion. Zeiten-Freigabe, Tagesbericht, Urlaub und Krankheit. Kunden- und Katalog-Import, eigene Felder. Dashboard mit Ansichten und Kacheln. App installieren, Stempeluhr ohne Netz, Cookie-Einstellungen. Danach: Wiedervorlagen zu Rechnung und Wartung, Wartungstermine in der Plantafel, Nachrichten aus Vorlagen | nichts |
 | 3 | Serverfunktionen als Grundlage. Der Polier mit Werkzeugen, Tagesbriefing, Blitzangebot aus Text und Bild, Angebotsassistent, Belege auslesen, Mängel und Typenschild aus Fotos, Sprachnotiz, Visualisierung, Regeln und Freigaben | Anthropic-Schlüssel, für Bilder ein Bildmodell |
 | 4 | Mailversand und Posteingang. Stripe für Abo und Online-Zahlung. GoCardless, Lexware Office. MCP, Aria, Export, Betreiber-Admin | Mail-Dienst mit Eingang, Stripe, GoCardless, Lexware, Cloudflare |
 | 5 | Datenübernahme aus dem laufenden Polier, Laser-Anschluss, Prüfung von XRechnung und DATEV, Rechtstexte | Zugriff auf die Produktionsdaten, Messgerät zum Testen |

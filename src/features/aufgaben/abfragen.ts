@@ -10,7 +10,8 @@ export const AUFGABEN_ARTEN: Record<AufgabenArt, string> = {
   aufgabe: 'Aufgabe',
 }
 
-const SPALTEN = '*, kunden(anzeigename), angebote(nummer, titel), anfragen(titel), auftraege(nummer, titel), mitarbeiter(vorname, nachname, farbe)' as const
+const SPALTEN =
+  '*, kunden(anzeigename), angebote(nummer, titel, brutto_cents, gueltig_bis), anfragen(titel), auftraege(nummer, titel), rechnungen(nummer, titel, forderung_cents, bezahlt_cents, faellig_am), wartungsvertraege(bezeichnung, naechste_faelligkeit), mitarbeiter(vorname, nachname, farbe)' as const
 
 /** Offene Aufgaben nach Fälligkeit, oder die zuletzt erledigten. */
 export const aufgabenAbfrage = (erledigt: boolean) =>

@@ -1,0 +1,212 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Copy, Mail, MessageCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { Laden, Meldung } from '#/components/ui/bausteine'
+import { Dialog } from '#/components/ui/dialog'
+import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
+import { Knopf, knopfKlassen } from '#/components/ui/knopf'
+import { kundeAbfrage } from '#/features/kunden/abfragen'
+import { textbausteineAbfrage, type Textbaustein } from '#/features/textbausteine/abfragen'
+import { datum, uhrzeit } from '#/lib/format'
+import { euro } from '#/lib/geld'
+import { useKontext } from '#/lib/kontext'
+import { kopieren } from '#/lib/kopieren'
+import { daten, supabase, type Zeile } from '#/lib/supabase'
+import {
+  anredeZeile,
+  betreffUndText,
+  mailtoLink,
+  passendeVorlagen,
+  platzhalterFuellen,
+  standardBetreff,
+  verlaufText,
+  whatsappLink,
+  whatsappNummer,
+  type NachrichtAnlass,
+  type PlatzhalterWerte,
+} from './nachricht'
+
+/** Wozu geschrieben wird. Daraus kommen die Werte für die Platzhalter und der Platz im Verlauf. */
+export interface NachrichtBezug {
+  kundeId: string
+  anlass: NachrichtAnlass | null
+  nummer?: string | null
+  titel?: string | null
+  betragCents?: number | null
+  /** Angebot gültig bis, Rechnung fällig am, Wartung fällig am */
+  datum?: string | null
+  /** Beginn des geplanten Termins */
+  termin?: string | null
+  verlauf?: { anfrage_id?: string | null; angebot_id?: string | null; auftrag_id?: string | null; rechnung_id?: string | null }
+}
+
+export function NachrichtDialog({ bezug, onZu }: { bezug: NachrichtBezug | null; onZu: () => void }) {
+  const kunde = useQuery({ ...kundeAbfrage(bezug?.kundeId ?? ''), enabled: bezug !== null })
+  const bausteine = useQuery({ ...textbausteineAbfrage, enabled: bezug !== null })
+  return (
+    <Dialog
+      offen={bezug !== null}
+      onOffen={(offen) => !offen && onZu()}
+      titel="Nachricht schreiben"
+      beschreibung={kunde.data ? `An ${kunde.data.anzeigename ?? 'den Kunden'}` : undefined}
+    >
+      {bezug === null ? null : kunde.error || bausteine.error ? (
+        <Meldung variante="fehler">{(kunde.error ?? bausteine.error)?.message}</Meldung>
+      ) : !kunde.data || !bausteine.data ? (
+        <Laden className="py-8" />
+      ) : (
+        <Entwurf key={`${bezug.kundeId}-${bezug.nummer ?? ''}-${bezug.titel ?? ''}`} bezug={bezug} kunde={kunde.data} bausteine={bausteine.data} onZu={onZu} />
+      )}
+    </Dialog>
+  )
+}
+
+function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kunde: Zeile<'kunden'>; bausteine: Textbaustein[]; onZu: () => void }) {
+  const { betrieb, mitarbeiter } = useKontext()
+  const queryClient = useQueryClient()
+  const vorlagen = passendeVorlagen(bausteine, bezug.anlass)
+  const ich = `${mitarbeiter.vorname} ${mitarbeiter.nachname}`.trim()
+  const werte: PlatzhalterWerte = {
+    anrede: anredeZeile(kunde),
+    name: kunde.anzeigename,
+    nummer: bezug.nummer,
+    titel: bezug.titel,
+    betrag: bezug.betragCents == null ? null : euro(bezug.betragCents),
+    datum: bezug.datum ? datum(bezug.datum) : null,
+    termin: bezug.termin ? `${datum(bezug.termin)} um ${uhrzeit(bezug.termin)} Uhr` : null,
+    betrieb: betrieb.name,
+    telefon: betrieb.telefon,
+    ich,
+  }
+
+  function ausVorlage(id: string): { betreff: string; text: string } {
+    const vorlage = vorlagen.find((v) => v.id === id)
+    if (!vorlage) return { betreff: standardBetreff(bezug.anlass, werte), text: `${werte.anrede},\n\n\n\nFreundliche Grüße\n${ich}\n${betrieb.name}` }
+    const teile = betreffUndText(vorlage.text)
+    return {
+      betreff: teile.betreff ? platzhalterFuellen(teile.betreff, werte).text : standardBetreff(bezug.anlass, werte),
+      text: platzhalterFuellen(teile.text, werte).text,
+    }
+  }
+
+  const [vorlageId, setVorlageId] = useState(vorlagen[0]?.id ?? '')
+  const [nachricht, setNachricht] = useState(() => ausVorlage(vorlagen[0]?.id ?? ''))
+  const [festhalten, setFesthalten] = useState(true)
+
+  // Was jetzt noch in Klammern steht und bekannt ist, hat keinen Wert bekommen.
+  const offen = [...new Set([...platzhalterFuellen(nachricht.text, {}).offen, ...platzhalterFuellen(nachricht.betreff, {}).offen])]
+  const leer = nachricht.text.trim() === ''
+  const mail = mailtoLink(kunde.email, nachricht.betreff, nachricht.text)
+  const nummer = whatsappNummer(kunde.mobil) ?? whatsappNummer(kunde.telefon)
+
+  const eintragen = useMutation({
+    mutationFn: async (kanal: 'email' | 'whatsapp') =>
+      daten(
+        await supabase
+          .from('aktivitaeten')
+          .insert({
+            ...bezug.verlauf,
+            kunde_id: bezug.kundeId,
+            art: kanal,
+            text: verlaufText(kanal, kanal === 'email' ? (kunde.email ?? '').trim() : `+${nummer}`, nachricht.betreff, nachricht.text),
+          })
+          .select('id'),
+      ),
+    onSuccess: () => {
+      toast.success('Im Verlauf festgehalten')
+      void queryClient.invalidateQueries({ queryKey: ['verlauf'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard', 'aktivitaeten'] })
+    },
+    onError: (e) => toast.error(`Nicht im Verlauf festgehalten: ${e.message}`),
+  })
+
+  // Der Link öffnet sich von selbst; hier kommt nur der Eintrag dazu.
+  function geoeffnet(kanal: 'email' | 'whatsapp') {
+    if (festhalten) eintragen.mutate(kanal)
+    onZu()
+  }
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      {vorlagen.length > 0 ? (
+        <Feld label="Vorlage">
+          {(id) => (
+            <Auswahl
+              id={id}
+              value={vorlageId}
+              onChange={(e) => {
+                setVorlageId(e.target.value)
+                setNachricht(ausVorlage(e.target.value))
+              }}
+            >
+              {vorlagen.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.titel}
+                </option>
+              ))}
+              <option value="">Ohne Vorlage</option>
+            </Auswahl>
+          )}
+        </Feld>
+      ) : (
+        <p className="text-sm text-grau">Noch keine Vorlage für Nachrichten. Angelegt werden sie in den Einstellungen unter Textbausteine.</p>
+      )}
+      <Feld label="Betreff" hinweis="Nur für die E-Mail.">
+        {(id) => <Eingabe id={id} value={nachricht.betreff} onChange={(e) => setNachricht((alt) => ({ ...alt, betreff: e.target.value }))} />}
+      </Feld>
+      <Feld label="Nachricht">
+        {(id) => <Textfeld id={id} rows={10} value={nachricht.text} onChange={(e) => setNachricht((alt) => ({ ...alt, text: e.target.value }))} />}
+      </Feld>
+      {offen.length > 0 && (
+        <Meldung variante="hinweis">
+          Ohne Wert geblieben: {offen.map((p) => `{${p}}`).join(', ')}. Ergänz die Stelle im Text, bevor du abschickst.
+        </Meldung>
+      )}
+      <label className="flex items-start gap-2.5">
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-signal" checked={festhalten} onChange={(e) => setFesthalten(e.target.checked)} />
+        <span>
+          <span className="font-semibold">Im Verlauf festhalten</span>
+          <span className="block text-sm text-grau">Empfänger und Text stehen danach beim Kunden und am Vorgang.</span>
+        </span>
+      </label>
+
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {mail && !leer ? (
+          <a href={mail} onClick={() => geoeffnet('email')} className={knopfKlassen('primaer')}>
+            <Mail className="h-4 w-4" />
+            E-Mail öffnen
+          </a>
+        ) : (
+          <Knopf disabled>
+            <Mail className="h-4 w-4" />
+            E-Mail öffnen
+          </Knopf>
+        )}
+        {nummer && !leer ? (
+          <a href={whatsappLink(nummer, nachricht.text)} target="_blank" rel="noopener noreferrer" onClick={() => geoeffnet('whatsapp')} className={knopfKlassen('sekundaer')}>
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp öffnen
+          </a>
+        ) : (
+          <Knopf variante="sekundaer" disabled>
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp öffnen
+          </Knopf>
+        )}
+        <Knopf
+          variante="sekundaer"
+          disabled={leer}
+          onClick={() => void kopieren(nachricht.text).then((ok) => (ok ? toast.success('Text kopiert') : toast.error('Kopieren hat nicht geklappt.')))}
+        >
+          <Copy className="h-4 w-4" />
+          Text kopieren
+        </Knopf>
+      </div>
+      <p className="text-sm text-grau">
+        {[!mail && 'Beim Kunden ist keine E-Mail-Adresse hinterlegt.', !nummer && 'Beim Kunden steht keine Nummer, die sich für WhatsApp eignet.'].filter(Boolean).join(' ')}{' '}
+        Polier verschickt nichts selbst: Die Nachricht öffnet sich in deinem Mailprogramm oder in WhatsApp, abgeschickt wird dort.
+      </p>
+    </div>
+  )
+}

@@ -10,6 +10,8 @@ import {
   BAUSTEIN_ARTEN,
   BAUSTEIN_ART_FOLGE,
   BAUSTEIN_BELEGE,
+  NACHRICHT_ANLAESSE,
+  belegLabel,
   bausteineDerArt,
   bausteinVerschoben,
   textbausteineAbfrage,
@@ -20,6 +22,7 @@ import {
   type BausteinBeleg,
   type Textbaustein,
 } from '#/features/textbausteine/abfragen'
+import { PLATZHALTER } from '#/features/nachrichten/nachricht'
 import { useKontext } from '#/lib/kontext'
 
 // Als Typ-Alias, nicht als Interface: Das Formular verlangt eine offene Feldliste.
@@ -27,9 +30,32 @@ type Werte = { titel: string; art: BausteinArt; beleg: BausteinBeleg; text: stri
 
 const FELDER: FeldDef<Werte>[] = [
   { name: 'titel', label: 'Name', pflicht: true, platzhalter: 'z. B. Zahlungsbedingungen Privatkunde', spalten: 2 },
-  { name: 'art', label: 'Wofür', art: 'auswahl', optionen: BAUSTEIN_ART_FOLGE.map((a) => ({ wert: a, label: BAUSTEIN_ARTEN[a].label })) },
-  { name: 'beleg', label: 'In welchem Beleg', art: 'auswahl', optionen: Object.entries(BAUSTEIN_BELEGE).map(([wert, label]) => ({ wert, label })) },
+  {
+    name: 'art',
+    label: 'Wofür',
+    art: 'auswahl',
+    pflicht: true,
+    optionen: BAUSTEIN_ART_FOLGE.filter((a) => a !== 'nachricht').map((a) => ({ wert: a, label: BAUSTEIN_ARTEN[a].label })),
+  },
+  { name: 'beleg', label: 'In welchem Beleg', art: 'auswahl', pflicht: true, optionen: Object.entries(BAUSTEIN_BELEGE).map(([wert, label]) => ({ wert, label })) },
   { name: 'text', label: 'Text', art: 'mehrzeilig', pflicht: true, zeilen: 7, spalten: 2, hinweis: 'So steht er später im Beleg. Du kannst ihn dort noch anpassen.' },
+]
+
+// Eine Nachricht bleibt eine Nachricht: Sie hat andere Anlässe und Platzhalter als ein Text für den Beleg.
+const FELDER_NACHRICHT: FeldDef<Werte>[] = [
+  { name: 'titel', label: 'Name', pflicht: true, platzhalter: 'z. B. Angebot nachfassen' },
+  { name: 'beleg', label: 'Anlass', art: 'auswahl', pflicht: true, optionen: Object.entries(NACHRICHT_ANLAESSE).map(([wert, label]) => ({ wert, label })) },
+  {
+    name: 'text',
+    label: 'Text',
+    art: 'mehrzeilig',
+    pflicht: true,
+    zeilen: 9,
+    spalten: 2,
+    hinweis: `Polier setzt ein: ${Object.keys(PLATZHALTER)
+      .map((p) => `{${p}}`)
+      .join(', ')}. Beginnt die erste Zeile mit „Betreff:“, wird sie zur Betreffzeile der E-Mail. Kunden werden gesiezt.`,
+  },
 ]
 
 const LEER: Werte = { titel: '', art: 'vortext', beleg: 'alle', text: '' }
@@ -77,7 +103,7 @@ export function TextbausteineReiter() {
     <div className="flex max-w-3xl flex-col gap-5">
       <Meldung variante="stahl">
         Texte, die du immer wieder schreibst: die Einleitung im Angebot, der Hinweis zur Zahlung, die Beschreibung einer Standardleistung. Im Angebot und in der
-        Rechnung holst du sie mit einem Klick in das Feld.
+        Rechnung holst du sie mit einem Klick in das Feld. Nachrichten an Kunden nutzt du beim Nachfassen und in der Wartung.
       </Meldung>
 
       {(bausteine ?? []).length === 0 && (
@@ -120,7 +146,7 @@ export function TextbausteineReiter() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="break-words font-semibold">{b.titel}</span>
-                          {b.beleg !== 'alle' && <Badge>{BAUSTEIN_BELEGE[b.beleg as BausteinBeleg]}</Badge>}
+                          {belegLabel(b) && <Badge>{belegLabel(b)}</Badge>}
                         </div>
                         <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-sm text-grau">{b.text}</p>
                       </div>
@@ -157,7 +183,7 @@ export function TextbausteineReiter() {
         {bearbeiten !== null && (
           <Formular<Werte>
             key={bearbeiten === 'neu' ? `neu-${neuArt}` : bearbeiten.id}
-            felder={FELDER}
+            felder={(bearbeiten === 'neu' ? neuArt : bearbeiten.art) === 'nachricht' ? FELDER_NACHRICHT : FELDER}
             start={
               bearbeiten === 'neu'
                 ? { ...LEER, art: neuArt }

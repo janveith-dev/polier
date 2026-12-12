@@ -2,12 +2,13 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { BellRing, CalendarRange, CheckCircle2, Circle, Clock, FileInput, FileText, Filter, History, ListChecks, Plus, Receipt, Users, Wrench, ArrowRight } from 'lucide-react'
+import { BellRing, CalendarCheck, CalendarRange, CheckCircle2, Circle, Clock, FileInput, FileText, Filter, History, ListChecks, Plus, Receipt, Users, Wrench, ArrowRight } from 'lucide-react'
 import type { LinkProps } from '@tanstack/react-router'
 import { Badge, Karte, KartenKopf, Leer } from '#/components/ui/bausteine'
 import { knopfKlassen } from '#/components/ui/knopf'
 import { cn } from '#/lib/cn'
-import { relativ } from '#/lib/format'
+import { terminGeplant, vertraegeAbfrage, wartungAmpel } from '#/features/wartung/abfragen'
+import { datumKurz, relativ, uhrzeit } from '#/lib/format'
 import { euro } from '#/lib/geld'
 import { testtageUebrig, useKontext } from '#/lib/kontext'
 import { aktivitaetenAbfrage, fokusAbfrage, kennzahlenAbfrage, offeneRechnungenAbfrage, zeitraumAbfrage, ANGEBOT_WARTETAGE } from './abfragen'
@@ -212,6 +213,60 @@ function ForderungenAlterKachel() {
   )
 }
 
+/** Was in den nächsten 30 Tagen zu warten ist und ob dafür schon ein Termin steht. Ohne Wartungsverträge gibt es die Kachel nicht. */
+function WartungKachel() {
+  const { data } = useQuery(vertraegeAbfrage)
+  const laufende = (data ?? []).filter((v) => v.aktiv)
+  if (laufende.length === 0) return null
+  const faellig = laufende.filter((v) => wartungAmpel(v.naechste_faelligkeit).stufe < 2)
+  const ohneTermin = faellig.filter((v) => !terminGeplant(v)).length
+  return (
+    <KachelKarte titel="Wartung" aktion={<Weiter zu={{ to: '/wartung' }}>Alle</Weiter>}>
+      {faellig.length === 0 ? (
+        <p className="px-5 py-6 text-grau">In den nächsten 30 Tagen steht keine Wartung an.</p>
+      ) : (
+        <>
+          <p className="px-5 pt-4 text-sm text-grau">
+            <span className="zahl font-medium text-graphit">{faellig.length}</span> {mehrzahl(faellig.length, 'steht an', 'stehen an')}
+            {ohneTermin > 0 ? (
+              <>
+                , <span className="zahl font-medium text-graphit">{ohneTermin}</span> ohne Termin
+              </>
+            ) : (
+              ', alle mit Termin'
+            )}
+          </p>
+          <ul className="mt-2 divide-y divide-linie border-t border-linie">
+            {faellig.slice(0, 5).map((v) => {
+              const ampel = wartungAmpel(v.naechste_faelligkeit)
+              const termin = terminGeplant(v)
+              return (
+                <li key={v.id}>
+                  <Link to="/wartung" className="block px-5 py-3 hover:bg-beton/60">
+                    <span className="block truncate font-semibold">{v.bezeichnung}</span>
+                    <span className="block truncate text-sm text-grau">{v.kunden?.anzeigename}</span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Badge variante={ampel.variante}>{ampel.text}</Badge>
+                      {termin ? (
+                        <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-stahl">
+                          <CalendarCheck className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+                          Termin {datumKurz(termin.beginn)} {uhrzeit(termin.beginn)}
+                        </span>
+                      ) : (
+                        <span className="text-sm text-grau">Noch kein Termin</span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </KachelKarte>
+  )
+}
+
 function SchnellaktionenKachel() {
   const { abo } = useKontext()
   // Im Lesemodus lässt sich nichts anlegen: dann gibt es die Kachel nicht.
@@ -260,7 +315,7 @@ function AktivitaetenKachel() {
                       : null
             const inhalt = (
               <>
-                <span className="block text-[15px] leading-snug">{a.text}</span>
+                <span className="line-clamp-3 whitespace-pre-line text-[15px] leading-snug">{a.text}</span>
                 <span className="mt-0.5 block truncate text-sm text-grau">
                   {[a.kunden?.anzeigename, a.mitarbeiter?.vorname, formatDistanceToNowStrict(parseISO(a.erstellt_am), { locale: de, addSuffix: true })].filter(Boolean).join(' · ')}
                 </span>
@@ -333,6 +388,7 @@ export function BueroAnsicht({ zeige, zeitraum, leer }: { zeige: (k: KachelSchlu
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         {zeige('schnellaktionen') && <SchnellaktionenKachel />}
+        {!leer && zeige('wartung') && <WartungKachel />}
         {!leer && zeige('aktivitaeten') && <AktivitaetenKachel />}
       </div>
     </div>

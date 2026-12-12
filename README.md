@@ -16,7 +16,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Einkauf | Lieferanten, Bestellungen mit Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot |
 | Kaufmännisch | Rechnung, Abschlag, Teil- und Schlussrechnung, Gutschrift, Storno, Festschreibung mit fortlaufender Nummer, Skonto, Sicherheitseinbehalt, Lohnanteil nach § 35a, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel. Offene Posten nach Alter, Kontoauszug als CSV einlesen und Zahlungen zuordnen. Eingangsrechnungen mit Beleg |
 | Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung mit Deckungsbeitrag, Marge und Betriebskosten, CSV-Export |
-| Service | Wartungsverträge mit Fälligkeitsautomatik, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Bewertungen, Online-Termine mit Terminarten |
+| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp, Bewertungen, Online-Termine mit Terminarten |
 | Übersicht | Dashboard als Startseite für alle Rollen mit den Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr und Kacheln zum Ein- und Ausblenden. Suche über alles (⌘K) |
 | Öffentlich | Landing und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
 

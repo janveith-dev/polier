@@ -40,6 +40,7 @@ export const KACHELN = {
   fokus: { ansicht: 'buero', label: 'Im Fokus' },
   pipeline: { ansicht: 'buero', label: 'Pipeline und Angebotsquote' },
   forderungen_alter: { ansicht: 'buero', label: 'Forderungen nach Alter' },
+  wartung: { ansicht: 'buero', label: 'Wartung' },
   schnellaktionen: { ansicht: 'buero', label: 'Schnellaktionen' },
   aktivitaeten: { ansicht: 'buero', label: 'Letzte Aktivitäten' },
   kennzahlen: { ansicht: 'inhaber', label: 'Kennzahlen im Zeitraum' },
