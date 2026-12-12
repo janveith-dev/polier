@@ -7,7 +7,7 @@ Die Entscheidungen hinter dem Neubau und ihre Gründe. Wer etwas ändern will, f
 1. **Die Datenbank schützt die Daten, nicht die Oberfläche.** Mandantentrennung, Rollen und Lesemodus sind RLS-Regeln und Trigger. Die Oberfläche blendet nur aus, was ohnehin nicht geht.
 2. **Was Folgen hat, läuft als eine Transaktion in der Datenbank.** Festschreiben, Storno, Annahme, Versand und Mahnung sind Funktionen. Sie vergeben Nummern, frieren Adressen ein und setzen Folgestatus in einem Schritt.
 3. **Ein Rechenweg.** Der Editor rechnet in TypeScript (`src/lib/geld.ts`), die Datenbank in SQL (generierte Spalte, Summen-Trigger). Ein Test vergleicht beide auf den Cent.
-4. **Wenige Tabellen, eine Sprache.** 47 Tabellen, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
+4. **Wenige Tabellen, eine Sprache.** 60 Tabellen, durchgehend deutsche Fachbegriffe, die auch in Routen und Oberfläche stehen.
 
 ## Stack
 
@@ -50,6 +50,10 @@ Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerb
 - **Rundung**: Zeilensumme kaufmännisch auf den Cent, Umsatzsteuer je Steuersatz auf die Nettosumme. So verlangt es EN 16931, und so stimmen Bildschirm, Papier und XRechnung überein.
 - **Nummernkreise**: `intern.naechste_nummer` läuft in der Transaktion des Aufrufers. Scheitert das Festschreiben, ist auch die Nummer nicht verbraucht.
 
+Seit dem Ausbau kennen Rechnungen die Typen Rechnung, Abschlag, Teilrechnung, Schlussrechnung, Storno und Gutschrift. Skonto und Sicherheitseinbehalt werden beim Festschreiben berechnet und eingefroren; die Forderung ist der Bruttobetrag abzüglich Abschlägen und Einbehalt. Skonto, Einbehalt und Verrechnung sind eigene Zahlungsarten, damit der Kontostand einer Rechnung nachvollziehbar bleibt. Eine Gutschrift entsteht als Entwurf mit den gespiegelten Positionen der Rechnung, wird wie jede Rechnung festgeschrieben und lässt sich mit dem offenen Rest verrechnen. `rechnung_verlauf` liefert das Änderungsprotokoll.
+
+Angebote haben Unterpositionen in einer Ebene, Alternativ- und Bedarfspositionen (zählen nicht in die Summe), Rabatt je Position und Nachlass aufs Angebot je Steuersatz, dazu Kalkulation aus Einkauf, Aufschlag und Minuten. Gelöschte Angebote landen im Papierkorb (`archiviert_am`).
+
 ## Aufmaß und Blitzangebot
 
 - `aufmasse`, `aufmass_raeume`, `aufmass_abzuege`. Alle Rollen lesen und schreiben, denn gemessen wird auf der Baustelle. Ein Aufmaß hängt am Kunden und wahlweise an Objekt, Anfrage oder Auftrag.
@@ -90,9 +94,29 @@ Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerb
 - Der Browser verkleinert Bilder vor dem Hochladen auf höchstens 2000 px Kantenlänge (JPEG). Angezeigt wird über signierte Adressen, die eine Stunde gelten.
 - Wird der Datensatz gelöscht, räumt ein Trigger die Verweise weg. Die Dateien selbst löscht die Oberfläche (`loeschenMitDateien`), weil Postgres den Storage nicht leeren kann. Bricht der Browser dazwischen ab, bleibt eine Datei ohne Verweis liegen.
 
-## Kundenportal
+## Kundenseiten ohne Anmeldung
 
-`portal_links` hält ein Zufallstoken mit 192 Bit je Angebot oder Rechnung. Zwei Funktionen sind ohne Anmeldung aufrufbar: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe.
+`portal_links` hält ein Zufallstoken mit 192 Bit je Angebot, Rechnung, Abschlussbericht oder Bewertung. Ohne Anmeldung aufrufbar sind nur Funktionen, keine Tabellen: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe. Öffnet das Büro einen Link zur Kontrolle, zählt das nicht als Aufruf des Kunden.
+
+- **Bewertung**: `bewertung_anfragen` legt die Anfrage samt Link an, `portal_bewertung_abgeben` nimmt Sterne und Text genau einmal entgegen. Den Hinweis auf Google sieht danach jeder, unabhängig von den Sternen.
+- **Abschlussbericht**: Das Büro schreibt Zusammenfassung und Hinweise und wählt Fotos, `abschlussbericht_freigeben` erzeugt den Link. Die Seite zeigt nur, was freigegeben ist.
+- **Online-Termine**: Je Betrieb eine Buchungsseite mit Adresse, Wochenplan und Terminarten. `buchung_zeiten` rechnet freie Zeiten aus Wochenplan, Dauer, Puffer und den Terminen der Plantafel; `buchung_anlegen` prüft dieselbe Regel noch einmal, legt Termin und auf Wunsch die Anfrage an und bremst Massenbuchungen. Der Kunde bekommt einen Link, über den er den Termin ansehen und absagen kann.
+
+## Zeiten, Berichte, Routen
+
+Zeiten haben drei Stufen: offen, eingereicht, freigegeben. Der Monteur reicht seine eigenen ein, das Büro gibt frei; ein Trigger verhindert, dass freigegebene Zeiten noch geändert werden. Der Tagesbericht hält die Arbeiten eines Tages am Auftrag fest und nimmt die Zeiten und das gebuchte Material dieses Tages dazu; `tagesbericht_abschliessen` friert den Inhalt mit den Unterschriften ein. Tagesrouten speichern nur die Reihenfolge der Termine eines Tages je Person; die Übergabe an die Navigation ist ein Link.
+
+Die Stempeluhr schreibt ohne Netz in einen Zwischenspeicher im Browser (`src/lib/puffer.ts`, `src/features/zeiten/puffer-speicher.ts`). Jeder Eintrag trägt eine vom Gerät vergebene Kennung, damit ein doppelt gesendeter Start nur einmal ankommt. Nachgetragen wird in der Reihenfolge der Eingabe; was die Datenbank ablehnt, bleibt mit Grund sichtbar.
+
+## Stammdaten: eigene Felder und Importe
+
+`eigene_felder` beschreibt je Betrieb zusätzliche Felder für Kunde, Objekt und Auftrag (Text, Zahl, Datum, Ja/Nein, Auswahl). Die Werte liegen als flaches `felder`-Objekt am Datensatz; ein Check begrenzt Größe und Form. Schlüssel und Typ stehen nach dem Anlegen fest.
+
+Kunden- und Katalog-Import lesen CSV oder aus Excel kopierten Text im Browser (`src/lib/tabelle-lesen.ts`), ordnen Spalten zu, prüfen jede Zeile und schreiben in Blöcken über die normalen Tabellenrechte. Es gibt keine eigene Import-Funktion in der Datenbank und keinen Upload der Datei.
+
+## Dashboard
+
+Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur für den Inhaber. Die Kennzahlen kommen aus `dashboard_zeitraum`, `zahlungsmoral` und `dashboard_kennzahlen`. Alle drei laufen mit den Rechten des Aufrufers: Wer Rechnungen oder Kosten nicht lesen darf, bekommt auch über die Funktion keine Zahlen. Welche Ansicht, welcher Zeitraum und welche Kacheln jemand sieht, liegt in `mitarbeiter_einstellungen`. Annahmen der Kennzahlen: Auslastung rechnet Montag bis Freitag mit acht Stunden je Person abzüglich Abwesenheiten, Liquidität kommt aus den offenen Posten, Rohertrag ist Umsatz minus Eingangsrechnungen netto.
 
 ## Frontend
 
@@ -111,7 +135,11 @@ Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerb
 | `tests/db/aufmass-dateien.test.ts` | Aufmaß für alle Rollen, Mandantentrennung, Upload nur in den eigenen Ordner, Löschregeln, Lesemodus, Aufräumen der Verweise |
 | `tests/db/baustelle-erweitert.test.ts` | Fahrzeuge, Subunternehmer, Protokolle (Abschluss, Wieder öffnen, Unterschrift nur als PNG), Gewährleistung, Rollen und Mandantentrennung |
 | `tests/db/einkauf-kosten.test.ts` | Bestellung und Wareneingang, Lager, Materialbuchung, Eingangsrechnungen, Kostensätze nur für den Inhaber, Nachkalkulation, Auswertung, Zuordnung von Kontoumsätzen |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens |
+| `tests/db/kundenseiten.test.ts` | Bewertung, Abschlussbericht und Online-Termine: nur über Funktionen mit Token, einmalige Abgabe, freie Zeiten, Absage, Mandantentrennung |
+| `tests/db/zeiten-berichte.test.ts` | Freigabe der Zeiten nach Rolle, Tagesbericht mit Abschluss, Tagesrouten |
+| `tests/db/belege-ausbau.test.ts` | Rabatt, Unterpositionen, Alternativen, Teilrechnung, Einbehalt, Skonto, Gutschrift mit Verrechnung, Verlauf |
+| `tests/db/stammdaten.test.ts` | Steuerschuldumkehr am Kunden, eigene Felder, Einstellungen je Mitarbeiter, Dashboard-Kennzahlen nach Rolle, Vorschau von Kundenlinks |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe |
 
 ## Bekannte Schwächen
 
@@ -126,3 +154,8 @@ Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerb
 - Der Kontoauszug-Import kennt nur CSV und nur Zahlungseingänge. Ausgänge lassen sich den Eingangsrechnungen nicht zuordnen.
 - Bearbeiten zwei Leute dasselbe Protokoll, gewinnt der letzte Schreiber. Der Mangel im Protokoll und der daraus angelegte Mangel am Auftrag werden danach nicht abgeglichen.
 - Fotos an einem abgeschlossenen Protokoll sperrt nur die Oberfläche; die Tabelle `dateien` kennt den Protokollstatus nicht.
+- Die Importe schreiben in Blöcken von 100 Zeilen, nicht in einer Transaktion. Bricht ein Block ab, sind die Blöcke davor schon gespeichert; ein neuer Versuch erkennt sie als vorhanden.
+- Der Zwischenspeicher der Stempeluhr liegt im Speicher des Browsers. Wer ohne Netz die Browserdaten löscht oder das Gerät wechselt, verliert die wartenden Einträge.
+- Eigene Felder kennt die Datenbank nur als freies Objekt. Dass ein Wert zum Typ des Feldes passt, prüft die Oberfläche, nicht die Tabelle.
+- Die XRechnung für Gutschrift, Skonto und Einbehalt ist nur durch eigene Tests gedeckt, nicht durch den amtlichen Validator.
+- Die Buchungsseite bremst Massenbuchungen über Zähler in der Datenbank. Einen Schutz gegen automatische Anfragen (Captcha) gibt es nicht.
