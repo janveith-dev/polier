@@ -95,7 +95,7 @@ function PipelineKachel({ zeitraum }: { zeitraum: Zeitraum }) {
   return (
     <KachelKarte titel="Pipeline" aktion={<Stand />} laedt={k.isPending} fehler={!!k.error}>
       {kn && (
-        <div className="grid grid-cols-2 gap-1 p-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1 p-3 xl:grid-cols-[1fr_1fr_1fr_1.6fr]">
           <Zahl zu={{ to: '/pipeline' }} label="Anfragen offen" wert={String(kn.anfragen_offen)} zusatz={kn.anfragen_neu > 0 ? `${kn.anfragen_neu} neu` : 'keine neue'} />
           <Zahl zu={{ to: '/angebote' }} label="Angebote beim Kunden" wert={String(kn.angebote_offen)} zusatz={kn.angebote_offen > 0 ? `${euro(kn.angebote_offen_cents)} netto` : 'keins offen'} />
           <Zahl zu={{ to: '/auftraege' }} label="Aufträge in Arbeit" wert={String(kn.auftraege_aktiv)} />

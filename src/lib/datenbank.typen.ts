@@ -2020,6 +2020,21 @@ isOneToOne: false
               "anzahl": number,"kategorie": string,"netto_cents": number
             }[]
                            },
+"auswertung_kunden":
+{ Args: { "p_bis"?: string,"p_von"?: string }; Returns: {
+              "auftraege": number,"kunde_id": string,"letzte_rechnung": string,"name": string,"nummer": string,"offen_cents": number,"rechnungen": number,"umsatz_cents": number
+            }[]
+                           },
+"auswertung_monate":
+{ Args: { "p_bis": string,"p_von": string }; Returns: {
+              "arbeitsminuten": number,"auftragseingang_cents": number,"kosten_cents": number,"monat": string,"umsatz_cents": number,"zahlungseingang_cents": number
+            }[]
+                           },
+"auswertung_stunden":
+{ Args: { "p_bis"?: string,"p_von"?: string }; Returns: {
+              "aktiv": boolean,"arbeitstage": number,"krankheitstage": number,"minuten": number,"minuten_auftrag": number,"minuten_freigegeben": number,"mitarbeiter_id": string,"nachname": string,"urlaubstage": number,"vorname": string
+            }[]
+                           },
 "bankbuchung_zuordnen":
 { Args: { "p_buchung_id": string,"p_rechnung_id": string }; Returns: string
                            },

@@ -48,7 +48,7 @@ Angebote, Rechnungen, Katalogpreise, Anfragen, Lieferanten, Bestellungen, Lagerb
 - **Rechnungen** (`rechnungen`, `rechnung_positionen`): Entwurf bis zur Festschreibung. `rechnung_festschreiben` prüft die Pflichtangaben, vergibt die Nummer, speichert Absender und Empfänger als Abbild und zieht bei Schlussrechnungen die festgeschriebenen Abschläge ab. Danach ist die Rechnung unveränderlich, Korrektur nur per `rechnung_stornieren`.
 - **Positionen** sind eine flache, sortierte Liste aus Positionen, Titeln und Textzeilen. Zwischensummen und Nummern (1, 1.1, 1.2) entstehen bei der Anzeige.
 - **Rundung**: Zeilensumme kaufmännisch auf den Cent, Umsatzsteuer je Steuersatz auf die Nettosumme. So verlangt es EN 16931, und so stimmen Bildschirm, Papier und XRechnung überein.
-- **Nummernkreise**: `intern.naechste_nummer` läuft in der Transaktion des Aufrufers. Scheitert das Festschreiben, ist auch die Nummer nicht verbraucht.
+- **Nummernkreise**: `intern.naechste_nummer` läuft in der Transaktion des Aufrufers. Scheitert das Festschreiben, ist auch die Nummer nicht verbraucht. Jedes Jahr zählt für sich: `nummernkreise` führt das jüngste Jahr, die Stände früherer Jahre liegen in `intern.nummernkreis_vorjahre`. Eine Rechnung mit Dezemberdatum, die im Januar festgeschrieben wird, bekommt so die nächste Nummer des alten Jahres.
 
 Seit dem Ausbau kennen Rechnungen die Typen Rechnung, Abschlag, Teilrechnung, Schlussrechnung, Storno und Gutschrift. Skonto und Sicherheitseinbehalt werden beim Festschreiben berechnet und eingefroren; die Forderung ist der Bruttobetrag abzüglich Abschlägen und Einbehalt. Skonto, Einbehalt und Verrechnung sind eigene Zahlungsarten, damit der Kontostand einer Rechnung nachvollziehbar bleibt. Eine Gutschrift entsteht als Entwurf mit den gespiegelten Positionen der Rechnung, wird wie jede Rechnung festgeschrieben und lässt sich mit dem offenen Rest verrechnen. `rechnung_verlauf` liefert das Änderungsprotokoll.
 
@@ -130,6 +130,16 @@ Der Wert einer Anfrage ist bis zum Angebot eine Schätzung. Mit dem Versand und 
 
 Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur für den Inhaber. Die Kennzahlen kommen aus `dashboard_zeitraum`, `zahlungsmoral` und `dashboard_kennzahlen`. Alle drei laufen mit den Rechten des Aufrufers: Wer Rechnungen oder Kosten nicht lesen darf, bekommt auch über die Funktion keine Zahlen. Welche Ansicht, welcher Zeitraum und welche Kacheln jemand sieht, liegt in `mitarbeiter_einstellungen`. Annahmen der Kennzahlen: Auslastung rechnet Montag bis Freitag mit acht Stunden je Person abzüglich Abwesenheiten, Liquidität kommt aus den offenen Posten, Rohertrag ist Umsatz minus Eingangsrechnungen netto.
 
+## Auswertung
+
+Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nachkalkulation je Auftrag und Betriebskosten, siehe oben), Verlauf, Kunden und Stunden.
+
+- `auswertung_monate` liefert je Monat Umsatz, Auftragseingang, Zahlungseingang, Eingangsrechnungen und Arbeitsminuten, auch für leere Monate. Die Zahlen folgen denselben Regeln wie `dashboard_zeitraum`, damit Dashboard und Auswertung nicht auseinanderlaufen: Umsatz sind festgeschriebene Rechnungen nach Rechnungsdatum, netto, Abschläge in der Schlussrechnung abgezogen. Ein Storno zählt mit seinem eigenen Datum.
+- `auswertung_kunden` liefert Umsatz, Rechnungen und neue Aufträge je Kunde im Zeitraum. „Offen" ist immer der Stand von heute, egal aus welchem Zeitraum die Rechnung stammt. Anteile, die 80-Prozent-Grenze und den Hinweis ab 30 Prozent bei einem einzelnen Kunden rechnet `src/features/auswertung/rechnen.ts`.
+- `auswertung_stunden` liefert je Mitarbeiter die gebuchten Minuten, den Teil auf Aufträgen, den freigegebenen Teil und die Tage mit Buchung, dazu Urlaubs- und Krankheitstage aus der Plantafel. Ein Tag zählt von Montag bis Freitag, wenn der Eintrag seinen Mittag abdeckt.
+- Alle drei Funktionen laufen mit den Rechten des Aufrufers und prüfen zusätzlich die Rolle. Der CSV-Export (`csvText`) stellt Texten, die eine Tabellenkalkulation als Formel lesen würde, ein Hochkomma voran: Kundennamen und Titel sind fremde Eingaben.
+- Das Säulendiagramm (`src/components/ui/monats-saeulen.tsx`) zeigt eine Messgröße in einer Farbe, ohne Legende und ohne zweite Achse. Die Werte stehen im Tooltip und in der Tabelle daneben. Dashboard und Auswertung nutzen denselben Baustein.
+
 ## Frontend
 
 - `src/features/<modul>/abfragen.ts` hält `queryOptions` und Mutationen eines Moduls. `daten()` aus `src/lib/supabase.ts` wirft Fehler mit verständlichem Text.
@@ -153,11 +163,17 @@ Drei Ansichten: Baustelle für alle, Büro für Büro und Inhaber, Inhaber nur f
 | `tests/db/stammdaten.test.ts` | Steuerschuldumkehr am Kunden, eigene Felder, Einstellungen je Mitarbeiter, Dashboard-Kennzahlen nach Rolle, Vorschau von Kundenlinks |
 | `tests/db/service-ausbau.test.ts` | Wiedervorlagen zu Rechnung und Wartung, Wartungstermin mit Rollen und Mandantentrennung, Verweise beim Löschen, Nachrichten-Vorlagen |
 | `tests/db/pipeline-ausbau.test.ts` | Wahrscheinlichkeit je Anfrage, Anfrage entsteht mit Versand oder Annahme, Wert folgt dem Angebot, Nachträge und verlorene Anfragen bleiben unberührt |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline |
+| `tests/db/nummernkreise.test.ts` | Nummern über den Jahreswechsel: jedes Jahr zählt weiter, auch im Wechsel; eingestellter Start, Kreis ohne Jahr, Angebote, Mandantentrennung, Rückgabe der Nummer nach einem Fehler |
+| `tests/db/auswertung-ausbau.test.ts` | Verlauf je Monat, Umsatz und offene Beträge je Kunde, Stunden, Urlaubs- und Krankheitstage je Mitarbeiter; nur für das Büro, Mandantentrennung, Zeitraumprüfung |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms |
 
 ## Bekannte Schwächen
 
 - Termin und Zuteilungen der Plantafel gehen in getrennten Aufrufen an die Datenbank.
+- Feiertage kennt Polier nicht. Urlaubs- und Krankheitstage in der Auswertung und die Auslastung im Dashboard zählen jeden Werktag von Montag bis Freitag.
+- Wird eine Rechnung in einem späteren Monat storniert, steht ihr Umsatz im alten Monat und das Storno im neuen. In der Kundenauswertung für den alten Zeitraum zählt sie dann zum Umsatz, aber nicht mehr als Rechnung.
+- Ein Jahr, das ein Nummernkreis nie gesehen hat, beginnt bei 1. Wer ältere Belege aus einem anderen Programm weiterführt und rückdatiert, muss auf doppelte Nummern selbst achten.
+- Einen Formatierer oder Linter hat das Projekt nicht. Die Schreibweise (einfache Anführungszeichen, keine Semikolons, lange Zeilen) halten die Dateien von Hand.
 - Ob eine vorbereitete Nachricht wirklich abgeschickt wurde, weiß Polier nicht. Der Verlauf hält das Öffnen des Links fest.
 - Die Richtwerte der Wahrscheinlichkeit je Stufe stehen fest im Code. Aus den eigenen Abschlüssen lernt Polier sie noch nicht, einstellen lassen sie sich auch nicht.
 - Lehnt der Kunde ein Angebot ab, bleibt die Anfrage in ihrer Stufe stehen. Auf „Verloren" setzt sie das Büro von Hand, weil zu einer Anfrage mehrere Angebote gehören können.

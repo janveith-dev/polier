@@ -69,7 +69,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Eingangsrechnungen | Teil | Felder aus dem Beleg auslesen lassen. Erfassen von Hand mit Beleg, Kostenart oder Kategorie, Zuordnung zu Auftrag und Bestellung, geprüft und bezahlt steht |
 | Bestellungen | steht | Lieferanten, Bestellungen mit Positionen und eigener Nummer, Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot. Der Versand an den Lieferanten kommt mit dem Mailversand |
 | Katalog | steht | Leistungen und Material mit Einkaufspreis, Aufschlag, Minuten, Lieferant und Artikelnummer, Sets aus mehreren Positionen, Import aus CSV oder aus Excel kopiertem Text (neu anlegen oder Preise aktualisieren) |
-| Auswertung | Teil | Verlauf über Zeit, je Kunde, Stunden. Erlös, Kosten, Deckungsbeitrag und Marge je Auftrag und Zeitraum, Betriebskosten nach Kategorie und CSV-Export stehen |
+| Auswertung | steht | Vier Ansichten: Aufträge (Erlös, Kosten, Deckungsbeitrag und Marge je Auftrag und Zeitraum, Betriebskosten nach Kategorie), Verlauf je Monat (Umsatz, Auftragseingang, Zahlungseingang, Eingangsrechnungen, Arbeitsstunden), Kunden (Umsatz, Anteil, offen) und Stunden je Mitarbeiter (Anteil auf Aufträgen, Freigabe, Urlaub, Krankheit). CSV-Export je Ansicht |
 
 ### Service
 
