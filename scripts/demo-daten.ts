@@ -113,8 +113,8 @@ async function angebot(c: Client, kunde_id: string, titel: string, positionen: P
 }
 
 /** Festgeschriebene Rechnung ohne Auftrag, optional sofort bezahlt. */
-async function rechnung(c: Client, kunde_id: string, titel: string, datum: Date, positionen: Pos[], bezahltNachTagen?: number) {
-  const r = ok(await c.from('rechnungen').insert({ kunde_id, titel, datum: tag(datum), leistung_bis: tag(addDays(datum, -2)) }).select('id').single(), `Rechnung ${titel}`)
+async function rechnung(c: Client, kunde_id: string, titel: string, datum: Date, positionen: Pos[], bezahltNachTagen?: number, extra: Partial<Database['public']['Tables']['rechnungen']['Insert']> = {}) {
+  const r = ok(await c.from('rechnungen').insert({ kunde_id, titel, datum: tag(datum), leistung_bis: tag(addDays(datum, -2)), ...extra }).select('id').single(), `Rechnung ${titel}`)
   ok(
     await c
       .from('rechnung_positionen')
@@ -242,6 +242,7 @@ async function main() {
           { art: 'oeffentlich', firma: 'Stadt Mannheim, Fachbereich Bau', strasse: 'Rathaus E 5', plz: '68159', ort: 'Mannheim', email: 'xrechnung@mannheim.test', leitweg_id: '08222000-12345-06', zahlungsziel_tage: 30, quelle: 'portal' },
           { art: 'privat', anrede: 'Herr', vorname: 'Jürgen', nachname: 'Krause', strasse: 'Am Aubuckel 9', plz: '68259', ort: 'Mannheim', email: 'j.krause@post.test', mobil: '0171 5550163', quelle: 'website' },
           { art: 'firma', firma: 'Bäckerei Hartmann', anrede: 'Frau', vorname: 'Sabine', nachname: 'Hartmann', strasse: 'Schwetzinger Str. 88', plz: '68165', ort: 'Mannheim', email: 'info@baeckerei-hartmann.test', telefon: '0621 5550121', quelle: 'empfehlung' },
+          { art: 'firma', firma: 'Rhein-Neckar Wohnbau GmbH', anrede: 'Herr', vorname: 'Emre', nachname: 'Yıldız', strasse: 'Glücksteinallee 31', plz: '68163', ort: 'Mannheim', email: 'bauleitung@rn-wohnbau.test', telefon: '0621 5550155', ust_id: 'DE298765432', reverse_charge: true, zahlungsziel_tage: 21, quelle: 'bestandskunde' },
         ],
         { defaultToNull: false },
       )
@@ -300,7 +301,7 @@ async function main() {
   const anfrage = (titel: string) => anfragen.find((a) => a.titel.includes(titel))!.id
 
   // Angebote: Entwurf, versendet, angenommen
-  await angebot(chef, k('Seidel'), 'Büroetage neu gestalten', [
+  const bueroetage = await angebot(chef, k('Seidel'), 'Büroetage neu gestalten', [
     { art: 'titel', kurztext: 'Malerarbeiten' },
     { kurztext: 'Wände streichen, zweifach', menge: 340, einheit: 'm²', einzelpreis_cents: 1250 },
     { kurztext: 'Decke streichen, zweifach', menge: 180, einheit: 'm²', einzelpreis_cents: 1400 },
@@ -346,7 +347,7 @@ async function main() {
       .select('id'),
     'Zeiten Café',
   )
-  ok(await chef.from('auftraege').update({ status: 'abgeschlossen', start_geplant: tag(addDays(heute, -12)), ende_geplant: tag(addDays(heute, -9)), abnahme_am: tag(addDays(heute, -8)) }).eq('id', auftragFertig).select('id'), 'Auftrag Café')
+  ok(await chef.from('auftraege').update({ status: 'abgeschlossen', start_geplant: tag(addDays(heute, -12)), ende_geplant: tag(addDays(heute, -9)), abnahme_am: tag(addDays(heute, -8)), abgeschlossen_am: tag(addDays(heute, -9)) }).eq('id', auftragFertig).select('id'), 'Auftrag Café')
 
   // Fuhrpark und Geräte: eine Prüfung steht an, eine ist überfällig.
   const fahrzeuge = ok(
@@ -601,6 +602,265 @@ async function main() {
     'Wartungsverträge',
   )
   ok(await chef.from('aufgaben').insert({ titel: 'Farbmuster für Praxis Dr. Seidel bestellen', faellig_am: tag(addDays(heute, 1)), kunde_id: k('Seidel'), zugewiesen_an: ich.id }).select('id'), 'Aufgabe')
+
+  // ---------------------------------------------------------------------
+  // Ausbau: Vorlagen, Abzüge auf Rechnungen, Kundenseiten, Berichte, Felder
+  // ---------------------------------------------------------------------
+
+  ok(
+    await chef
+      .from('textbausteine')
+      .insert([
+        { art: 'vortext', beleg: 'angebot', titel: 'Nach Besichtigung', text: 'vielen Dank für den Termin vor Ort. Wie besprochen bieten wir Ihnen folgende Arbeiten an:', sortierung: 1 },
+        { art: 'nachtext', beleg: 'angebot', titel: 'Bindefrist und Ausführung', text: 'An dieses Angebot halten wir uns vier Wochen gebunden. Die Arbeiten führen wir nach Absprache aus, in der Regel innerhalb von drei Wochen nach Ihrer Zusage.', sortierung: 2 },
+        { art: 'nachtext', beleg: 'rechnung', titel: 'Dank und Gewährleistung', text: 'Vielen Dank für Ihren Auftrag. Für unsere Arbeiten gilt die gesetzliche Gewährleistung.', sortierung: 3 },
+        { art: 'position', beleg: 'alle', titel: 'Abdecken und Abkleben', text: 'Böden und Einbauten mit Malervlies und Folie abdecken, Anschlüsse sauber abkleben, nach Abschluss entfernen und entsorgen.', sortierung: 4 },
+        { art: 'hinweis', beleg: 'angebot', titel: 'Räume frei räumen', text: 'Bitte räumen Sie die Räume vor Arbeitsbeginn so weit frei, dass die Wände zugänglich sind. Schwere Möbel rücken wir gemeinsam.', sortierung: 5 },
+      ])
+      .select('id'),
+    'Textbausteine',
+  )
+
+  // Leistungs-Sets: mehrere Katalogpositionen in einem Griff
+  const sets = ok(
+    await chef
+      .from('katalog_sets')
+      .insert([
+        { bezeichnung: 'Zimmer streichen, komplett', beschreibung: 'Wände und Decke zweifach, Farbe und Abdeckmaterial. Mengen für rund 20 m² Grundfläche.', kategorie: 'Innen' },
+        { bezeichnung: 'Raum neu tapezieren', beschreibung: 'Alte Tapete runter, Raufaser kleben, Wände streichen.', kategorie: 'Innen' },
+      ])
+      .select('id, bezeichnung'),
+    'Sets',
+  )
+  const set = (name: string) => sets.find((x) => x.bezeichnung.includes(name))!.id
+  ok(
+    await chef
+      .from('katalog_set_positionen')
+      .insert([
+        { set_id: set('Zimmer'), katalog_id: artikel('M-100'), menge: 50, sortierung: 1 },
+        { set_id: set('Zimmer'), katalog_id: artikel('M-110'), menge: 20, sortierung: 2 },
+        { set_id: set('Zimmer'), katalog_id: artikel('W-010'), menge: 2, sortierung: 3 },
+        { set_id: set('Zimmer'), katalog_id: artikel('W-040'), menge: 1, sortierung: 4 },
+        { set_id: set('tapezieren'), katalog_id: artikel('M-130'), menge: 50, sortierung: 1 },
+        { set_id: set('tapezieren'), katalog_id: artikel('M-120'), menge: 50, sortierung: 2 },
+        { set_id: set('tapezieren'), katalog_id: artikel('M-100'), menge: 50, sortierung: 3 },
+        { set_id: set('tapezieren'), katalog_id: artikel('W-020'), menge: 1, sortierung: 4 },
+      ])
+      .select('id'),
+    'Set-Positionen',
+  )
+  ok(await chef.rpc('angebot_vorlage_speichern', { p_angebot_id: bueroetage.id, p_bezeichnung: 'Büro streichen mit Türen', p_beschreibung: 'Wände, Decken und Türen. Mengen nach Aufmaß anpassen.' }), 'Angebotsvorlage')
+
+  // Rechnungen mit Skonto: eine läuft noch in der Frist, eine ist mit Abzug bezahlt.
+  await rechnung(chef, k('Seidel'), 'Empfang und Flur streichen', addDays(heute, -4), [{ kurztext: 'Wände und Decken streichen', menge: 118, einheit: 'm²', einzelpreis_cents: 1300 }], undefined, { skonto_prozent: 2, skonto_tage: 10 })
+  const mitAbzug = await rechnung(chef, k('Hartmann'), 'Lagerraum streichen', addDays(heute, -24), [{ kurztext: 'Lagerraum streichen, abwaschbar', menge: 92, einheit: 'm²', einzelpreis_cents: 1350 }], undefined, { skonto_prozent: 2, skonto_tage: 10 })
+  const offenMitAbzug = ok(await chef.from('rechnungen').select('forderung_cents').eq('id', mitAbzug).single(), 'Forderung lesen').forderung_cents!
+  const abzug = Math.round(offenMitAbzug * 0.02)
+  ok(
+    await chef
+      .from('zahlungen')
+      .insert([
+        { rechnung_id: mitAbzug, betrag_cents: offenMitAbzug - abzug, art: 'ueberweisung', datum: tag(addDays(heute, -17)) },
+        { rechnung_id: mitAbzug, betrag_cents: abzug, art: 'skonto', datum: tag(addDays(heute, -17)) },
+      ])
+      .select('id'),
+    'Zahlung mit Skonto',
+  )
+
+  // Sicherheitseinbehalt: Die Stadt hat gezahlt, fünf Prozent bleiben bis zum Ende der Gewährleistung stehen.
+  const mitEinbehalt = await rechnung(
+    chef,
+    k('Stadt'),
+    'Kita Almenhof, Flure und Treppenhaus',
+    addDays(heute, -32),
+    [{ kurztext: 'Flure und Treppenhaus streichen, emissionsarm', menge: 410, einheit: 'm²', einzelpreis_cents: 1380 }],
+    undefined,
+    { einbehalt_prozent: 5, einbehalt_faellig_am: tag(addMonths(heute, 23)) },
+  )
+  const ohneEinbehalt = ok(await chef.from('rechnungen').select('forderung_cents').eq('id', mitEinbehalt).single(), 'Forderung lesen').forderung_cents!
+  ok(await chef.from('zahlungen').insert({ rechnung_id: mitEinbehalt, betrag_cents: ohneEinbehalt, datum: tag(addDays(heute, -5)) }).select('id'), 'Zahlung ohne Einbehalt')
+
+  // Steuerschuldumkehr nach § 13b UStG: Der Bauträger schuldet die Umsatzsteuer selbst.
+  await rechnung(chef, k('Wohnbau'), 'Glücksteinallee, Haus B, Malerarbeiten 2. OG', addDays(heute, -9), [{ kurztext: 'Wände und Decken streichen, Q3', menge: 640, einheit: 'm²', einzelpreis_cents: 1180 }], undefined, { reverse_charge: true })
+
+  // Gutschrift: Nachlass auf die Schaufensterfront, mit dem offenen Rest verrechnet.
+  const gutschrift = ok(await chef.rpc('gutschrift_erstellen', { p_rechnung_id: teil }), 'Gutschrift')
+  ok(
+    await chef
+      .from('rechnung_positionen')
+      .update({ kurztext: 'Nachlass: Lackläufer am linken Rahmen', einzelpreis_cents: 15000 })
+      .eq('rechnung_id', gutschrift)
+      .select('id'),
+    'Gutschrift anpassen',
+  )
+  ok(await chef.rpc('rechnung_festschreiben', { p_rechnung_id: gutschrift }), 'Gutschrift festschreiben')
+  ok(await chef.rpc('gutschrift_verrechnen', { p_gutschrift_id: gutschrift }), 'Gutschrift verrechnen')
+
+  // Bewertungen: zwei abgegeben, eine Anfrage noch offen. Die Kundenseite kommt ohne Anmeldung aus.
+  const gast: Client = createClient<Database>(URL_, ANON!, optionen)
+  const sterneHartmann = ok(await chef.rpc('bewertung_anfragen', { p_kunde_id: k('Hartmann'), p_auftrag_id: auftragFertig }), 'Bewertung anfragen')
+  ok(await gast.rpc('portal_bewertung_abgeben', { p_token: sterneHartmann, p_sterne: 5, p_text: 'Pünktlich, sauber und nach drei Tagen fertig. Der Café-Bereich sieht aus wie neu, unsere Gäste haben es sofort bemerkt.', p_name: 'Sabine Hartmann' }), 'Bewertung Hartmann')
+  const sterneSeidel = ok(await chef.rpc('bewertung_anfragen', { p_kunde_id: k('Seidel') }), 'Bewertung anfragen')
+  ok(await gast.rpc('portal_bewertung_abgeben', { p_token: sterneSeidel, p_sterne: 4, p_text: 'Gute Arbeit bei laufendem Praxisbetrieb. Einen Tag später fertig als geplant, dafür sehr ordentlich.', p_name: 'Dr. Ines Seidel' }), 'Bewertung Seidel')
+  ok(await chef.rpc('bewertung_anfragen', { p_kunde_id: k('Krause') }), 'Bewertung anfragen')
+
+  // Online-Termine: Buchungsseite, zwei Terminarten, eine Buchung von außen.
+  ok(
+    await chef
+      .from('buchungsseiten')
+      .insert({ slug: 'malermeister-kett', aktiv: true, begruessung: 'Suchen Sie sich einen Termin aus. Wir kommen vorbei, schauen uns alles an und Sie bekommen ein Angebot mit festem Preis.' })
+      .select('betrieb_id'),
+    'Buchungsseite',
+  )
+  const terminarten = ok(
+    await chef
+      .from('terminarten')
+      .insert([
+        { bezeichnung: 'Besichtigung vor Ort', beschreibung: 'Wir sehen uns die Räume an und messen auf.', art: 'besichtigung', dauer_minuten: 60, puffer_minuten: 30, mitarbeiter_id: ich.id, anfrage_anlegen: true, sortierung: 1 },
+        { bezeichnung: 'Farbberatung am Telefon', beschreibung: 'Farbtöne, Material und der grobe Ablauf.', art: 'sonstiges', dauer_minuten: 30, puffer_minuten: 0, mitarbeiter_id: ich.id, anfrage_anlegen: false, sortierung: 2 },
+      ])
+      .select('id, bezeichnung'),
+    'Terminarten',
+  )
+  const vorOrt = terminarten.find((t) => t.bezeichnung.startsWith('Besichtigung'))!.id
+  const frei = ok(await gast.rpc('buchung_zeiten', { p_slug: 'malermeister-kett', p_terminart_id: vorOrt, p_von: tag(addDays(heute, 5)), p_bis: tag(addDays(heute, 12)) }), 'Freie Zeiten')
+  if (frei.length === 0) throw new Error('Online-Termine: In den nächsten Tagen ist kein Termin frei.')
+  ok(
+    await gast.rpc('buchung_anlegen', {
+      p_slug: 'malermeister-kett',
+      p_terminart_id: vorOrt,
+      p_beginn: frei[Math.min(2, frei.length - 1)].beginn,
+      p_name: 'Carola Brandt',
+      p_email: 'carola.brandt@post.test',
+      p_telefon: '0172 5550188',
+      p_strasse: 'Rheinaustr. 12',
+      p_plz: '68163',
+      p_ort: 'Mannheim',
+      p_nachricht: 'Altbauwohnung, drei Zimmer und Flur. Decken mit Stuck, bitte vorher anschauen.',
+    }),
+    'Online-Buchung',
+  )
+
+  // Abschlussbericht zum fertigen Auftrag, für den Kunden freigegeben.
+  ok(
+    await chef
+      .from('abschlussberichte')
+      .insert({
+        auftrag_id: auftragFertig,
+        zusammenfassung: 'Café-Bereich komplett gestrichen: Wände in Warmweiß, die Akzentwand hinter der Theke im abgestimmten Farbton. Decke ausgebessert und einmal gestrichen. Die Arbeiten liefen außerhalb der Öffnungszeiten.',
+        hinweise: 'Die Wände sind nach 28 Tagen voll belastbar. Flecken bis dahin nur trocken abtupfen. Restfarbe mit Farbtonnummer steht beschriftet im Lagerraum.',
+      })
+      .select('id'),
+    'Abschlussbericht',
+  )
+  ok(await chef.rpc('abschlussbericht_freigeben', { p_auftrag_id: auftragFertig }), 'Abschlussbericht freigeben')
+
+  // Zeiten: Die erledigte Baustelle ist freigegeben, Mo hat seine Woche bis gestern eingereicht.
+  ok(await chef.from('zeiten').update({ status: 'freigegeben' }).eq('auftrag_id', auftragFertig).select('id'), 'Zeiten freigeben')
+  if (vergangen.length > 1) {
+    ok(
+      await mo
+        .from('zeiten')
+        .update({ status: 'eingereicht' })
+        .eq('auftrag_id', auftragLaeuft)
+        .eq('status', 'offen')
+        .lt('beginn', um(vergangen.at(-1)!, 0))
+        .select('id'),
+      'Zeiten einreichen',
+    )
+  }
+
+  // Tagesbericht vom letzten Arbeitstag, vom Monteur und vom Hausmeister unterschrieben.
+  if (vergangen.length > 0) {
+    const bericht = ok(
+      await mo
+        .from('tagesberichte')
+        .insert({
+          auftrag_id: auftragLaeuft,
+          datum: tag(vergangen.at(-1)!),
+          arbeiten: '3. OG fertig gestrichen, Geländer im 4. OG angeschliffen und grundiert. Abdeckung im 2. OG vorbereitet.',
+          bemerkung: 'Wasserfleck an der Decke im 2. OG, Hausverwaltung ist informiert.',
+        })
+        .select('id')
+        .single(),
+      'Tagesbericht',
+    )
+    ok(
+      await mo.rpc('tagesbericht_abschliessen', {
+        p_tagesbericht_id: bericht.id,
+        p_monteur_name: 'Mo Yilmaz',
+        p_monteur_unterschrift: unterschrift(31),
+        p_kunde_name: 'Herr Demir, Hausmeister',
+        p_kunde_unterschrift: unterschrift(44),
+      }),
+      'Tagesbericht abschließen',
+    )
+  }
+
+  // Urlaub und Krankheit stehen auf der Plantafel und zählen nicht als Arbeitszeit.
+  const abwesend = ok(
+    await chef
+      .from('termine')
+      .insert([
+        { art: 'urlaub', titel: 'Urlaub', beginn: um(addDays(montag, 7), 0), ende: um(addDays(montag, 9), 23, 59), ganztaegig: true },
+        { art: 'krankheit', titel: 'Krank', beginn: um(addDays(montag, -3), 0), ende: um(addDays(montag, -3), 23, 59), ganztaegig: true },
+      ])
+      .select('id, art'),
+    'Abwesenheiten',
+  )
+  ok(
+    await chef
+      .from('termin_mitarbeiter')
+      .insert(abwesend.map((t) => ({ termin_id: t.id, mitarbeiter_id: t.art === 'urlaub' ? lenaId : moId })))
+      .select('termin_id'),
+    'Zuteilung Abwesenheiten',
+  )
+
+  // Tagesroute: Am Tag der Besichtigung fährt Kai drei Adressen an, die Reihenfolge ist gespeichert.
+  const routentag = addDays(heute, 2)
+  const stopps = ok(
+    await chef
+      .from('termine')
+      .insert([
+        { art: 'besichtigung', titel: 'Aufmaß Wohnzimmer Krause', kunde_id: k('Krause'), beginn: um(routentag, 9), ende: um(routentag, 10), ort: 'Am Aubuckel 9, 68259 Mannheim' },
+        { art: 'sonstiges', titel: 'Farbmuster abgeben, Bäckerei Hartmann', kunde_id: k('Hartmann'), beginn: um(routentag, 11), ende: um(routentag, 11, 30), ort: 'Schwetzinger Str. 88, 68165 Mannheim' },
+      ])
+      .select('id, titel'),
+    'Stopps',
+  )
+  ok(await chef.from('termin_mitarbeiter').insert(stopps.map((t) => ({ termin_id: t.id, mitarbeiter_id: ich.id }))).select('termin_id'), 'Zuteilung Stopps')
+  ok(
+    await chef
+      .from('tagesrouten')
+      .insert({
+        mitarbeiter_id: ich.id,
+        datum: tag(routentag),
+        reihenfolge: [stopps.find((t) => t.titel.startsWith('Farbmuster'))!.id, stopps.find((t) => t.titel.startsWith('Aufmaß'))!.id, besichtigung.id],
+        start_adresse: 'Industriestr. 12, 68169 Mannheim',
+      })
+      .select('id'),
+    'Tagesroute',
+  )
+
+  // Eigene Felder: was der Betrieb zusätzlich an Kunde, Objekt und Auftrag festhält.
+  ok(
+    await chef
+      .from('eigene_felder')
+      .insert([
+        { bereich: 'kunde', schluessel: 'rechnung_per', bezeichnung: 'Rechnung per', typ: 'auswahl', optionen: ['E-Mail', 'Post', 'Portal der Hausverwaltung'], sortierung: 1 },
+        { bereich: 'kunde', schluessel: 'stammkunde_seit', bezeichnung: 'Stammkunde seit', typ: 'datum', sortierung: 2 },
+        { bereich: 'objekt', schluessel: 'wohnflaeche_m2', bezeichnung: 'Wohnfläche m²', typ: 'zahl', sortierung: 1 },
+        { bereich: 'objekt', schluessel: 'schluessel_hinterlegt', bezeichnung: 'Schlüssel hinterlegt', typ: 'ja_nein', hilfe: 'Wo der Schlüssel liegt, steht in der Notiz.', sortierung: 2 },
+        { bereich: 'auftrag', schluessel: 'farbton', bezeichnung: 'Farbton', typ: 'text', hilfe: 'Hersteller und Nummer, damit die Nachbestellung passt.', sortierung: 1 },
+        { bereich: 'auftrag', schluessel: 'geruest_noetig', bezeichnung: 'Gerüst nötig', typ: 'ja_nein', sortierung: 2 },
+      ], { defaultToNull: false })
+      .select('id'),
+    'Eigene Felder',
+  )
+  ok(await chef.from('kunden').update({ felder: { rechnung_per: 'Portal der Hausverwaltung', stammkunde_seit: '2021-03-15' } }).eq('id', k('Lindenhof')).select('id'), 'Felder Kunde')
+  ok(await chef.from('kunden').update({ felder: { rechnung_per: 'E-Mail' } }).eq('id', k('Wagner')).select('id'), 'Felder Kunde')
+  ok(await chef.from('objekte').update({ felder: { wohnflaeche_m2: 142, schluessel_hinterlegt: true } }).eq('id', objekt('Einfamilienhaus')).select('id'), 'Felder Objekt')
+  ok(await chef.from('auftraege').update({ felder: { farbton: 'Caparol 3D Palazzo 110', geruest_noetig: false } }).eq('id', auftragLaeuft).select('id'), 'Felder Auftrag')
 
   console.log(`
 Demo-Betrieb „Malermeister Kett“ ist angelegt.

@@ -215,7 +215,7 @@ function KundeSeite() {
                 <ul className="divide-y divide-linie">
                   {vorgaenge.data.angebote.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                      <ZeilenLink to="/angebote/$angebotId" params={{ angebotId: a.id }} className="min-w-0 flex-1 truncate">
+                      <ZeilenLink to="/angebote/$angebotId" params={{ angebotId: a.id }} className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">
                         <span className="zahl font-normal text-grau">{a.nummer}</span> {a.titel}
                       </ZeilenLink>
                       <span className="text-sm text-grau">{datum(a.datum)}</span>
@@ -255,7 +255,7 @@ function KundeSeite() {
                 <ul className="divide-y divide-linie">
                   {vorgaenge.data.rechnungen.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                      <ZeilenLink to="/rechnungen/$rechnungId" params={{ rechnungId: r.id }} className="min-w-0 flex-1 truncate">
+                      <ZeilenLink to="/rechnungen/$rechnungId" params={{ rechnungId: r.id }} className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">
                         <span className="zahl font-normal text-grau">{r.nummer ?? 'Entwurf'}</span> {r.titel}
                       </ZeilenLink>
                       <span className="text-sm text-grau">{datum(r.datum)}</span>
