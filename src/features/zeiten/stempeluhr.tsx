@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Play, Square } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Play, Square, WifiOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { Karte, KartenKopf } from '#/components/ui/bausteine'
 import { Auswahl, Eingabe, Feld } from '#/components/ui/eingabe'
@@ -8,8 +8,10 @@ import { Knopf } from '#/components/ui/knopf'
 import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
 import { dauer, uhrzeit } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
-import { laufendeUhrAbfrage, useUhrStarten, useZeitSpeichern } from './abfragen'
+import { uhrSicht, type PufferVorgang } from '#/lib/puffer'
+import { laufendeUhrAbfrage } from './abfragen'
 import { PositionFeld } from './position-feld'
+import { neueKennung, pufferAusfuehren, usePuffer } from './puffer-speicher'
 
 /** Sekunden seit dem Beginn als 1:23:45 */
 function laufzeit(beginn: string, jetzt: number): string {
@@ -24,13 +26,34 @@ function laufzeit(beginn: string, jetzt: number): string {
  * Stempeluhr des angemeldeten Mitarbeiters: Start, mitlaufende Zeit, Stop mit
  * Pause, Tätigkeit und auf Wunsch der Position des Auftrags. Je Person läuft
  * höchstens eine Uhr.
+ *
+ * Start und Stop gehen auch ohne Netz: Das Gerät merkt sich den Vorgang mit
+ * der Uhrzeit des Drückens und trägt ihn nach, sobald der Server erreichbar
+ * ist. Bis dahin läuft die Uhr auf dem Gerät.
  */
 export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   const { mitarbeiter, abo } = useKontext()
-  const { data: uhr, isPending } = useQuery(laufendeUhrAbfrage(mitarbeiter.id))
+  const queryClient = useQueryClient()
+  const { data: serverUhr, isPending, isError, fetchStatus } = useQuery(laufendeUhrAbfrage(mitarbeiter.id))
   const { data: auftraege = [] } = useQuery(auftraegeAuswahlAbfrage)
-  const starten = useUhrStarten()
-  const speichern = useZeitSpeichern()
+  const puffer = usePuffer(mitarbeiter.id)
+  const sicht = uhrSicht(puffer, serverUhr?.id ?? null)
+  // Die Uhr, die der Nutzer sieht: die vom Server oder eine, die bisher nur auf dem Gerät läuft.
+  const uhr =
+    sicht.art === 'lokal'
+      ? { id: sicht.uhr.id, beginn: sicht.uhr.beginn, auftrag_id: sicht.uhr.auftrag_id, angebot_position_id: null, taetigkeit: null, pause_minuten: 0, auftraege: null, wartet: true }
+      : sicht.art === 'server' && serverUhr
+        ? { ...serverUhr, wartet: false }
+        : null
+  // Ohne Netz kommt keine Antwort: Dann nicht ewig „Lädt“ zeigen, starten geht trotzdem.
+  const laedt = isPending && !isError && fetchStatus !== 'paused' && sicht.art !== 'lokal'
+
+  const ausfuehren = useMutation({
+    // Ohne Netz würde die Mutation sonst warten, bis es wieder da ist. Genau dann soll der Puffer greifen.
+    networkMode: 'always',
+    mutationFn: (vorgang: PufferVorgang) => pufferAusfuehren(mitarbeiter.id, vorgang),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['zeiten'] }),
+  })
 
   const [auftrag, setAuftrag] = useState<string>(auftragId ?? '')
   const [position, setPosition] = useState('')
@@ -38,14 +61,16 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   const [taetigkeit, setTaetigkeit] = useState('')
   const [jetzt, setJetzt] = useState(() => Date.now())
 
+  // Die Uhr wird bei jedem Zeichnen neu zusammengesetzt: Die Effekte hängen an ihrer Kennung, nicht am Objekt.
+  const uhrId = uhr?.id
+
   // Vorgabe von außen (z. B. der heutige Einsatz) übernehmen, solange keine Uhr läuft.
   useEffect(() => {
-    if (!uhr && auftragId) setAuftrag(auftragId)
-  }, [auftragId, uhr])
+    if (!uhrId && auftragId) setAuftrag(auftragId)
+  }, [auftragId, uhrId])
 
   // Läuft eine Uhr, zeigt das Formular deren Werte. Bewusst nur beim Wechsel
   // der Uhr, damit Eingaben beim Nachladen nicht überschrieben werden.
-  const uhrId = uhr?.id
   useEffect(() => {
     if (uhr) {
       setAuftrag(uhr.auftrag_id ?? '')
@@ -57,17 +82,17 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
   }, [uhrId])
 
   useEffect(() => {
-    if (!uhr) return
+    if (!uhrId) return
     setJetzt(Date.now())
     const takt = setInterval(() => setJetzt(Date.now()), 1000)
     return () => clearInterval(takt)
-  }, [uhr])
+  }, [uhrId])
 
   function start() {
-    starten.mutate(
-      { auftragId: auftrag || null },
+    ausfuehren.mutate(
+      { art: 'zeit_anlegen', id: neueKennung(), werte: { auftrag_id: auftrag || null, beginn: new Date().toISOString() } },
       {
-        onSuccess: () => toast.success('Uhr läuft'),
+        onSuccess: (wie) => (wie === 'ok' ? toast.success('Uhr läuft') : toast.success('Uhr läuft. Kein Netz: Polier trägt den Start nach.', { duration: 6000 })),
         onError: (e) => toast.error(e.message),
       },
     )
@@ -77,8 +102,9 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
     if (!uhr) return
     const pauseMinuten = Math.max(0, Math.trunc(Number(pause) || 0))
     const ende = new Date()
-    speichern.mutate(
+    ausfuehren.mutate(
       {
+        art: 'zeit_aendern',
         id: uhr.id,
         werte: {
           ende: ende.toISOString(),
@@ -89,9 +115,9 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (wie) => {
           const minuten = Math.max(0, Math.floor((ende.getTime() - new Date(uhr.beginn).getTime()) / 60000) - pauseMinuten)
-          toast.success(`Gestoppt: ${dauer(minuten)}`)
+          toast.success(wie === 'ok' ? `Gestoppt: ${dauer(minuten)}` : `Gestoppt: ${dauer(minuten)}. Kein Netz: Polier trägt den Stop nach.`, wie === 'ok' ? undefined : { duration: 6000 })
           setPause('0')
           setTaetigkeit('')
           setPosition('')
@@ -129,12 +155,18 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
     <Karte>
       <KartenKopf titel="Stempeluhr" />
       <div className="p-5">
-        {isPending ? (
+        {laedt ? (
           <p className="text-grau">Lädt …</p>
         ) : uhr ? (
           <div className="flex flex-col gap-4">
             <div>
               <p className="eyebrow !text-signal-hover">Uhr läuft seit {uhrzeit(uhr.beginn)}</p>
+              {uhr.wartet && (
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-grau">
+                  <WifiOff className="h-4 w-4 shrink-0" />
+                  Noch nicht übertragen. Der Start steht auf diesem Gerät und wird nachgetragen.
+                </p>
+              )}
               <p className="zahl mt-1 text-[40px] font-medium leading-none" role="timer" aria-label="Laufende Zeit">
                 {laufzeit(uhr.beginn, jetzt)}
               </p>
@@ -149,7 +181,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
                 {(id) => <Eingabe id={id} value={taetigkeit} placeholder="z. B. Decke gestrichen" onChange={(e) => setTaetigkeit(e.target.value)} />}
               </Feld>
             </div>
-            <Knopf onClick={stop} laedt={speichern.isPending} className="h-12 bg-graphit text-base hover:bg-graphit-3">
+            <Knopf onClick={stop} laedt={ausfuehren.isPending} className="h-12 bg-graphit text-base hover:bg-graphit-3">
               <Square className="h-4 w-4 fill-current" />
               Stop
             </Knopf>
@@ -159,7 +191,7 @@ export function Stempeluhr({ auftragId }: { auftragId?: string | null }) {
             <Feld label="Auftrag" hinweis="Kannst du auch beim Stoppen noch wählen.">
               {auftragFeld}
             </Feld>
-            <Knopf onClick={start} laedt={starten.isPending} disabled={!abo.schreibbar} className="h-12 text-base">
+            <Knopf onClick={start} laedt={ausfuehren.isPending} disabled={!abo.schreibbar} className="h-12 text-base">
               <Play className="h-4 w-4 fill-current" />
               Start
             </Knopf>

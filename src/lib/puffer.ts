@@ -108,7 +108,43 @@ export function abgelehnteVerwerfen(stand: PufferStand): PufferStand {
 export function istNetzfehler(fehler: unknown, online = true): boolean {
   if (!online) return true
   const meldung = fehler instanceof Error ? fehler.message : typeof fehler === 'object' && fehler !== null && 'message' in fehler ? String((fehler as { message: unknown }).message) : String(fehler ?? '')
-  return /failed to fetch|networkerror|load failed|network request failed|fetch failed|err_internet_disconnected|timeout/i.test(meldung)
+  return /failed to fetch|networkerror|load failed|network request failed|fetch failed|err_internet_disconnected|timeout|timed out|abort/i.test(meldung)
+}
+
+/** Die Uhr, die bisher nur auf dem Gerät läuft. */
+export interface LokaleUhr {
+  id: string
+  beginn: string
+  auftrag_id: string | null
+}
+
+export type UhrSicht = { art: 'lokal'; uhr: LokaleUhr } | { art: 'server' } | { art: 'keine' }
+
+/**
+ * Was die Stempeluhr zeigt, solange Vorgänge warten: Eine ohne Netz gestartete
+ * Uhr läuft auf dem Gerät weiter. Eine Uhr vom Server, deren Stop noch wartet,
+ * gilt schon als gestoppt, damit niemand zweimal drückt.
+ */
+export function uhrSicht(stand: PufferStand, serverUhrId: string | null): UhrSicht {
+  const offen = new Map<string, LokaleUhr>()
+  const gestoppt = new Set<string>()
+  for (const { vorgang: v } of stand.wartend) {
+    const auftrag = typeof v.werte.auftrag_id === 'string' ? v.werte.auftrag_id : null
+    if (v.art === 'zeit_anlegen') {
+      if (!v.werte.ende && typeof v.werte.beginn === 'string') offen.set(v.id, { id: v.id, beginn: v.werte.beginn, auftrag_id: auftrag })
+      continue
+    }
+    if (v.werte.ende) {
+      offen.delete(v.id)
+      gestoppt.add(v.id)
+    } else if (offen.has(v.id) && 'auftrag_id' in v.werte) {
+      offen.set(v.id, { ...offen.get(v.id)!, auftrag_id: auftrag })
+    }
+  }
+  const lokal = [...offen.values()].at(-1)
+  if (lokal) return { art: 'lokal', uhr: lokal }
+  if (serverUhrId && !gestoppt.has(serverUhrId)) return { art: 'server' }
+  return { art: 'keine' }
 }
 
 /** Kurze Beschreibung für die Anzeige. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEERER_PUFFER, PUFFER_GRENZE, abgelehnteVerwerfen, einreihen, istNetzfehler, nachVersuch, pufferLesen, vorgangText, type PufferVorgang } from './puffer'
+import { LEERER_PUFFER, PUFFER_GRENZE, abgelehnteVerwerfen, einreihen, istNetzfehler, nachVersuch, pufferLesen, uhrSicht, vorgangText, type PufferVorgang } from './puffer'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -56,6 +56,30 @@ describe('Puffer für Einträge ohne Netz', () => {
     expect(istNetzfehler(new Error('new row violates row-level security policy'))).toBe(false)
     expect(istNetzfehler(new Error('Für diese Person läuft schon eine Uhr.'))).toBe(false)
     expect(istNetzfehler(new Error('irgendwas'), false)).toBe(true)
+    // Eine Anfrage, die hängt, bricht Polier nach ein paar Sekunden ab: Auch das ist „kein Netz“.
+    expect(istNetzfehler({ message: 'AbortError: signal timed out' })).toBe(true)
+    expect(istNetzfehler(new Error('The operation was aborted.'))).toBe(true)
+  })
+
+  it('zeigt eine ohne Netz gestartete Uhr, bis ihr Stop eingereiht ist', () => {
+    expect(uhrSicht(LEERER_PUFFER, null)).toEqual({ art: 'keine' })
+    expect(uhrSicht(LEERER_PUFFER, B)).toEqual({ art: 'server' })
+    let s = einreihen(LEERER_PUFFER, start(), 'k1')
+    expect(uhrSicht(s, null)).toEqual({ art: 'lokal', uhr: { id: A, beginn: '2026-12-03T07:00:00.000Z', auftrag_id: null } })
+    // Der Auftrag lässt sich nachreichen, die Uhr läuft weiter.
+    s = einreihen(s, { art: 'zeit_aendern', id: A, werte: { auftrag_id: B } }, 'k2')
+    expect(uhrSicht(s, null)).toEqual({ art: 'lokal', uhr: { id: A, beginn: '2026-12-03T07:00:00.000Z', auftrag_id: B } })
+    s = einreihen(s, ende(), 'k3')
+    expect(uhrSicht(s, null)).toEqual({ art: 'keine' })
+  })
+
+  it('zählt eine Uhr vom Server als gestoppt, sobald ihr Stop wartet', () => {
+    const s = einreihen(LEERER_PUFFER, ende(B), 'k1')
+    expect(uhrSicht(s, B)).toEqual({ art: 'keine' })
+    // Der Stop einer anderen Zeile ändert nichts an der laufenden Uhr.
+    expect(uhrSicht(s, A)).toEqual({ art: 'server' })
+    // Nachgetragene Zeiten mit Ende sind keine laufende Uhr.
+    expect(uhrSicht(einreihen(LEERER_PUFFER, { art: 'zeit_anlegen', id: A, werte: { beginn: 'a', ende: 'b' } }, 'k1'), null)).toEqual({ art: 'keine' })
   })
 
   it('beschreibt Vorgänge für die Anzeige', () => {

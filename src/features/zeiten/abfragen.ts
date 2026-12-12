@@ -48,20 +48,6 @@ function zeitFehler(e: unknown): Error {
   return e instanceof Error ? e : new Error(meldung)
 }
 
-export function useUhrStarten() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ auftragId }: { auftragId: string | null }) => {
-      try {
-        return daten(await supabase.from('zeiten').insert({ auftrag_id: auftragId, beginn: new Date().toISOString() }).select('id').single())
-      } catch (e) {
-        throw zeitFehler(e)
-      }
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['zeiten'] }),
-  })
-}
-
 export function useZeitSpeichern() {
   const queryClient = useQueryClient()
   return useMutation({

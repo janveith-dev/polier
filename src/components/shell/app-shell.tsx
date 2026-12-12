@@ -9,6 +9,7 @@ import { GEWERKE, ROLLEN_NAMEN, testtageUebrig, useKontext, type Rolle } from '#
 import { initialen } from '#/lib/format'
 import { Logo } from '../logo'
 import { Avatar, Menue, MenuePunkt, MenueTrenner } from '../ui/bausteine'
+import { PufferAnzeige } from './puffer-anzeige'
 import { Suche } from './suche'
 import { NAVIGATION, leistenPunkte, type NavPunkt } from './navigation'
 
@@ -152,6 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <kbd className="zahl hidden rounded border border-linie-stark bg-white px-1.5 text-xs text-grau sm:block">⌘K</kbd>
         </button>
         <div className="flex-1 max-sm:hidden" />
+        <PufferAnzeige />
         {abo.status === 'test' && testtage > 0 && (
           <Link
             to="/einstellungen"
