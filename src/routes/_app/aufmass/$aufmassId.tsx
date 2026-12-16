@@ -11,7 +11,12 @@ import { Formular } from '#/components/formular'
 import { Dateien } from '#/features/dateien/dateien'
 import { loeschenMitDateien } from '#/features/dateien/abfragen'
 import { BlitzDialog } from '#/features/aufmass/blitz-dialog'
-import { aufmassAbfrage, aufmassAngebotAbfrage, masse, type Abzug, type Raum } from '#/features/aufmass/abfragen'
+import { LeistungenDialog, type NeueZeile } from '#/features/aufmass/leistungen-dialog'
+import { RaumZeilen, type ZeilenFelder } from '#/features/aufmass/raum-zeilen'
+import { aufmassAbfrage, aufmassAngebotAbfrage, masse, type Abzug, type Raum, type RaumZeile } from '#/features/aufmass/abfragen'
+import { FORMEL_ZEICHEN } from '#/features/aufmass/formel'
+import { ZEILEN_QUELLEN, zeilenMenge, zeilenSummen, type ZeilenRaum } from '#/features/aufmass/zeilen'
+import { katalogNamenAbfrage } from '#/features/material/abfragen'
 import { STANDARD_ABZUG, UEBERMESSEN_BIS_M2, aufmassSummen, flaeche, raumRechnen, type AbzugArt, type RaumErgebnis } from '#/features/aufmass/rechnen'
 import { daten, supabase } from '#/lib/supabase'
 import { istBuero, useKontext } from '#/lib/kontext'
@@ -49,6 +54,9 @@ function AufmassSeite() {
   stand.current = raeume
   const [dialog, setDialog] = useState<'kopf' | 'loeschen' | 'blitz' | null>(null)
   const [raumWeg, setRaumWeg] = useState<Raum | null>(null)
+  const [leistungenFuer, setLeistungenFuer] = useState<string | null>(null)
+  // Namen und Einheiten ohne Preise: Die Liste dürfen auch Monteure lesen.
+  const { data: katalogNamen = [] } = useQuery(katalogNamenAbfrage)
 
   useEffect(() => {
     if (geaendert.current.size === 0) setRaeume(aufmass.aufmass_raeume)
@@ -77,6 +85,20 @@ function AufmassSeite() {
           zusatz_decke_m2: r.zusatz_decke_m2,
         }
         void einreihen(async () => daten(await supabase.from('aufmass_raeume').update(werte).eq('id', id).select('id')))
+      } else if (art === 'z') {
+        const z = stand.current.flatMap((x) => x.aufmass_zeilen).find((x) => x.id === id)
+        if (!z) return
+        geaendert.current.delete(schluessel)
+        const werte: Partial<ZeilenFelder> = { quelle: z.quelle, anzahl: z.anzahl }
+        // Eine Formel mit Zeichen, die keine Rechnung sind, bleibt auf der Seite stehen und wird nicht gespeichert.
+        const formel = z.formel?.trim() ?? ''
+        if (FORMEL_ZEICHEN.test(formel)) werte.formel = formel === '' ? null : formel
+        // Text und Einheit gehören bei Katalogleistungen dem Katalog, nur freie Zeilen tragen ihren eigenen.
+        if (z.katalog_id === null) {
+          if (z.kurztext.trim() !== '') werte.kurztext = z.kurztext.trim()
+          if (z.einheit.trim() !== '') werte.einheit = z.einheit.trim()
+        }
+        void einreihen(async () => daten(await supabase.from('aufmass_zeilen').update(werte).eq('id', id).select('id')))
       } else {
         const a = stand.current.flatMap((x) => x.aufmass_abzuege).find((x) => x.id === id)
         if (!a) return
@@ -110,6 +132,42 @@ function AufmassSeite() {
     setRaeume((alt) => alt.map((r) => (r.id === raumId ? { ...r, aufmass_abzuege: r.aufmass_abzuege.map((a) => (a.id === id ? { ...a, ...werte } : a)) } : r)))
   }
 
+  const zeileAendern = (raumId: string, id: string, werte: Partial<ZeilenFelder>) => {
+    geaendert.current.add(`z:${id}`)
+    setRaeume((alt) => alt.map((r) => (r.id === raumId ? { ...r, aufmass_zeilen: r.aufmass_zeilen.map((z) => (z.id === id ? { ...z, ...werte } : z)) } : r)))
+  }
+
+  async function zeilenHinzufuegen(raumId: string, neue: (NeueZeile & { anzahl?: number; formel?: string | null })[]) {
+    if (neue.length === 0) return
+    const letzte = Math.max(0, ...(stand.current.find((r) => r.id === raumId)?.aufmass_zeilen.map((z) => z.sortierung) ?? []))
+    await einreihen(async () => {
+      const zeilen = daten(
+        await supabase
+          .from('aufmass_zeilen')
+          .insert(neue.map((n, i) => ({ ...n, raum_id: raumId, sortierung: letzte + i + 1 })), { defaultToNull: false })
+          .select(),
+      ) as RaumZeile[]
+      zeilen.sort((a, b) => a.sortierung - b.sortierung)
+      setRaeume((alt) => alt.map((r) => (r.id === raumId ? { ...r, aufmass_zeilen: [...r.aufmass_zeilen, ...zeilen] } : r)))
+    })
+  }
+
+  /** Übernimmt die Leistungen eines anderen Raums: gleiche Leistung, gleiche Quelle der Menge. */
+  async function zeilenUebernehmen(raumId: string, vonRaumId: string) {
+    await sichern()
+    const vorlage = stand.current.find((r) => r.id === vonRaumId)?.aufmass_zeilen ?? []
+    await zeilenHinzufuegen(
+      raumId,
+      vorlage.map((z) => ({ katalog_id: z.katalog_id, kurztext: z.kurztext, einheit: z.einheit, quelle: z.quelle, anzahl: z.anzahl, formel: z.formel })),
+    )
+  }
+
+  async function zeileLoeschen(raumId: string, id: string) {
+    geaendert.current.delete(`z:${id}`)
+    setRaeume((alt) => alt.map((r) => (r.id === raumId ? { ...r, aufmass_zeilen: r.aufmass_zeilen.filter((z) => z.id !== id) } : r)))
+    await einreihen(async () => daten(await supabase.from('aufmass_zeilen').delete().eq('id', id).select('id')))
+  }
+
   async function raumHinzufuegen() {
     await sichern()
     const letzter = raeume.at(-1)
@@ -121,13 +179,14 @@ function AufmassSeite() {
           .select()
           .single(),
       )
-      setRaeume((alt) => [...alt, { ...neu, aufmass_abzuege: [] }])
+      setRaeume((alt) => [...alt, { ...neu, aufmass_abzuege: [], aufmass_zeilen: [] }])
     })
   }
 
   async function raumLoeschen(raum: Raum) {
     geaendert.current.delete(`r:${raum.id}`)
     for (const a of raum.aufmass_abzuege) geaendert.current.delete(`a:${a.id}`)
+    for (const z of raum.aufmass_zeilen) geaendert.current.delete(`z:${z.id}`)
     setRaeume((alt) => alt.filter((r) => r.id !== raum.id))
     setRaumWeg(null)
     await einreihen(() => loeschenMitDateien('aufmass_raum', [raum.id], async () => daten(await supabase.from('aufmass_raeume').delete().eq('id', raum.id).select('id'))))
@@ -180,7 +239,27 @@ function AufmassSeite() {
 
   const ergebnisse = useMemo(() => raeume.map((r) => raumRechnen(masse(r), vob)), [raeume, vob])
   const summen = useMemo(() => aufmassSummen(ergebnisse), [ergebnisse])
+  const zeilenMengen = useMemo(() => raeume.map((r, i) => r.aufmass_zeilen.map((z) => zeilenMenge(z, masse(r), ergebnisse[i]))), [raeume, ergebnisse])
+  // Solange es die Leistung im Katalog gibt, gelten Bezeichnung und Einheit von dort.
+  const anzeige = useMemo(() => {
+    const namen = new Map(katalogNamen.map((k) => [k.id, k]))
+    return (z: RaumZeile) => {
+      const k = z.katalog_id ? namen.get(z.katalog_id) : undefined
+      return k ? { kurztext: k.kurztext, einheit: k.einheit } : { kurztext: z.kurztext, einheit: z.einheit }
+    }
+  }, [katalogNamen])
+  const zeilenRaeume: ZeilenRaum[] = useMemo(
+    () => raeume.map((r, i) => ({ bezeichnung: r.bezeichnung, zeilen: r.aufmass_zeilen.map((z, j) => ({ katalog_id: z.katalog_id, ...anzeige(z), menge: zeilenMengen[i][j].menge })) })),
+    [raeume, zeilenMengen, anzeige],
+  )
+  const leistungen = useMemo(() => zeilenSummen(zeilenRaeume), [zeilenRaeume])
   const kunde = aufmass.kunden
+  const raumName = (r: Raum | undefined, i: number) => r?.bezeichnung.trim() || `Raum ${i + 1}`
+  /** Der nächste Raum davor, der schon Leistungen hat. */
+  const vorlageFuer = (i: number) => {
+    for (let j = i - 1; j >= 0; j--) if (raeume[j].aufmass_zeilen.length > 0) return j
+    return undefined
+  }
 
   return (
     <>
@@ -257,7 +336,20 @@ function AufmassSeite() {
                 onAbzugAendern={(id, w) => abzugAendern(raum.id, id, w)}
                 onAbzugVerlassen={(id) => speichern(`a:${id}`)}
                 onAbzugLoeschen={(id) => void abzugLoeschen(raum.id, id)}
-              />
+              >
+                <RaumZeilen
+                  zeilen={raum.aufmass_zeilen}
+                  mengen={zeilenMengen[i]}
+                  anzeige={anzeige}
+                  gesperrt={gesperrt}
+                  vorlage={vorlageFuer(i) === undefined ? undefined : raumName(raeume[vorlageFuer(i)!], vorlageFuer(i)!)}
+                  onNeu={() => setLeistungenFuer(raum.id)}
+                  onUebernehmen={() => void zeilenUebernehmen(raum.id, raeume[vorlageFuer(i)!].id)}
+                  onAendern={(id, w) => zeileAendern(raum.id, id, w)}
+                  onVerlassen={(id) => speichern(`z:${id}`)}
+                  onLoeschen={(id) => void zeileLoeschen(raum.id, id)}
+                />
+              </RaumKarte>
             ))}
             {!gesperrt && (
               <Knopf variante="sekundaer" className="self-start" onClick={() => void raumHinzufuegen()}>
@@ -266,6 +358,7 @@ function AufmassSeite() {
               </Knopf>
             )}
             {raeume.length === 0 && <p className="text-grau">Noch kein Raum. Leg den ersten an und trag Länge, Breite und Höhe ein.</p>}
+            {leistungen.length > 0 && <LeistungenGesamt leistungen={leistungen} className="xl:hidden" />}
           </div>
 
           <aside className="order-1 xl:order-2">
@@ -290,6 +383,7 @@ function AufmassSeite() {
               {summen.abzug > 0 && <p className="border-t border-linie px-5 py-3 text-sm text-grau">Abgezogen: {flaeche(summen.abzug)} m² Öffnungen.</p>}
               {aufmass.notiz && <p className="whitespace-pre-wrap border-t border-linie px-5 py-3 text-sm">{aufmass.notiz}</p>}
             </Karte>
+            {leistungen.length > 0 && <LeistungenGesamt leistungen={leistungen} className="mt-4 max-xl:hidden" />}
             <Meldung variante="stahl" className="mt-4 text-sm max-xl:hidden">
               Polier rechnet aus deinen Maßen. Ob sie stimmen, prüfst und verantwortest du.
             </Meldung>
@@ -297,7 +391,7 @@ function AufmassSeite() {
         </div>
       </div>
 
-      <Aufmassblatt betrieb={betrieb.name} titel={aufmass.titel} kunde={kunde?.anzeigename ?? ''} ort={kunde ? anschrift(kunde) : ''} datumText={datum(aufmass.datum)} raeume={raeume} ergebnisse={ergebnisse} summen={summen} vob={vob} />
+      <Aufmassblatt betrieb={betrieb.name} titel={aufmass.titel} kunde={kunde?.anzeigename ?? ''} ort={kunde ? anschrift(kunde) : ''} datumText={datum(aufmass.datum)} raeume={raeume} ergebnisse={ergebnisse} summen={summen} vob={vob} zeilenRaeume={zeilenRaeume} leistungen={leistungen} />
 
       <Dialog offen={dialog === 'kopf'} onOffen={(o) => !o && setDialog(null)} titel="Aufmaß bearbeiten" breite="schmal">
         <Formular
@@ -345,10 +439,43 @@ function AufmassSeite() {
           aufmass={aufmass}
           raeume={raeume.map((r, i) => ({ bezeichnung: r.bezeichnung, ergebnis: ergebnisse[i] }))}
           summen={summen}
+          zeilenRaeume={zeilenRaeume}
           sichern={sichern}
         />
       )}
+      {leistungenFuer !== null && (
+        <LeistungenDialog
+          offen
+          onOffen={(o) => !o && setLeistungenFuer(null)}
+          raum={raumName(
+            raeume.find((r) => r.id === leistungenFuer),
+            raeume.findIndex((r) => r.id === leistungenFuer),
+          )}
+          buero={buero}
+          onWaehlen={(neue) => zeilenHinzufuegen(leistungenFuer, neue)}
+        />
+      )}
     </>
+  )
+}
+
+function LeistungenGesamt({ leistungen, className }: { leistungen: ReturnType<typeof zeilenSummen>; className?: string }) {
+  return (
+    <Karte className={className}>
+      <div className="p-5">
+        <div className="eyebrow mb-2">Leistungen gesamt</div>
+        <ul className="flex flex-col gap-2">
+          {leistungen.map((l, i) => (
+            <li key={i} className="flex items-baseline gap-3">
+              <span className="min-w-0 flex-1 leading-snug">{l.kurztext}</span>
+              <span className="zahl whitespace-nowrap font-medium">
+                {mengeText(l.menge)} {l.einheit}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Karte>
   )
 }
 
@@ -373,9 +500,11 @@ interface RaumKarteProps {
   onAbzugAendern: (id: string, werte: Partial<AbzugFelder>) => void
   onAbzugVerlassen: (id: string) => void
   onAbzugLoeschen: (id: string) => void
+  /** Die Leistungen des Raums, zwischen Ergebnis und Fotos */
+  children?: React.ReactNode
 }
 
-function RaumKarte({ raum, nummer, ergebnis, gesperrt, onAendern, onVerlassen, onLoeschen, onAbzugNeu, onAbzugAendern, onAbzugVerlassen, onAbzugLoeschen }: RaumKarteProps) {
+function RaumKarte({ raum, nummer, ergebnis, gesperrt, onAendern, onVerlassen, onLoeschen, onAbzugNeu, onAbzugAendern, onAbzugVerlassen, onAbzugLoeschen, children }: RaumKarteProps) {
   const [zuschlaege, setZuschlaege] = useState(raum.zusatz_wand_m2 !== 0 || raum.zusatz_decke_m2 !== 0)
   const verlassen = (fn: () => void) => (e: React.FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget)) fn()
@@ -508,6 +637,7 @@ function RaumKarte({ raum, nummer, ergebnis, gesperrt, onAendern, onVerlassen, o
         <Ergebnis label="Boden" wert={`${flaeche(ergebnis.boden)} m²`} />
         <Ergebnis label="Umfang" wert={`${flaeche(ergebnis.umfang)} m`} />
       </dl>
+      {children}
       <div className="border-t border-linie px-4 py-3">
         <Dateien bezug="aufmass_raum" bezugId={raum.id} kompakt />
       </div>
@@ -536,6 +666,8 @@ function Aufmassblatt({
   ergebnisse,
   summen,
   vob,
+  zeilenRaeume,
+  leistungen,
 }: {
   betrieb: string
   titel: string
@@ -546,6 +678,8 @@ function Aufmassblatt({
   ergebnisse: RaumErgebnis[]
   summen: ReturnType<typeof aufmassSummen>
   vob: boolean
+  zeilenRaeume: ZeilenRaum[]
+  leistungen: ReturnType<typeof zeilenSummen>
 }) {
   return (
     <article className="hidden text-[10.5pt] print:block">
@@ -625,6 +759,51 @@ function Aufmassblatt({
         {vob ? `Öffnungen bis ${mengeText(UEBERMESSEN_BIS_M2)} m² Einzelgröße sind nach VOB/C DIN 18363 übermessen und nicht abgezogen. ` : 'Alle Öffnungen sind abgezogen. '}
         Türen: {summen.tueren}, Fenster: {summen.fenster}. Der Umfang ist um die Türbreiten gekürzt.
       </p>
+      {leistungen.length > 0 && (
+        <>
+          <h2 className="mt-6 font-display text-[14pt] font-semibold">Leistungen</h2>
+          <table className="mt-2 w-full border-collapse">
+            <thead>
+              <tr className="border-b border-graphit text-left text-[8.5pt] uppercase tracking-wide">
+                <th className="py-1.5 pr-2 font-semibold">Raum</th>
+                <th className="py-1.5 pr-2 font-semibold">Leistung</th>
+                <th className="py-1.5 pr-2 font-semibold">Menge aus</th>
+                <th className="py-1.5 text-right font-semibold">Menge</th>
+              </tr>
+            </thead>
+            <tbody>
+              {zeilenRaeume.flatMap((raum, i) =>
+                raum.zeilen.map((z, j) => {
+                  const zeile = raeume[i].aufmass_zeilen[j]
+                  return (
+                    <tr key={zeile.id} className="border-b border-linie align-top">
+                      <td className="py-1.5 pr-2">{j === 0 ? raum.bezeichnung.trim() || `Raum ${i + 1}` : ''}</td>
+                      <td className="py-1.5 pr-2">{z.kurztext}</td>
+                      <td className={zeile.quelle === 'formel' ? 'zahl py-1.5 pr-2' : 'py-1.5 pr-2'}>{zeile.quelle === 'formel' ? zeile.formel : ZEILEN_QUELLEN[zeile.quelle]}</td>
+                      <td className="zahl whitespace-nowrap py-1.5 text-right">
+                        {mengeText(z.menge)} {z.einheit}
+                      </td>
+                    </tr>
+                  )
+                }),
+              )}
+            </tbody>
+            <tfoot>
+              {leistungen.map((l, i) => (
+                <tr key={i} className={i === 0 ? 'border-t-2 border-graphit font-semibold' : 'font-semibold'}>
+                  <td className="py-1 pr-2">{i === 0 ? 'Summe' : ''}</td>
+                  <td className="py-1 pr-2" colSpan={2}>
+                    {l.kurztext}
+                  </td>
+                  <td className="zahl whitespace-nowrap py-1 text-right">
+                    {mengeText(l.menge)} {l.einheit}
+                  </td>
+                </tr>
+              ))}
+            </tfoot>
+          </table>
+        </>
+      )}
     </article>
   )
 }

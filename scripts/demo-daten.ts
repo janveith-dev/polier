@@ -590,6 +590,27 @@ async function main() {
       .select('id'),
     'Abzüge',
   )
+  // Leistungen je Raum: Der Monteur wählt sie vor Ort aus dem Katalog, ohne Preise zu sehen.
+  ok(
+    await mo
+      .from('aufmass_zeilen')
+      .insert(
+        [
+          { raum_id: raum('Empfang'), sortierung: 1, katalog_id: artikel('M-100'), kurztext: 'Wände streichen, zweifach', einheit: 'm²', quelle: 'wand' },
+          { raum_id: raum('Empfang'), sortierung: 2, katalog_id: artikel('M-110'), kurztext: 'Decke streichen, zweifach', einheit: 'm²', quelle: 'decke' },
+          { raum_id: raum('Empfang'), sortierung: 3, katalog_id: artikel('M-300'), kurztext: 'Türen lackieren, beidseitig', einheit: 'Stk', quelle: 'tueren' },
+          { raum_id: raum('Empfang'), sortierung: 4, kurztext: 'Akzentwand in Farbton nach Wahl', einheit: 'm²', quelle: 'formel', formel: 'L * H' },
+          { raum_id: raum('Wartezimmer'), sortierung: 1, katalog_id: artikel('M-100'), kurztext: 'Wände streichen, zweifach', einheit: 'm²', quelle: 'wand' },
+          { raum_id: raum('Wartezimmer'), sortierung: 2, katalog_id: artikel('M-110'), kurztext: 'Decke streichen, zweifach', einheit: 'm²', quelle: 'decke' },
+          { raum_id: raum('Wartezimmer'), sortierung: 3, katalog_id: artikel('M-300'), kurztext: 'Türen lackieren, beidseitig', einheit: 'Stk', quelle: 'tueren' },
+          { raum_id: raum('Behandlung 1'), sortierung: 1, katalog_id: artikel('M-100'), kurztext: 'Wände streichen, zweifach', einheit: 'm²', quelle: 'wand' },
+          { raum_id: raum('Behandlung 1'), sortierung: 2, kurztext: 'Heizkörper lackieren', einheit: 'Stk', quelle: 'anzahl', anzahl: 2 },
+        ],
+        { defaultToNull: false },
+      )
+      .select('id'),
+    'Leistungen im Aufmaß',
+  )
 
   // Service
   const anlage = ok(await chef.from('anlagen').insert({ kunde_id: k('Wagner'), objekt_id: objekt('Einfamilienhaus'), bezeichnung: 'Holzfassade Gartenseite', hersteller: 'Lärche, lasiert', baujahr: 2019, standort: 'Gartenseite, Westen' }).select('id').single(), 'Anlage')

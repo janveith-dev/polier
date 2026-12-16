@@ -1,9 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 import { daten, supabase, type Zeile } from '#/lib/supabase'
 import type { AbzugArt, RaumMasse } from './rechnen'
+import type { ZeilenQuelle } from './zeilen'
 
 export type Abzug = Omit<Zeile<'aufmass_abzuege'>, 'art'> & { art: AbzugArt }
-export type Raum = Zeile<'aufmass_raeume'> & { aufmass_abzuege: Abzug[] }
+/** Leistung in einem Raum mit der Quelle ihrer Menge. */
+export type RaumZeile = Omit<Zeile<'aufmass_zeilen'>, 'quelle'> & { quelle: ZeilenQuelle }
+export type Raum = Zeile<'aufmass_raeume'> & { aufmass_abzuege: Abzug[]; aufmass_zeilen: RaumZeile[] }
 
 const RAUM_FELDER = 'laenge_m, breite_m, hoehe_m, zusatz_wand_m2, zusatz_decke_m2, aufmass_abzuege(art, breite_m, hoehe_m, anzahl)'
 
@@ -26,12 +29,13 @@ export const aufmassAbfrage = (id: string) =>
       const aufmass = daten(
         await supabase
           .from('aufmasse')
-          .select('*, kunden(id, anzeigename, strasse, plz, ort), objekte(id, bezeichnung), aufmass_raeume(*, aufmass_abzuege(*))')
+          .select('*, kunden(id, anzeigename, strasse, plz, ort), objekte(id, bezeichnung), aufmass_raeume(*, aufmass_abzuege(*), aufmass_zeilen(*))')
           .eq('id', id)
           .order('sortierung', { referencedTable: 'aufmass_raeume' })
           .single(),
       )
-      return { ...aufmass, aufmass_raeume: aufmass.aufmass_raeume as Raum[] }
+      const raeume = (aufmass.aufmass_raeume as Raum[]).map((r) => ({ ...r, aufmass_zeilen: [...r.aufmass_zeilen].sort((a, b) => a.sortierung - b.sortierung) }))
+      return { ...aufmass, aufmass_raeume: raeume }
     },
   })
 

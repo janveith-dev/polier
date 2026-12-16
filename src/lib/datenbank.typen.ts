@@ -411,6 +411,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"aufmass_zeilen": {
+                  Row: {
+                    "anzahl": number,"betrieb_id": string,"einheit": string,"formel": string | null,"id": string,"katalog_id": string | null,"kurztext": string,"quelle": string,"raum_id": string,"sortierung": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anzahl"?: number,"betrieb_id"?: string,"einheit"?: string,"formel"?: string | null,"id"?: string,"katalog_id"?: string | null,"kurztext": string,"quelle"?: string,"raum_id": string,"sortierung"?: number
+                  }
+                  Update: {
+                    "anzahl"?: number,"betrieb_id"?: string,"einheit"?: string,"formel"?: string | null,"id"?: string,"katalog_id"?: string | null,"kurztext"?: string,"quelle"?: string,"raum_id"?: string,"sortierung"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aufmass_zeilen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aufmass_zeilen_katalog_id_betrieb_id_fkey"
+      columns: ["katalog_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "katalog"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "aufmass_zeilen_raum_id_betrieb_id_fkey"
+      columns: ["raum_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "aufmass_raeume"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
                 },"aufmasse": {
                   Row: {
                     "aktualisiert_am": string,"anfrage_id": string | null,"angebot_id": string | null,"auftrag_id": string | null,"betrieb_id": string,"datum": string,"erstellt_am": string,"erstellt_von": string | null,"id": string,"kunde_id": string,"notiz": string | null,"objekt_id": string | null,"titel": string,"vob_uebermessen": boolean

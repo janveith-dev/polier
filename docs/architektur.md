@@ -56,10 +56,14 @@ Angebote haben Unterpositionen in einer Ebene, Alternativ- und Bedarfspositionen
 
 ## Aufmaß und Blitzangebot
 
-- `aufmasse`, `aufmass_raeume`, `aufmass_abzuege`. Alle Rollen lesen und schreiben, denn gemessen wird auf der Baustelle. Ein Aufmaß hängt am Kunden und wahlweise an Objekt, Anfrage oder Auftrag.
+- `aufmasse`, `aufmass_raeume`, `aufmass_abzuege`, `aufmass_zeilen`. Alle Rollen lesen und schreiben, denn gemessen wird auf der Baustelle. Ein Aufmaß hängt am Kunden und wahlweise an Objekt, Anfrage oder Auftrag.
 - Gespeichert werden nur die Maße. Flächen rechnet `src/features/aufmass/rechnen.ts` bei der Anzeige: Wand = Umfang × Höhe + Zuschlag − Abzüge, Decke und Boden = Länge × Breite + Zuschlag, Umfang abzüglich der Türbreiten (für Sockelleisten). Jeder Raum wird auf zwei Stellen gerundet, die Summe addiert die gerundeten Raumwerte. So stimmt das Aufmaßblatt mit dem Taschenrechner überein.
 - `vob_uebermessen` am Aufmaß: Öffnungen bis 2,5 m² Einzelgröße werden nicht abgezogen (VOB/C DIN 18363). Der Schalter gilt für das ganze Aufmaß.
 - Das Blitzangebot (`blitz.ts`, `blitz-dialog.tsx`) ordnet jeder gewählten Katalogleistung eine Mengenquelle zu: Wand, Decke, Boden, Umfang, Türen, Fenster, Räume oder eine feste Menge. Der Vorschlag kommt aus Einheit und Kurztext. Daraus entsteht ein normales Angebot im Entwurf, auf Wunsch je Raum mit Titel. Das Aufmaß merkt sich das Angebot, das Angebot weiß nichts vom Aufmaß und bleibt frei bearbeitbar.
+- Leistungen je Raum (`aufmass_zeilen`, `zeilen.ts`, `raum-zeilen.tsx`): Jede Zeile nennt eine Leistung und die Quelle ihrer Menge: Wand-, Decken- oder Grundfläche, Umfang, Anzahl Türen oder Fenster, eine Zählung oder eine Formel. Gespeichert ist nur diese Angabe, die Menge folgt den Maßen des Raums, auch wenn sie sich später ändern. Die Leistung kommt aus dem Katalog oder ist eine freie Zeile mit eigenem Text und eigener Einheit.
+- Monteure sehen den Katalog nicht, deshalb kommt die Auswahl aus `katalog_namen()`, also ohne Preise. Text und Einheit stehen zusätzlich in der Zeile. Solange es die Leistung im Katalog gibt, gilt der Katalog; ist sie gelöscht, bleibt die Zeile als freie Zeile stehen.
+- Formeln (`formel.ts`) sind eine Rechnung aus Zahlen, den vier Grundrechenarten, Klammern und den Größen des Raums (L, B, H, Wand, Decke, Boden, Umfang, Türen, Fenster). Der Text wird Zeichen für Zeichen gelesen und nie als Programm ausgeführt; die Datenbank rechnet ihn nicht aus und lässt nur Zeichen zu, die in einer Rechnung vorkommen. Lässt sich eine Formel nicht rechnen, steht der Grund an der Zeile, die Menge ist dann null und die Zeile kommt nicht ins Angebot.
+- Hat ein Aufmaß Zeilen, baut das Blitzangebot die Positionen daraus: je Raum mit Titel oder je Leistung als Summe über alle Räume. Preis, Text, Einheit, Leistungsart und Umsatzsteuer kommen beim Anlegen aus dem Katalog, auch von stillgelegten Leistungen. Freie Zeilen stehen mit 0 € im Angebot, der Dialog weist darauf hin. Der bisherige Weg, Leistungen erst im Dialog zu wählen, bleibt als zweiter Reiter.
 
 ## Einkauf und Lager
 
@@ -156,6 +160,7 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 | `tests/db/kette.test.ts` | Angebot, Portal, Auftrag, Abschlag, Schlussrechnung, Zahlung, Mahnung, Storno, Pflichtangaben |
 | `tests/db/rechenkern.test.ts` | TypeScript und SQL rechnen gleich |
 | `tests/db/aufmass-dateien.test.ts` | Aufmaß für alle Rollen, Mandantentrennung, Upload nur in den eigenen Ordner, Löschregeln, Lesemodus, Aufräumen der Verweise |
+| `tests/db/aufmass-zeilen.test.ts` | Leistungen je Raum für alle Rollen, Katalog für Monteure nur ohne Preise, Prüfregeln für Quelle, Menge und Formel, keine fremden Räume oder Leistungen, Zeile überlebt das Löschen der Katalogleistung, Lesemodus |
 | `tests/db/baustelle-erweitert.test.ts` | Fahrzeuge, Subunternehmer, Protokolle (Abschluss, Wieder öffnen, Unterschrift nur als PNG), Gewährleistung, Rollen und Mandantentrennung |
 | `tests/db/einkauf-kosten.test.ts` | Bestellung und Wareneingang, Lager, Materialbuchung, Eingangsrechnungen, Kostensätze nur für den Inhaber, Nachkalkulation, Auswertung, Zuordnung von Kontoumsätzen |
 | `tests/db/kundenseiten.test.ts` | Bewertung, Abschlussbericht und Online-Termine: nur über Funktionen mit Token, einmalige Abgabe, freie Zeiten, Absage, Mandantentrennung |
@@ -167,7 +172,7 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 | `tests/db/nummernkreise.test.ts` | Nummern über den Jahreswechsel: jedes Jahr zählt weiter, auch im Wechsel; eingestellter Start, Kreis ohne Jahr, Angebote, Mandantentrennung, Rückgabe der Nummer nach einem Fehler |
 | `tests/db/projektseite.test.ts` | Projektseite: Freigabe nur durch das Büro, was der Kunde sieht und was nicht (keine Preise, keine Terminnotizen, keine Verweise ins Innere), Protokolle erst nach Abschluss und Freigabe, Unterlagen nur mit gültigem Link, eigener Link neben dem Abschlussbericht, Sperren, Papierkorb, Lesemodus |
 | `tests/db/auswertung-ausbau.test.ts` | Verlauf je Monat, Umsatz und offene Beträge je Kunde, Stunden, Urlaubs- und Krankheitstage je Mitarbeiter; nur für das Büro, Mandantentrennung, Zeitraumprüfung |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß, Formeln und Leistungen je Raum, Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite |
 
 ## Bekannte Schwächen
 
@@ -183,6 +188,8 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 - `rechnung_aus_auftrag` lässt sich mehrfach aufrufen und erzeugt dann mehrere Entwürfe.
 - Dateien im Storage können ohne Verweis zurückbleiben, wenn der Browser zwischen dem Löschen des Datensatzes und dem Löschen der Datei abbricht. Ein Aufräumlauf fehlt.
 - Das Blitzangebot legt Angebot, Positionen und die Verknüpfung in drei Aufrufen an, nicht in einer Transaktion.
+- Leistungen im Aufmaß lassen sich nicht umsortieren, neue stehen am Ende des Raums. Bei einer stillgelegten Katalogleistung zeigt das Aufmaß den Text vom Tag der Auswahl, das Angebot nimmt den heutigen aus dem Katalog.
+- Die Summe des Blitzangebots kann sich zwischen „nach Räumen gegliedert" und „je Leistung zusammengefasst" um wenige Cent unterscheiden, weil jede Position für sich gerundet wird.
 - Listen laden bis zu 1.000 Zeilen und filtern im Browser. Für größere Betriebe braucht es serverseitige Suche und Seiten.
 - Der Verrechnungssatz am Mitarbeiter (`stundensatz_cents`) ist für Monteure über die API lesbar. Die Kostensätze sind es nicht.
 - Der Bestellvorschlag legt Bestellung und Positionen in zwei Aufrufen an und räumt die leere Bestellung auf, wenn der zweite scheitert.
