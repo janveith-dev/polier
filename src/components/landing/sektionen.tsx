@@ -142,6 +142,10 @@ export function Module() {
           </article>
         ))}
       </div>
+      <Link to="/funktionen" className={`mt-8 ${knopfKlassen('sekundaer')}`}>
+        Alle Funktionen im Überblick
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </Abschnitt>
   )
 }
@@ -175,7 +179,7 @@ export function Ablauf() {
 const GEWERK_BEISPIELE: Record<Gewerk, string[]> = {
   shk: ['Heizungswartung mit Fälligkeit', 'Anlagen mit Seriennummer', 'Abnahme und Gewährleistung'],
   elektro: ['Anlagenakte je Kunde', 'Wiederkehrende Prüfungen als Wartung', 'Mängel mit Frist'],
-  maler: ['Angebot nach Fläche in m²', 'Wochenplan fürs Team', 'Abschlag und Schlussrechnung'],
+  maler: ['Aufmaß je Raum, Angebot aus der Fläche', 'Wochenplan fürs Team', 'Abschlag und Schlussrechnung'],
   trockenbau: ['Nachträge am Auftrag', 'Abschlagsrechnungen', 'Steuerschuldumkehr nach § 13b'],
 }
 
@@ -193,6 +197,12 @@ export function Gewerke() {
                 <li key={b}>{b}</li>
               ))}
             </ul>
+            {g === 'maler' && (
+              <Link to="/maler" className="mt-auto inline-flex items-center gap-1.5 pt-5 font-semibold text-white hover:text-mass">
+                Mehr für Maler
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </article>
         ))}
       </div>

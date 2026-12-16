@@ -96,7 +96,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Cookie-Einstellungen | steht | Einwilligung für die Messung auf den öffentlichen Seiten. Das Banner erscheint nur, wenn eine Messung eingerichtet ist; ohne Einwilligung wird nichts geladen |
 | Betreiber-Admin | fehlt | Übersicht aller Betriebe für BidCraft |
 | Anbindungen | fehlt | MCP-Zugang für fremde Assistenten, Aria, Export zu BidCraft |
-| Öffentliche Seiten | Teil | Funktionsseite und Seite für Maler. Start und Preise stehen |
+| Öffentliche Seiten | steht | Start, Funktionsseite (jede gebaute Funktion in sechs Bereichen, dazu die drei Dinge, die Polier noch nicht selbst macht), Seite für Maler (Aufmaß mit gerechnetem Beispiel, Rechenregeln, Fragen und Antworten) und Preise. Seiten für weitere Gewerke gibt es nicht |
 
 ## Bauplan
 

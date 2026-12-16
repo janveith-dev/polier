@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as FunktionenRouteImport } from './routes/funktionen'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MalerRouteImport } from './routes/maler'
 import { Route as PasswortNeuRouteImport } from './routes/passwort-neu'
 import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
 import { Route as PreiseRouteImport } from './routes/preise'
@@ -78,9 +80,19 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FunktionenRoute = FunktionenRouteImport.update({
+  id: '/funktionen',
+  path: '/funktionen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MalerRoute = MalerRouteImport.update({
+  id: '/maler',
+  path: '/maler',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PasswortNeuRoute = PasswortNeuRouteImport.update({
@@ -376,7 +388,9 @@ const AppTagesberichteTagesberichtIdDruckRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/funktionen': typeof FunktionenRoute
   '/login': typeof LoginRoute
+  '/maler': typeof MalerRoute
   '/passwort-neu': typeof PasswortNeuRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
   '/preise': typeof PreiseRoute
@@ -436,7 +450,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/funktionen': typeof FunktionenRoute
   '/login': typeof LoginRoute
+  '/maler': typeof MalerRoute
   '/passwort-neu': typeof PasswortNeuRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
   '/preise': typeof PreiseRoute
@@ -498,7 +514,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/funktionen': typeof FunktionenRoute
   '/login': typeof LoginRoute
+  '/maler': typeof MalerRoute
   '/passwort-neu': typeof PasswortNeuRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
   '/preise': typeof PreiseRoute
@@ -560,7 +578,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/funktionen'
     | '/login'
+    | '/maler'
     | '/passwort-neu'
     | '/passwort-vergessen'
     | '/preise'
@@ -620,7 +640,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/funktionen'
     | '/login'
+    | '/maler'
     | '/passwort-neu'
     | '/passwort-vergessen'
     | '/preise'
@@ -681,7 +703,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/funktionen'
     | '/login'
+    | '/maler'
     | '/passwort-neu'
     | '/passwort-vergessen'
     | '/preise'
@@ -743,7 +767,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  FunktionenRoute: typeof FunktionenRoute
   LoginRoute: typeof LoginRoute
+  MalerRoute: typeof MalerRoute
   PasswortNeuRoute: typeof PasswortNeuRoute
   PasswortVergessenRoute: typeof PasswortVergessenRoute
   PreiseRoute: typeof PreiseRoute
@@ -770,11 +796,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/funktionen': {
+      id: '/funktionen'
+      path: '/funktionen'
+      fullPath: '/funktionen'
+      preLoaderRoute: typeof FunktionenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maler': {
+      id: '/maler'
+      path: '/maler'
+      fullPath: '/maler'
+      preLoaderRoute: typeof MalerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/passwort-neu': {
@@ -1280,7 +1320,9 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  FunktionenRoute: FunktionenRoute,
   LoginRoute: LoginRoute,
+  MalerRoute: MalerRoute,
   PasswortNeuRoute: PasswortNeuRoute,
   PasswortVergessenRoute: PasswortVergessenRoute,
   PreiseRoute: PreiseRoute,

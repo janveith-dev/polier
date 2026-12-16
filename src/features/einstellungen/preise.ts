@@ -23,9 +23,11 @@ export const JAHRESRABATT = Math.round((1 - TARIF.planJahr / (TARIF.planMonat * 
 export const ENTHALTEN = [
   'Anfragen und Pipeline',
   'Angebote mit Kundenportal und Unterschrift',
-  'Aufmaß und Blitzangebot',
+  'Aufmaß je Raum und Blitzangebot',
   'Aufträge, Plantafel und Zeiterfassung',
   'Bautagebuch und Mängel mit Fotos, Abnahme',
   'Rechnungen, E-Rechnung, Mahnwesen, DATEV-Export',
   'Wartung und Gewährleistung',
+  'Projektseite für deine Kunden',
+  'Auswertung mit CSV-Export',
 ] as const

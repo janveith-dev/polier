@@ -30,8 +30,11 @@ function Kopf() {
           <Logo absender />
         </Link>
         <nav aria-label="Hauptnavigation" className="hidden items-center md:flex">
-          <Link to="/" hash="funktionen" className={navLink}>
+          <Link to="/funktionen" className={navLink}>
             Funktionen
+          </Link>
+          <Link to="/maler" className={navLink}>
+            Für Maler
           </Link>
           <Link to="/preise" className={navLink}>
             Preise
@@ -68,8 +71,11 @@ function Fuss() {
         </div>
         <nav aria-label="Produkt" className={spalte}>
           <p className={titel}>Produkt</p>
-          <Link to="/" hash="funktionen" className={link}>
+          <Link to="/funktionen" className={link}>
             Funktionen
+          </Link>
+          <Link to="/maler" className={link}>
+            Für Maler
           </Link>
           <Link to="/preise" className={link}>
             Preise

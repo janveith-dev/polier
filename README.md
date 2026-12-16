@@ -18,7 +18,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung in vier Ansichten: Aufträge mit Deckungsbeitrag, Marge und Betriebskosten, Verlauf je Monat, Umsatz je Kunde, Stunden je Mitarbeiter; CSV-Export je Ansicht |
 | Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp, Bewertungen, Online-Termine mit Terminarten |
 | Übersicht | Dashboard als Startseite für alle Rollen mit den Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr und Kacheln zum Ein- und Ausblenden. Suche über alles (⌘K) |
-| Öffentlich | Landing und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
+| Öffentlich | Landing, Funktionsseite, Seite für Maler und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
 
 ## Was noch fehlt
 
