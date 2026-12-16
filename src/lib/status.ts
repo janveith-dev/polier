@@ -1,4 +1,5 @@
 import type { BadgeVariante } from '#/components/ui/bausteine'
+import { heuteInDeutschland } from './format'
 import type { Enums } from './supabase'
 
 // Beschriftungen und Farben für alle Statuswerte. Eine Stelle, damit ein
@@ -102,5 +103,5 @@ export const EINHEITEN = ['Stk', 'm²', 'm', 'lfm', 'm³', 'Std', 'psch', 'kg', 
 
 /** Rechnungen mit offenem Betrag, deren Fälligkeit überschritten ist. */
 export function istUeberfaellig(r: { status: Enums['rechnung_status']; faellig_am: string | null }): boolean {
-  return (r.status === 'offen' || r.status === 'teilbezahlt') && r.faellig_am !== null && r.faellig_am < new Date().toISOString().slice(0, 10)
+  return (r.status === 'offen' || r.status === 'teilbezahlt') && r.faellig_am !== null && r.faellig_am < heuteInDeutschland()
 }

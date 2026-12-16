@@ -16,7 +16,7 @@ import { Unterschrift, type UnterschriftHandle } from '#/features/portal/untersc
 import type { BelegEmpfaenger, BelegPartei } from '#/features/belege/beleg-blatt'
 import type { BelegPosition } from '#/features/belege/typen'
 import { supabase } from '#/lib/supabase'
-import { datum } from '#/lib/format'
+import { datum, heuteInDeutschland } from '#/lib/format'
 
 // Das Kundenportal: Der Kunde des Betriebs öffnet den Link aus der Mail,
 // sieht Angebot, Rechnung, Projektseite oder Abschlussbericht, nimmt das
@@ -155,7 +155,7 @@ function Entscheidung({ token, ansicht }: { token: string; ansicht: AngebotAnsic
   const [unterschrieben, setUnterschrieben] = useState(false)
   const [ablehnen, setAblehnen] = useState(false)
   const { angebot } = ansicht
-  const abgelaufen = angebot.status === 'versendet' && angebot.gueltig_bis !== null && angebot.gueltig_bis < new Date().toISOString().slice(0, 10)
+  const abgelaufen = angebot.status === 'versendet' && angebot.gueltig_bis !== null && angebot.gueltig_bis < heuteInDeutschland()
 
   const entscheiden = useMutation({
     mutationFn: async (annehmen: boolean) => {

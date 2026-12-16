@@ -110,6 +110,17 @@ export async function kundeAnlegen(client: Client, felder: Partial<Database['pub
   return data
 }
 
+/**
+ * Derselbe Nutzer, aber jede Anfrage läuft in der genannten Zeitzone. So lässt
+ * sich zu jeder Uhrzeit prüfen, dass die Datenbank den Tag in Deutschland nimmt
+ * und nicht den der Sitzung.
+ */
+export async function inZeitzone(nutzer: TestNutzer, zone: string): Promise<Client> {
+  const { data } = await nutzer.client.auth.getSession()
+  if (!data.session) throw new Error('Der Nutzer ist nicht angemeldet.')
+  return createClient<Database>(URL_, ANON, { ...optionen, global: { headers: { Authorization: `Bearer ${data.session.access_token}`, Prefer: `timezone=${zone}` } } })
+}
+
 /** Direkter SQL-Zugriff als Datenbank-Eigentümer, für Vorbereitungen, die über die API nicht möglich sind. */
 export async function sql<T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, werte: unknown[] = []): Promise<T[]> {
   const verbindung = new pg.Client({ connectionString: DB_URL })

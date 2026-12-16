@@ -36,6 +36,14 @@ export function isoDatum(wert: Date = new Date()): string {
   return format(wert, 'yyyy-MM-dd')
 }
 
+/**
+ * Der heutige Tag in Deutschland, egal wo Gerät oder Server stehen. Fristen
+ * und Fälligkeiten zählen nach diesem Tag, wie in der Datenbank.
+ */
+export function heuteInDeutschland(jetzt: Date = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(jetzt)
+}
+
 /** Wert für <input type="datetime-local"> in Ortszeit. */
 export function lokalDatumZeit(wert: Datumswert): string {
   const d = alsDatum(wert)
