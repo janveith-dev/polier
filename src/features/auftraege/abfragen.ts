@@ -1,6 +1,8 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { daten, supabase, type Aenderung, type Enums, type Neu, type Zeile } from '#/lib/supabase'
 import { loeschenMitDateien } from '#/features/dateien/abfragen'
+import { neueKennung, pufferAusfuehren } from '#/features/zeiten/puffer-speicher'
+import { useKontext } from '#/lib/kontext'
 import { anschrift } from '#/lib/format'
 
 export type Auftrag = Zeile<'auftraege'>
@@ -175,13 +177,20 @@ export const bautagebuchAbfrage = (auftragId: string) =>
       ),
   })
 
+/**
+ * Speichert einen Eintrag. Ein neuer Eintrag geht ohne Netz in den
+ * Zwischenspeicher des Geräts (`'gepuffert'`); ändern braucht Netz.
+ */
 export function useBautagebuchSpeichern(auftragId: string) {
   const queryClient = useQueryClient()
+  const { mitarbeiter } = useKontext()
   return useMutation({
-    mutationFn: async ({ id, werte }: { id?: string; werte: { datum: string; wetter: string | null; text: string } }) =>
-      id
-        ? daten(await supabase.from('bautagebuch').update(werte).eq('id', id).select('id').single())
-        : daten(await supabase.from('bautagebuch').insert({ ...werte, auftrag_id: auftragId }).select('id').single()),
+    networkMode: 'always',
+    mutationFn: async ({ id, werte }: { id?: string; werte: { datum: string; wetter: string | null; text: string } }): Promise<'ok' | 'gepuffert'> => {
+      if (!id) return pufferAusfuehren(mitarbeiter.id, { art: 'tagebuch_anlegen', id: neueKennung(), werte: { auftrag_id: auftragId, ...werte } })
+      daten(await supabase.from('bautagebuch').update(werte).eq('id', id).select('id').single())
+      return 'ok'
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bautagebuch'] }),
   })
 }

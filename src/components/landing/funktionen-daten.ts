@@ -134,7 +134,7 @@ export const BEREICHE: Bereich[] = [
     text: 'Polier läuft im Browser, auf dem Rechner im Büro und auf dem Handy auf der Baustelle.',
     funktionen: [
       { icon: Users, titel: 'Rollen', text: 'Inhaber, Büro, Monteur. Angebote, Rechnungen und Auswertung bleiben im Büro.' },
-      { icon: Smartphone, titel: 'Auf dem Handy', text: 'Polier lässt sich wie eine App installieren. Die Stempeluhr läuft ohne Netz weiter und trägt nach.' },
+      { icon: Smartphone, titel: 'Auf dem Handy', text: 'Polier lässt sich wie eine App installieren. Stempeln, Bautagebuch und Fotos gehen auch ohne Netz, Polier trägt nach.' },
       { icon: SlidersHorizontal, titel: 'Eigene Felder und Nummern', text: 'Eigene Felder an Kunde, Objekt und Auftrag. Nummernkreise je Belegart, Textbausteine für Angebot und Rechnung.' },
       { icon: ShieldCheck, titel: 'Storno statt Löschen', text: 'Rechnungen werden festgeschrieben und per Storno korrigiert. Änderungen und Buchungen stehen im Verlauf der Rechnung.' },
     ],

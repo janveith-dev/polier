@@ -5,23 +5,48 @@ import {
   LEERER_PUFFER,
   abgelehnteVerwerfen,
   einreihen,
+  fotoPfad,
   istNetzfehler,
+  istSchonHochgeladen,
   nachVersuch,
   pufferLesen,
   type PufferStand,
   type PufferVorgang,
   type VersuchErgebnis,
 } from '#/lib/puffer'
+import { sichererName } from '#/features/dateien/abfragen'
+import { fotoAblegen, fotoEntfernen, fotoHolen } from '#/features/dateien/foto-lager'
 
 // Der Puffer im Browser: Er liegt je Mitarbeiter im Speicher des Geräts und
 // überlebt damit auch das Schließen der App. Die Regeln stehen in
 // #/lib/puffer, hier passiert nur das Speichern, das Senden und das Melden an
-// die Oberfläche.
+// die Oberfläche. Gepuffert werden die Stempeluhr, Einträge ins Bautagebuch
+// und Fotos; die Bilder selbst liegen im Fotolager des Geräts.
 
 const schluesselFuer = (mitarbeiterId: string) => `polier.puffer.${mitarbeiterId}`
 
 /** So lange darf eine Anfrage hängen, bevor der Vorgang als „kein Netz“ gilt. */
 const WARTEZEIT_MS = 8000
+/** Ein Foto braucht bei schwachem Netz länger. */
+const WARTEZEIT_FOTO_MS = 60_000
+const BUCKET = 'dateien'
+
+/** Bricht das Warten ab, nicht die Anfrage: Kommt sie doch noch an, erkennt der nächste Versuch das an der Kennung. */
+function mitFrist<T>(anfrage: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise<T>((fertig, fehler) => {
+    const uhr = setTimeout(() => fehler(new Error('timeout')), ms)
+    anfrage.then(
+      (wert) => {
+        clearTimeout(uhr)
+        fertig(wert)
+      },
+      (e: unknown) => {
+        clearTimeout(uhr)
+        fehler(e instanceof Error ? e : new Error(String(e)))
+      },
+    )
+  })
+}
 
 const hoerer = new Set<() => void>()
 const melden = () => hoerer.forEach((h) => h())
@@ -93,6 +118,7 @@ function grund(meldung: string): string {
   if (/zeiten_eine_laufende_uhr/.test(meldung)) return 'Es lief schon eine andere Uhr.'
   if (/zeiten_laufend_offen_check/.test(meldung)) return 'Eine laufende Uhr lässt sich nicht einreichen.'
   if (/zeiten_check/.test(meldung)) return 'Das Ende muss nach dem Beginn liegen.'
+  if (/bautagebuch_auftrag_id_betrieb_id_fkey/.test(meldung)) return 'Den Auftrag gibt es nicht mehr.'
   return fehlertext(meldung)
 }
 
@@ -109,8 +135,45 @@ async function schonGestoppt(id: string, ende: unknown): Promise<boolean> {
   return Boolean(data?.ende) && new Date(data!.ende!).getTime() === new Date(ende).getTime()
 }
 
-async function senden(v: PufferVorgang): Promise<VersuchErgebnis> {
+/** Absage des Speichers einordnen: Ohne klare Antwort gilt „kein Netz“, damit kein Foto verloren geht. */
+function speicherEinordnen(fehler: { message: string; status?: number }): VersuchErgebnis {
+  const status = typeof fehler.status === 'number' ? fehler.status : 0
+  if (status === 0 || status === 401 || status >= 500 || /jwt|token/i.test(fehler.message) || istNetzfehler(fehler, navigator.onLine)) return { art: 'netz' }
+  return { art: 'abgelehnt', grund: grund(fehler.message) }
+}
+
+/** Lädt das Bild hoch und legt den Verweis an. Beides trägt die Kennung des Vorgangs und lässt sich gefahrlos wiederholen. */
+async function fotoSenden(v: Extract<PufferVorgang, { art: 'foto_anlegen' }>, anhang?: Blob): Promise<VersuchErgebnis> {
+  const bild = anhang ?? (await fotoHolen(v.id))
+  if (!bild) return { art: 'abgelehnt', grund: 'Das Bild liegt nicht mehr auf diesem Gerät.' }
+  const pfad = fotoPfad(v, sichererName(v.werte.name))
+  const hoch = await mitFrist(supabase.storage.from(BUCKET).upload(pfad, bild, { contentType: v.werte.mime, upsert: false }), WARTEZEIT_FOTO_MS)
+  if (hoch.error && !istSchonHochgeladen(hoch.error as { message: string; status?: number; statusCode?: string })) return speicherEinordnen(hoch.error as { message: string; status?: number })
+  const { error, status } = await supabase
+    .from('dateien')
+    .insert({ id: v.id, pfad, name: v.werte.name, mime: v.werte.mime, groesse: bild.size, bezug: v.werte.bezug, bezug_id: v.werte.bezug_id })
+    .abortSignal(AbortSignal.timeout(WARTEZEIT_MS))
+  if (!error) return { art: 'ok' }
+  // Kennung und Pfad vergibt das Gerät: Gibt es den Verweis schon, ist er beim ersten Versuch angekommen.
+  if (error.code === '23505' && /dateien_(pkey|pfad_key)/.test(error.message)) return { art: 'ok' }
+  const ergebnis = einordnen(error, status)
+  // Ohne Verweis wäre die Datei unauffindbar: wieder entfernen.
+  if (ergebnis.art === 'abgelehnt') await supabase.storage.from(BUCKET).remove([pfad])
+  return ergebnis
+}
+
+async function senden(v: PufferVorgang, anhang?: Blob): Promise<VersuchErgebnis> {
   try {
+    if (v.art === 'foto_anlegen') return await fotoSenden(v, anhang)
+    if (v.art === 'tagebuch_anlegen') {
+      const { error, status } = await supabase
+        .from('bautagebuch')
+        .insert({ id: v.id, ...v.werte })
+        .abortSignal(AbortSignal.timeout(WARTEZEIT_MS))
+      if (!error) return { art: 'ok' }
+      if (error.code === '23505' && /bautagebuch_pkey/.test(error.message)) return { art: 'ok' }
+      return einordnen(error, status)
+    }
     if (v.art === 'zeit_anlegen') {
       const { error, status } = await supabase
         .from('zeiten')
@@ -152,6 +215,8 @@ export function pufferNachtragen(mitarbeiterId: string): Promise<boolean> {
         const ergebnis = await senden(eintrag.vorgang)
         if (ergebnis.art === 'netz') break
         schreiben(mitarbeiterId, nachVersuch(lesen(mitarbeiterId), eintrag.schluessel, ergebnis))
+        // Ein abgelehntes Bild bleibt liegen, bis der Nutzer den Hinweis entfernt: So lässt es sich noch sichern.
+        if (ergebnis.art === 'ok' && eintrag.vorgang.art === 'foto_anlegen') await fotoEntfernen(eintrag.vorgang.id)
         geaendert = true
       }
     } finally {
@@ -179,22 +244,44 @@ export const neueKennung = kennung
  * Führt einen Vorgang aus. Mit Netz geht er sofort an den Server; ohne Netz
  * wandert er in den Puffer. Lehnt der Server ab, wirft die Funktion, damit
  * der Nutzer es gleich sieht. Wartet schon etwas, bleibt die Reihenfolge
- * gewahrt: erst das Alte, dann das Neue.
+ * gewahrt: erst das Alte, dann das Neue. Zu einem Foto gehört das Bild als
+ * `anhang`.
  */
-export async function pufferAusfuehren(mitarbeiterId: string, vorgang: PufferVorgang): Promise<'ok' | 'gepuffert'> {
+export async function pufferAusfuehren(mitarbeiterId: string, vorgang: PufferVorgang, anhang?: Blob): Promise<'ok' | 'gepuffert'> {
+  if (vorgang.art === 'foto_anlegen' && !anhang) throw new Error('Zum Foto fehlt das Bild.')
   if (lesen(mitarbeiterId).wartend.length > 0) await pufferNachtragen(mitarbeiterId)
   if (lesen(mitarbeiterId).wartend.length === 0) {
-    const ergebnis = await senden(vorgang)
+    const ergebnis = await senden(vorgang, anhang)
     if (ergebnis.art === 'ok') return 'ok'
     if (ergebnis.art === 'abgelehnt') throw new Error(ergebnis.grund)
   }
-  schreiben(mitarbeiterId, einreihen(lesen(mitarbeiterId), vorgang, kennung()))
+  if (vorgang.art === 'foto_anlegen' && anhang) {
+    // Erst prüfen, ob der Vorgang überhaupt hineindarf, dann das Bild sichern, dann einreihen.
+    einreihen(lesen(mitarbeiterId), vorgang, 'probe')
+    try {
+      await fotoAblegen(vorgang.id, anhang)
+    } catch {
+      throw new Error('Das Foto ließ sich auf diesem Gerät nicht zwischenspeichern. Nimm es bitte noch einmal auf, sobald du Netz hast.')
+    }
+  }
+  try {
+    schreiben(mitarbeiterId, einreihen(lesen(mitarbeiterId), vorgang, kennung()))
+  } catch (e) {
+    if (vorgang.art === 'foto_anlegen') await fotoEntfernen(vorgang.id)
+    throw e
+  }
   return 'gepuffert'
 }
 
+/** Entfernt die Hinweise auf Abgelehntes und räumt die Bilder dazu vom Gerät. */
 export function pufferAbgelehnteVerwerfen(mitarbeiterId: string): void {
-  schreiben(mitarbeiterId, abgelehnteVerwerfen(lesen(mitarbeiterId)))
+  const stand = lesen(mitarbeiterId)
+  schreiben(mitarbeiterId, abgelehnteVerwerfen(stand))
+  for (const e of stand.abgelehnt) if (e.vorgang.art === 'foto_anlegen') void fotoEntfernen(e.vorgang.id)
 }
+
+/** Das Bild zu einem Foto, das noch auf dem Gerät liegt (wartend oder abgelehnt). */
+export const pufferFoto = fotoHolen
 
 /**
  * Trägt nach, sobald es geht: beim Öffnen der App, wenn das Netz
@@ -204,7 +291,9 @@ export function usePufferNachtrag(mitarbeiterId: string): () => Promise<void> {
   const queryClient = useQueryClient()
   const nachtragen = async () => {
     if (lesen(mitarbeiterId).wartend.length === 0) return
-    if (await pufferNachtragen(mitarbeiterId)) await queryClient.invalidateQueries({ queryKey: ['zeiten'] })
+    if (await pufferNachtragen(mitarbeiterId)) {
+      await Promise.all(['zeiten', 'bautagebuch', 'dateien', 'auftraege'].map((schluessel) => queryClient.invalidateQueries({ queryKey: [schluessel] })))
+    }
   }
   useEffect(() => {
     void nachtragen()

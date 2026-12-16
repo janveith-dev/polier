@@ -5,7 +5,7 @@
 // Schriften mit Prüfsumme im Namen) und die Seite "Kein Netz". Seiten der App
 // und alles vom Server (Kunden, Belege, Fotos) landen nie im Speicher des
 // Geräts; die holt Polier jedes Mal frisch.
-const VERSION = 'polier-v1'
+const VERSION = 'polier-v2'
 const OHNE_NETZ = '/offline.html'
 
 self.addEventListener('install', (ereignis) => {

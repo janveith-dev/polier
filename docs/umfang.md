@@ -92,7 +92,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Der Polier (Assistent) | fehlt | Gespräch mit Blick auf die offene Seite, Werkzeuge zum Nachschlagen und Anlegen, Verlauf, Spracheingabe |
 | Abo | Teil | Stripe: Bezahlung, Plätze für Büro und Monteure, Mails zum Testende. Test und Lesemodus stehen |
 | Mailversand | fehlt | Angebot, Kundenlink, Abschlussbericht, Terminbestätigung, Testende |
-| App und Offline | Teil | Weitere Einträge ohne Netz (Bautagebuch, Fotos, Protokolle). Installierbar auf dem Handy; die Stempeluhr läuft ohne Netz weiter und trägt Start und Stop nach, sobald wieder Netz da ist |
+| App und Offline | Teil | Protokolle ohne Netz. Installierbar auf dem Handy; Stempeluhr, neue Einträge ins Bautagebuch und Fotos über den Foto-Knopf gehen ohne Netz und werden nachgetragen, sobald wieder Netz da ist. Was der Server ablehnt, bleibt mit Grund sichtbar |
 | Cookie-Einstellungen | steht | Einwilligung für die Messung auf den öffentlichen Seiten. Das Banner erscheint nur, wenn eine Messung eingerichtet ist; ohne Einwilligung wird nichts geladen |
 | Betreiber-Admin | fehlt | Übersicht aller Betriebe für BidCraft |
 | Anbindungen | fehlt | MCP-Zugang für fremde Assistenten, Aria, Export zu BidCraft |
@@ -123,7 +123,7 @@ Gleicher Umfang heißt nicht gleicher Aufbau. Der Neubau behält seine Linie:
 - Beworben wird nur, was gebaut ist.
 - Bewertungen ohne Vorfilter: Jeder Kunde bekommt nach seiner Bewertung denselben Hinweis auf Google, egal wie viele Sterne er vergeben hat.
 - Importe lesen CSV und aus Excel kopierten Text, keine Excel-Dateien. Das spart eine große Fremdbibliothek im Browser; der Hinweis dazu steht direkt am Import.
-- Ohne Netz läuft nur die Stempeluhr weiter. Mehr wäre versprochen, als sich hier prüfen lässt; der Rest folgt, wenn der Bedarf von der Baustelle kommt.
+- Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch und Fotos. Protokolle bleiben außen vor: Ein Formular mit Mängelliste und zwei Unterschriften verträgt kein halbes Nachtragen, das braucht einen eigenen Entwurf auf dem Gerät.
 - Eigene Felder haben einen festen Schlüssel und Typ. Umbenennen geht, ein Feld nachträglich von Text auf Zahl zu drehen nicht: So bleiben die schon erfassten Werte lesbar.
 
 ## Zugänge und Entscheidungen

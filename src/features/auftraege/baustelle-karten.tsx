@@ -13,9 +13,11 @@ import { Formular, type FeldDef } from '#/components/formular'
 import { Dateien } from '#/features/dateien/dateien'
 import { name } from '#/features/mitarbeiter/abfragen'
 import { auftragPositionenAbfrage } from '#/features/zeiten/abfragen'
+import { usePuffer } from '#/features/zeiten/puffer-speicher'
 import { ZEIT_STATUS, istStundenEinheit, zeitStatus } from '#/features/zeiten/freigabe'
 import { datum, datumKurz, dauer, initialen, isoDatum, relativ, tageBis, uhrzeit } from '#/lib/format'
 import { menge } from '#/lib/geld'
+import { wartendeTagebuch } from '#/lib/puffer'
 import { istBuero, useKontext } from '#/lib/kontext'
 import { TERMIN_ARTEN } from '#/lib/status'
 import {
@@ -373,6 +375,8 @@ export function BautagebuchKarte({ auftragId }: { auftragId: string }) {
   const { data: eintraege = [] } = useQuery(bautagebuchAbfrage(auftragId))
   const speichern = useBautagebuchSpeichern(auftragId)
   const loeschen = useBautagebuchLoeschen()
+  // Ohne Netz geschrieben: liegt noch auf diesem Gerät und steht deshalb schon in der Liste.
+  const wartend = wartendeTagebuch(usePuffer(mitarbeiter.id), auftragId)
   const [tag, setTag] = useState(HEUTE)
   const [wetter, setWetter] = useState('')
   const [text, setText] = useState('')
@@ -387,9 +391,10 @@ export function BautagebuchKarte({ auftragId }: { auftragId: string }) {
     speichern.mutate(
       { werte: { datum: tag, wetter: wetter || null, text: text.trim() } },
       {
-        onSuccess: () => {
+        onSuccess: (wie) => {
           setText('')
-          toast.success('Eintrag gespeichert')
+          if (wie === 'ok') toast.success('Eintrag gespeichert')
+          else toast.success('Eintrag gemerkt. Kein Netz: Polier trägt ihn nach.', { duration: 6000 })
         },
         onError: (err) => toast.error(err.message),
       },
@@ -424,10 +429,20 @@ export function BautagebuchKarte({ auftragId }: { auftragId: string }) {
           </Knopf>
         </form>
       )}
-      {eintraege.length === 0 ? (
+      {eintraege.length === 0 && wartend.length === 0 ? (
         <p className="px-5 py-6 text-grau">Noch kein Eintrag. Kurz notieren, was heute auf der Baustelle war: Das hält im Streitfall.</p>
       ) : (
         <ul className="divide-y divide-linie">
+          {wartend.map((w) => (
+            <li key={w.id} className="bg-hinweis-tint/40 px-5 py-3.5">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-grau">
+                <span className="zahl font-medium text-graphit">{datumKurz(w.werte.datum)}</span>
+                {w.werte.wetter && <span>· {w.werte.wetter}</span>}
+                <Badge variante="hinweis">wartet auf Netz</Badge>
+              </p>
+              <p className="mt-0.5 whitespace-pre-wrap break-words">{w.werte.text}</p>
+            </li>
+          ))}
           {eintraege.map((e) => (
             <li key={e.id} className="flex gap-3 px-5 py-3.5">
               <div className="min-w-0 flex-1">

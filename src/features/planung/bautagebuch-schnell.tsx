@@ -7,7 +7,7 @@ import { Knopf } from '#/components/ui/knopf'
 import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
 import { isoDatum } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
-import { daten, supabase } from '#/lib/supabase'
+import { neueKennung, pufferAusfuehren } from '#/features/zeiten/puffer-speicher'
 
 const WETTER = ['Sonnig', 'Bewölkt', 'Regen', 'Schnee', 'Frost', 'Wind', 'Innenarbeiten']
 
@@ -22,7 +22,7 @@ interface Vorschlag {
  * `vorschlaege` sind die Aufträge der eigenen Einsätze, sie stehen in der Auswahl oben.
  */
 export function BautagebuchSchnell({ auftragId, vorschlaege = [], onGespeichert }: { auftragId?: string; vorschlaege?: Vorschlag[]; onGespeichert?: () => void }) {
-  const { abo } = useKontext()
+  const { abo, mitarbeiter } = useKontext()
   const queryClient = useQueryClient()
   const { data: auftraege = [] } = useQuery(auftraegeAuswahlAbfrage)
   const [auftrag, setAuftrag] = useState(auftragId ?? vorschlaege[0]?.id ?? '')
@@ -40,10 +40,13 @@ export function BautagebuchSchnell({ auftragId, vorschlaege = [], onGespeichert 
   const weitere = auftraege.filter((a) => !vorschlaege.some((v) => v.id === a.id))
 
   const speichern = useMutation({
-    mutationFn: async () =>
-      daten(await supabase.from('bautagebuch').insert({ auftrag_id: auftrag, datum, wetter: wetter || null, text: text.trim() }).select('id').single()),
-    onSuccess: () => {
-      toast.success('Im Bautagebuch eingetragen')
+    // Ohne Netz würde die Mutation sonst warten, bis es wieder da ist. Genau dann soll der Puffer greifen.
+    networkMode: 'always',
+    mutationFn: () =>
+      pufferAusfuehren(mitarbeiter.id, { art: 'tagebuch_anlegen', id: neueKennung(), werte: { auftrag_id: auftrag, datum, wetter: wetter || null, text: text.trim() } }),
+    onSuccess: (wie) => {
+      if (wie === 'ok') toast.success('Im Bautagebuch eingetragen')
+      else toast.success('Eintrag gemerkt. Kein Netz: Polier trägt ihn nach.', { duration: 6000 })
       setText('')
       void queryClient.invalidateQueries({ queryKey: ['bautagebuch'] })
       void queryClient.invalidateQueries({ queryKey: ['auftraege'] })

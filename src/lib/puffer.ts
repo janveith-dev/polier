@@ -1,6 +1,7 @@
 // Puffer für Einträge ohne Netz. Drückt ein Monteur im Keller auf „Kommen“
-// oder „Gehen“ und der Server ist nicht erreichbar, merkt sich das Gerät den
-// Vorgang und trägt ihn nach, sobald das Netz wieder da ist.
+// oder „Gehen“, schreibt ins Bautagebuch oder nimmt ein Foto auf und der
+// Server ist nicht erreichbar, merkt sich das Gerät den Vorgang und trägt ihn
+// nach, sobald das Netz wieder da ist.
 //
 // Diese Datei enthält nur die Regeln (rein, ohne Browser und ohne Supabase):
 // was in den Puffer darf, in welcher Reihenfolge nachgetragen wird und was mit
@@ -11,10 +12,36 @@ const ZEIT_FELDER = ['auftrag_id', 'beginn', 'ende', 'pause_minuten', 'taetigkei
 type ZeitFeld = (typeof ZEIT_FELDER)[number]
 export type ZeitWerte = Partial<Record<ZeitFeld, string | number | null>>
 
+/** Ein Eintrag ins Bautagebuch, so wie ihn das Formular abschickt. */
+export interface TagebuchWerte {
+  auftrag_id: string
+  /** JJJJ-MM-TT */
+  datum: string
+  wetter: string | null
+  text: string
+}
+
+/** Woran ein Foto ohne Netz gehängt werden darf: das, was auf der Baustelle fotografiert wird. */
+export const FOTO_BEZUEGE = ['auftrag', 'bautagebuch', 'mangel', 'aufmass_raum'] as const
+export type FotoBezug = (typeof FOTO_BEZUEGE)[number]
+
+/** Angaben zu einem Foto. Das Bild selbst liegt im Fotolager des Geräts unter der Kennung des Vorgangs. */
+export interface FotoWerte {
+  betrieb_id: string
+  bezug: FotoBezug
+  bezug_id: string
+  name: string
+  mime: string
+  /** Bytes */
+  groesse: number
+}
+
 export type PufferVorgang =
   /** Neue Zeile mit einer Kennung, die das Gerät vergibt: doppeltes Nachtragen legt nichts doppelt an. */
   | { art: 'zeit_anlegen'; id: string; werte: ZeitWerte }
   | { art: 'zeit_aendern'; id: string; werte: ZeitWerte }
+  | { art: 'tagebuch_anlegen'; id: string; werte: TagebuchWerte }
+  | { art: 'foto_anlegen'; id: string; werte: FotoWerte }
 
 export interface PufferEintrag {
   schluessel: string
@@ -33,6 +60,10 @@ export const LEERER_PUFFER: PufferStand = { wartend: [], abgelehnt: [] }
 
 /** Mehr als das sammelt sich nur an, wenn etwas grundsätzlich klemmt. */
 export const PUFFER_GRENZE = 200
+/** Fotos brauchen Platz auf dem Gerät: mehr wartet nicht gleichzeitig. */
+export const FOTO_GRENZE = 40
+export const FOTO_MAX_BYTES = 25 * 1024 * 1024
+export const TAGEBUCH_TEXT_MAX = 8000
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -43,10 +74,55 @@ function werteGueltig(werte: unknown): werte is ZeitWerte {
   )
 }
 
+const istUuid = (wert: unknown): wert is string => typeof wert === 'string' && UUID.test(wert)
+
+/** Ein Objekt mit genau diesen Feldern, keinem mehr und keinem weniger. */
+function genauFelder(werte: unknown, felder: readonly string[]): werte is Record<string, unknown> {
+  if (!werte || typeof werte !== 'object' || Array.isArray(werte)) return false
+  const vorhanden = Object.keys(werte)
+  return vorhanden.length === felder.length && felder.every((f) => vorhanden.includes(f))
+}
+
+function tagebuchGueltig(w: unknown): w is TagebuchWerte {
+  if (!genauFelder(w, ['auftrag_id', 'datum', 'wetter', 'text'])) return false
+  return (
+    istUuid(w.auftrag_id) &&
+    typeof w.datum === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(w.datum) &&
+    (w.wetter === null || (typeof w.wetter === 'string' && w.wetter.length <= 60)) &&
+    typeof w.text === 'string' &&
+    w.text.trim().length > 0 &&
+    w.text.length <= TAGEBUCH_TEXT_MAX
+  )
+}
+
+function fotoGueltig(w: unknown): w is FotoWerte {
+  if (!genauFelder(w, ['betrieb_id', 'bezug', 'bezug_id', 'name', 'mime', 'groesse'])) return false
+  return (
+    istUuid(w.betrieb_id) &&
+    typeof w.bezug === 'string' &&
+    (FOTO_BEZUEGE as readonly string[]).includes(w.bezug) &&
+    istUuid(w.bezug_id) &&
+    typeof w.name === 'string' &&
+    w.name.length > 0 &&
+    w.name.length <= 200 &&
+    typeof w.mime === 'string' &&
+    /^image\/[a-z0-9.+-]+$/.test(w.mime) &&
+    typeof w.groesse === 'number' &&
+    Number.isFinite(w.groesse) &&
+    w.groesse > 0 &&
+    w.groesse <= FOTO_MAX_BYTES
+  )
+}
+
 function vorgangGueltig(v: unknown): v is PufferVorgang {
   if (!v || typeof v !== 'object') return false
   const x = v as Record<string, unknown>
-  return (x.art === 'zeit_anlegen' || x.art === 'zeit_aendern') && typeof x.id === 'string' && UUID.test(x.id) && werteGueltig(x.werte)
+  if (!istUuid(x.id)) return false
+  if (x.art === 'zeit_anlegen' || x.art === 'zeit_aendern') return werteGueltig(x.werte)
+  if (x.art === 'tagebuch_anlegen') return tagebuchGueltig(x.werte)
+  if (x.art === 'foto_anlegen') return fotoGueltig(x.werte)
+  return false
 }
 
 function eintragGueltig(e: unknown): e is PufferEintrag {
@@ -75,22 +151,31 @@ export function pufferLesen(roh: string | null): PufferStand {
 export function einreihen(stand: PufferStand, vorgang: PufferVorgang, schluessel: string, jetzt = new Date()): PufferStand {
   if (!vorgangGueltig(vorgang)) throw new Error('Dieser Vorgang lässt sich nicht puffern.')
   if (stand.wartend.length >= PUFFER_GRENZE) throw new Error('Der Zwischenspeicher ist voll. Bitte erst wieder mit Netz weiterarbeiten.')
+  if (vorgang.art === 'foto_anlegen' && stand.wartend.filter((e) => e.vorgang.art === 'foto_anlegen').length >= FOTO_GRENZE) {
+    throw new Error(`Auf diesem Gerät warten schon ${FOTO_GRENZE} Fotos. Bitte erst wieder mit Netz weiterarbeiten.`)
+  }
   return { ...stand, wartend: [...stand.wartend, { schluessel, vorgang, angelegt_am: jetzt.toISOString() }] }
 }
 
 export type VersuchErgebnis = { art: 'ok' } | { art: 'netz' } | { art: 'abgelehnt'; grund: string }
 
+/** Hängt `spaeter` an der Zeile, die `frueher` anlegen sollte? Ohne die Zeile ist auch der spätere Vorgang hinfällig. */
+function haengtAn(spaeter: PufferVorgang, frueher: PufferVorgang): boolean {
+  if (frueher.art === 'zeit_anlegen') return spaeter.art === 'zeit_aendern' && spaeter.id === frueher.id
+  if (frueher.art === 'tagebuch_anlegen') return spaeter.art === 'foto_anlegen' && spaeter.werte.bezug === 'bautagebuch' && spaeter.werte.bezug_id === frueher.id
+  return false
+}
+
 /**
- * Stand nach einem Nachtrag-Versuch. Abgelehnt der Server das Anlegen einer
- * Zeile, sind auch die Änderungen an genau dieser Zeile hinfällig und wandern
- * mit in die Liste der abgelehnten.
+ * Stand nach einem Nachtrag-Versuch. Lehnt der Server das Anlegen einer
+ * Zeile ab, ist auch hinfällig, was an genau dieser Zeile hängt (die Änderung
+ * der Zeit, das Foto zum Eintrag), und wandert mit in die Liste der abgelehnten.
  */
 export function nachVersuch(stand: PufferStand, schluessel: string, ergebnis: VersuchErgebnis): PufferStand {
   const eintrag = stand.wartend.find((e) => e.schluessel === schluessel)
   if (!eintrag || ergebnis.art === 'netz') return stand
   if (ergebnis.art === 'ok') return { ...stand, wartend: stand.wartend.filter((e) => e.schluessel !== schluessel) }
-  const mit = (e: PufferEintrag) =>
-    e.schluessel === schluessel || (eintrag.vorgang.art === 'zeit_anlegen' && e.vorgang.art === 'zeit_aendern' && e.vorgang.id === eintrag.vorgang.id)
+  const mit = (e: PufferEintrag) => e.schluessel === schluessel || haengtAn(e.vorgang, eintrag.vorgang)
   return {
     wartend: stand.wartend.filter((e) => !mit(e)),
     abgelehnt: [...stand.abgelehnt, ...stand.wartend.filter(mit).map((e) => ({ ...e, grund: ergebnis.grund }))],
@@ -129,6 +214,7 @@ export function uhrSicht(stand: PufferStand, serverUhrId: string | null): UhrSic
   const offen = new Map<string, LokaleUhr>()
   const gestoppt = new Set<string>()
   for (const { vorgang: v } of stand.wartend) {
+    if (v.art !== 'zeit_anlegen' && v.art !== 'zeit_aendern') continue
     const auftrag = typeof v.werte.auftrag_id === 'string' ? v.werte.auftrag_id : null
     if (v.art === 'zeit_anlegen') {
       if (!v.werte.ende && typeof v.werte.beginn === 'string') offen.set(v.id, { id: v.id, beginn: v.werte.beginn, auftrag_id: auftrag })
@@ -149,6 +235,24 @@ export function uhrSicht(stand: PufferStand, serverUhrId: string | null): UhrSic
 
 /** Kurze Beschreibung für die Anzeige. */
 export function vorgangText(v: PufferVorgang): string {
+  if (v.art === 'tagebuch_anlegen') return 'Eintrag ins Bautagebuch'
+  if (v.art === 'foto_anlegen') return 'Foto'
   if (v.art === 'zeit_anlegen') return v.werte.ende ? 'Zeit nachtragen' : 'Uhr starten'
   return v.werte.ende ? 'Uhr stoppen' : 'Zeit ändern'
+}
+
+/** Die Einträge ins Bautagebuch eines Auftrags, die noch auf dem Gerät warten, in der Reihenfolge des Schreibens. */
+export function wartendeTagebuch(stand: PufferStand, auftragId: string): { id: string; angelegt_am: string; werte: TagebuchWerte }[] {
+  return stand.wartend.flatMap((e) => (e.vorgang.art === 'tagebuch_anlegen' && e.vorgang.werte.auftrag_id === auftragId ? [{ id: e.vorgang.id, angelegt_am: e.angelegt_am, werte: e.vorgang.werte }] : []))
+}
+
+/** Unter diesem Pfad liegt das Foto im Speicher. Die Kennung des Vorgangs steckt drin: Derselbe Vorgang trifft immer dieselbe Datei. */
+export function fotoPfad(v: Extract<PufferVorgang, { art: 'foto_anlegen' }>, sichererName: string): string {
+  return `${v.werte.betrieb_id}/${v.werte.bezug}/${v.werte.bezug_id}/${v.id}-${sichererName}`
+}
+
+/** Meldet der Speicher, dass die Datei schon da ist? Dann kam ein früherer Versuch an. */
+export function istSchonHochgeladen(fehler: { message?: string; status?: number; statusCode?: string | number } | null | undefined): boolean {
+  if (!fehler) return false
+  return fehler.status === 409 || String(fehler.statusCode ?? '') === '409' || /already exists|duplicate/i.test(fehler.message ?? '')
 }
