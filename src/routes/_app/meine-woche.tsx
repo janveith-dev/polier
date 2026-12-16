@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Laden, Leer, Seitenkopf } from '#/components/ui/bausteine'
 import { Dialog } from '#/components/ui/dialog'
 import { Knopf, KnopfLink } from '#/components/ui/knopf'
+import { FotoKnopf } from '#/features/dateien/foto-knopf'
 import { mitarbeiterAbfrage } from '#/features/mitarbeiter/abfragen'
 import { einsatzort, kartenLink, kundeVon, meineTermineAbfrage, type MeinTermin } from '#/features/planung/abfragen'
 import { BautagebuchSchnell } from '#/features/planung/bautagebuch-schnell'
@@ -230,6 +231,7 @@ function EinsatzKarte({
               <HardHat className="h-4 w-4" />
               Auftrag {termin.auftraege.nummer}
             </KnopfLink>
+            <FotoKnopf bezug="auftrag" bezugId={termin.auftraege.id} ziel="am Auftrag" />
             <Knopf variante="sekundaer" onClick={() => termin.auftraege && onTagebuch(termin.auftraege)}>
               <NotebookPen className="h-4 w-4" />
               Bautagebuch

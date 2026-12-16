@@ -30,7 +30,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
 | Dashboard | Teil | Tagesbriefing vom Assistenten. Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr, Kacheln zum Ein- und Ausblenden je Nutzer, „Im Fokus", Aufträge mit Ampel aus Soll und Ist, Pipeline mit Angebotsquote, Forderungen nach Alter, Zahlungsmoral, Liquidität 30/60/90 Tage, Auslastung der nächsten vier Wochen, Guthaben und Einbehalte, Wartung mit Terminstand, Schnellaktionen und letzte Aktivitäten stehen |
-| Meine Woche | Teil | Diktat, Fotos direkt vom Einsatz. Die Route des Tages ist verlinkt, das Fahrzeug steht am Einsatz, Material bucht der Monteur am Auftrag |
+| Meine Woche | Teil | Diktat. Fotos nimmt der Monteur direkt am heutigen Einsatz auf, sie liegen dann am Auftrag. Die Route des Tages ist verlinkt, das Fahrzeug steht am Einsatz, Material bucht der Monteur am Auftrag |
 
 ### Vertrieb
 
