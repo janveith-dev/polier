@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, ExternalLink, FileText, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '#/lib/cn'
@@ -8,7 +8,10 @@ import { Knopf } from '#/components/ui/knopf'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { istBuero, useKontext } from '#/lib/kontext'
 import { datumZeit } from '#/lib/format'
-import { dateienAbfrage, groesse, istBild, useDateiLoeschen, useDateienHochladen, type Datei, type DateiBezug } from './abfragen'
+import { wartendeFotos } from '#/lib/puffer'
+import { pufferFoto, usePuffer } from '#/features/zeiten/puffer-speicher'
+import { dateiHochladen, dateienAbfrage, groesse, istBild, useDateiLoeschen, type Datei, type DateiBezug } from './abfragen'
+import { fotoMitPuffer, istPufferbar } from './hochladen'
 
 interface DateienProps {
   bezug: DateiBezug
@@ -18,11 +21,65 @@ interface DateienProps {
   className?: string
 }
 
-/** Fotos und Dateien zu einem Datensatz: ansehen, aufnehmen, hochladen, löschen. */
+/** Ein Foto, das ohne Netz aufgenommen wurde und noch auf dem Gerät liegt. */
+function WartendesFoto({ id, name, className }: { id: string; name: string; className: string }) {
+  const [adresse, setAdresse] = useState<string | null>(null)
+  useEffect(() => {
+    let weg = false
+    let url: string | null = null
+    void pufferFoto(id).then((bild) => {
+      if (weg || !bild) return
+      url = URL.createObjectURL(bild)
+      setAdresse(url)
+    })
+    return () => {
+      weg = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [id])
+  return (
+    <div className={cn('relative shrink-0 overflow-hidden rounded-knopf border border-dashed border-linie-stark bg-beton', className)} title={`${name}: wartet auf Netz`}>
+      {adresse && <img src={adresse} alt={`${name}, wartet auf Netz`} className="h-full w-full object-cover opacity-80" />}
+      <span className="absolute inset-x-0 bottom-0 bg-graphit/80 px-1 py-0.5 text-center text-[10.5px] font-semibold leading-tight text-white">wartet</span>
+    </div>
+  )
+}
+
+/**
+ * Fotos und Dateien zu einem Datensatz: ansehen, aufnehmen, hochladen, löschen.
+ * Fotos auf der Baustelle (Auftrag, Bautagebuch, Mangel, Raum, Protokoll)
+ * bleiben ohne Netz auf dem Gerät und werden nachgeladen; sie stehen bis
+ * dahin mit „wartet“ dabei.
+ */
 export function Dateien({ bezug, bezugId, kompakt, className }: DateienProps) {
   const { betrieb, mitarbeiter, abo } = useKontext()
+  const queryClient = useQueryClient()
   const { data: dateien = [] } = useQuery(dateienAbfrage(bezug, bezugId))
-  const hochladen = useDateienHochladen(bezug, bezugId, betrieb.id)
+  const wartend = wartendeFotos(usePuffer(mitarbeiter.id), bezug, bezugId)
+  const hochladen = useMutation({
+    // Ohne Netz würde die Mutation sonst warten, bis es wieder da ist. Genau dann soll der Puffer greifen.
+    networkMode: 'always',
+    mutationFn: async (gewaehlte: File[]) => {
+      let geladen = 0
+      let gemerkt = 0
+      const fehler: string[] = []
+      for (const d of gewaehlte) {
+        try {
+          if (istPufferbar(bezug) && d.type.startsWith('image/')) {
+            if ((await fotoMitPuffer(mitarbeiter.id, betrieb.id, bezug, bezugId, d)) === 'ok') geladen += 1
+            else gemerkt += 1
+          } else {
+            await dateiHochladen(d, bezug, bezugId, betrieb.id)
+            geladen += 1
+          }
+        } catch (e) {
+          fehler.push(e instanceof Error ? e.message : `„${d.name}“ ließ sich nicht hochladen.`)
+        }
+      }
+      if (geladen > 0) await queryClient.invalidateQueries({ queryKey: ['dateien', bezug, bezugId] })
+      return { geladen, gemerkt, fehler }
+    },
+  })
   const loeschen = useDateiLoeschen(bezug, bezugId)
   const eingabe = useRef<HTMLInputElement>(null)
   const [offen, setOffen] = useState<Datei | null>(null)
@@ -32,13 +89,17 @@ export function Dateien({ bezug, bezugId, kompakt, className }: DateienProps) {
   function gewaehlt(liste: FileList | null) {
     if (!liste || liste.length === 0) return
     hochladen.mutate([...liste], {
-      onSuccess: (anzahl) => toast.success(anzahl === 1 ? 'Datei hochgeladen' : `${anzahl} Dateien hochgeladen`),
+      onSuccess: ({ geladen, gemerkt, fehler }) => {
+        if (geladen > 0) toast.success(geladen === 1 ? 'Datei hochgeladen' : `${geladen} Dateien hochgeladen`)
+        if (gemerkt > 0) toast.success(gemerkt === 1 ? 'Foto gemerkt. Kein Netz: Polier lädt es nach.' : `${gemerkt} Fotos gemerkt. Kein Netz: Polier lädt sie nach.`, { duration: 6000 })
+        if (fehler.length > 0) toast.error(fehler.join(' '), { duration: 8000 })
+      },
       onError: (e) => toast.error(e.message, { duration: 8000 }),
     })
     if (eingabe.current) eingabe.current.value = ''
   }
 
-  if (dateien.length === 0 && !abo.schreibbar) return null
+  if (dateien.length === 0 && wartend.length === 0 && !abo.schreibbar) return null
 
   return (
     <div className={cn('flex flex-wrap gap-2', className)}>
@@ -59,6 +120,9 @@ export function Dateien({ bezug, bezugId, kompakt, className }: DateienProps) {
             </span>
           )}
         </button>
+      ))}
+      {wartend.map((w) => (
+        <WartendesFoto key={w.id} id={w.id} name={w.name} className={kachel} />
       ))}
       {abo.schreibbar && (
         <label

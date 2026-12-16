@@ -22,7 +22,7 @@ export interface TagebuchWerte {
 }
 
 /** Woran ein Foto ohne Netz gehängt werden darf: das, was auf der Baustelle fotografiert wird. */
-export const FOTO_BEZUEGE = ['auftrag', 'bautagebuch', 'mangel', 'aufmass_raum'] as const
+export const FOTO_BEZUEGE = ['auftrag', 'bautagebuch', 'mangel', 'aufmass_raum', 'protokoll'] as const
 export type FotoBezug = (typeof FOTO_BEZUEGE)[number]
 
 /** Angaben zu einem Foto. Das Bild selbst liegt im Fotolager des Geräts unter der Kennung des Vorgangs. */
@@ -242,6 +242,11 @@ export function vorgangText(v: PufferVorgang): string {
 }
 
 /** Die Einträge ins Bautagebuch eines Auftrags, die noch auf dem Gerät warten, in der Reihenfolge des Schreibens. */
+/** Die Fotos zu einem Datensatz, die noch auf dem Gerät warten, in der Reihenfolge der Aufnahme. */
+export function wartendeFotos(stand: PufferStand, bezug: string, bezugId: string): { id: string; name: string }[] {
+  return stand.wartend.flatMap((e) => (e.vorgang.art === 'foto_anlegen' && e.vorgang.werte.bezug === bezug && e.vorgang.werte.bezug_id === bezugId ? [{ id: e.vorgang.id, name: e.vorgang.werte.name }] : []))
+}
+
 export function wartendeTagebuch(stand: PufferStand, auftragId: string): { id: string; angelegt_am: string; werte: TagebuchWerte }[] {
   return stand.wartend.flatMap((e) => (e.vorgang.art === 'tagebuch_anlegen' && e.vorgang.werte.auftrag_id === auftragId ? [{ id: e.vorgang.id, angelegt_am: e.angelegt_am, werte: e.vorgang.werte }] : []))
 }

@@ -3,7 +3,7 @@ import type { BadgeVariante } from '#/components/ui/bausteine'
 import { loeschenMitDateien } from '#/features/dateien/abfragen'
 import type { Json } from '#/lib/datenbank.typen'
 import type { Gewerk } from '#/lib/kontext'
-import { daten, supabase, type Aenderung, type Zeile } from '#/lib/supabase'
+import { daten, fehlertext, supabase, type Aenderung, type Zeile } from '#/lib/supabase'
 import { fehlendeStandardVorlagen } from './standard-vorlagen'
 import { mangelTitel, type ProtokollFeld, type ProtokollMangel } from './typen'
 
@@ -230,14 +230,30 @@ export type ProtokollAenderung = Pick<
   'titel' | 'durchgefuehrt_am' | 'werte' | 'maengel' | 'monteur_name' | 'monteur_unterschrift' | 'kunde_name' | 'kunde_unterschrift' | 'status'
 >
 
+/** So lange darf das Schreiben hängen, bevor es als „kein Netz“ gilt. Zwei Unterschriften sind bis zu 800 kB. */
+const SCHREIBEN_MS = 30_000
+
 /**
  * Schreibt eine Änderung und legt die Antwort der Datenbank gleich als Stand
  * der Detailabfrage ab. So zeigt die Seite nach dem Zurückkommen nie einen
  * älteren Stand, über den dann weitergeschrieben würde.
+ *
+ * Mit `erwartet` schreibt die Datenbank nur, wenn das Protokoll noch den
+ * Stand von damals hat (`aktualisiert_am`). Sonst kommt `null` zurück und
+ * nichts ist geändert: So überschreiben Eingaben, die auf dem Gerät gewartet
+ * haben, nicht still, was inzwischen jemand anderes eingetragen hat.
  */
-export async function protokollSchreiben(queryClient: QueryClient, id: string, aenderung: ProtokollAenderung): Promise<ProtokollDetail> {
+export async function protokollSchreiben(queryClient: QueryClient, id: string, aenderung: ProtokollAenderung, erwartet?: string): Promise<ProtokollDetail | null> {
   const schluessel = protokollAbfrage(id).queryKey
-  const zeile = daten(await supabase.from('protokolle').update(aenderung).eq('id', id).select(DETAIL).single())
+  let zeile: ProtokollDetail
+  if (erwartet) {
+    const antwort = await supabase.from('protokolle').update(aenderung).eq('id', id).eq('aktualisiert_am', erwartet).select(DETAIL).abortSignal(AbortSignal.timeout(SCHREIBEN_MS)).maybeSingle()
+    if (antwort.error) throw new Error(fehlertext(antwort.error.message))
+    if (!antwort.data) return null
+    zeile = antwort.data
+  } else {
+    zeile = daten(await supabase.from('protokolle').update(aenderung).eq('id', id).select(DETAIL).abortSignal(AbortSignal.timeout(SCHREIBEN_MS)).single())
+  }
   // Ein Nachladen, das vor dem Schreiben losging, brächte den alten Stand zurück.
   await queryClient.cancelQueries({ queryKey: schluessel })
   queryClient.setQueryData(schluessel, zeile)

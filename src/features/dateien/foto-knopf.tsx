@@ -3,10 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
 import { toast } from 'sonner'
 import { Knopf } from '#/components/ui/knopf'
-import { neueKennung, pufferAusfuehren } from '#/features/zeiten/puffer-speicher'
 import { useKontext } from '#/lib/kontext'
 import type { FotoBezug } from '#/lib/puffer'
-import { MAX_BYTES, verkleinern } from './abfragen'
+import { fotoMitPuffer } from './hochladen'
 
 /**
  * Foto direkt aufnehmen und am Datensatz ablegen. Auf dem Handy geht die
@@ -30,14 +29,7 @@ export function FotoKnopf({ bezug, bezugId, ziel }: { bezug: FotoBezug; bezugId:
       const fehler: string[] = []
       for (const datei of dateien) {
         try {
-          if (!datei.type.startsWith('image/')) throw new Error(`„${datei.name}“ ist kein Bild.`)
-          const { blob, name, mime } = await verkleinern(datei)
-          if (blob.size > MAX_BYTES) throw new Error(`„${datei.name}“ ist größer als 25 MB.`)
-          const wie = await pufferAusfuehren(
-            mitarbeiter.id,
-            { art: 'foto_anlegen', id: neueKennung(), werte: { betrieb_id: betrieb.id, bezug, bezug_id: bezugId, name: name.slice(-200), mime, groesse: blob.size } },
-            blob,
-          )
+          const wie = await fotoMitPuffer(mitarbeiter.id, betrieb.id, bezug, bezugId, datei)
           if (wie === 'ok') gespeichert += 1
           else gemerkt += 1
         } catch (e) {

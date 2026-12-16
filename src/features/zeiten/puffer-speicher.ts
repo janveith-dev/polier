@@ -16,12 +16,15 @@ import {
 } from '#/lib/puffer'
 import { sichererName } from '#/features/dateien/abfragen'
 import { fotoAblegen, fotoEntfernen, fotoHolen } from '#/features/dateien/foto-lager'
+import { entwuerfeAbonnieren, entwuerfeWarten, protokollEntwuerfeNachtragen } from '#/features/protokolle/entwurf-speicher'
 
 // Der Puffer im Browser: Er liegt je Mitarbeiter im Speicher des Geräts und
 // überlebt damit auch das Schließen der App. Die Regeln stehen in
 // #/lib/puffer, hier passiert nur das Speichern, das Senden und das Melden an
 // die Oberfläche. Gepuffert werden die Stempeluhr, Einträge ins Bautagebuch
-// und Fotos; die Bilder selbst liegen im Fotolager des Geräts.
+// und Fotos; die Bilder selbst liegen im Fotolager des Geräts. Eingaben in
+// Protokollen haben ihren eigenen Entwurf (#/features/protokolle/entwurf),
+// der Nachtrag hier stößt ihn mit an.
 
 const schluesselFuer = (mitarbeiterId: string) => `polier.puffer.${mitarbeiterId}`
 
@@ -285,14 +288,17 @@ export const pufferFoto = fotoHolen
 
 /**
  * Trägt nach, sobald es geht: beim Öffnen der App, wenn das Netz
- * zurückkommt und wenn die App wieder in den Vordergrund kommt.
+ * zurückkommt und wenn die App wieder in den Vordergrund kommt. Dazu gehören
+ * auch die Eingaben in Protokollen, deren Seite nicht mehr offen ist.
  */
 export function usePufferNachtrag(mitarbeiterId: string): () => Promise<void> {
   const queryClient = useQueryClient()
   const nachtragen = async () => {
-    if (lesen(mitarbeiterId).wartend.length === 0) return
-    if (await pufferNachtragen(mitarbeiterId)) {
+    if (lesen(mitarbeiterId).wartend.length > 0 && (await pufferNachtragen(mitarbeiterId))) {
       await Promise.all(['zeiten', 'bautagebuch', 'dateien', 'auftraege'].map((schluessel) => queryClient.invalidateQueries({ queryKey: [schluessel] })))
+    }
+    if (entwuerfeWarten(mitarbeiterId) && (await protokollEntwuerfeNachtragen(mitarbeiterId))) {
+      await queryClient.invalidateQueries({ queryKey: ['protokolle'] })
     }
   }
   useEffect(() => {
@@ -303,9 +309,14 @@ export function usePufferNachtrag(mitarbeiterId: string): () => Promise<void> {
     const beiNetz = () => void nachtragen()
     window.addEventListener('online', beiNetz)
     document.addEventListener('visibilitychange', beiSicht)
+    // Wird eine Protokollseite verlassen und es liegt noch etwas auf dem Gerät, übernimmt der Nachtrag gleich.
+    const ohneEntwuerfe = entwuerfeAbonnieren(() => {
+      if (navigator.onLine && entwuerfeWarten(mitarbeiterId)) void nachtragen()
+    })
     return () => {
       window.removeEventListener('online', beiNetz)
       document.removeEventListener('visibilitychange', beiSicht)
+      ohneEntwuerfe()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mitarbeiterId])

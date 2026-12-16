@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { CloudUpload, Download, TriangleAlert, WifiOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '#/lib/cn'
 import { datumZeit } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
 import { vorgangText } from '#/lib/puffer'
+import { entwurfText } from '#/features/protokolle/entwurf'
+import { entwurfVergessen, useProtokollEntwuerfe } from '#/features/protokolle/entwurf-speicher'
 import { pufferAbgelehnteVerwerfen, pufferFoto, useOnline, usePuffer, usePufferNachtrag } from '#/features/zeiten/puffer-speicher'
 import { Meldung } from '../ui/bausteine'
 import { Dialog, DialogAktionen } from '../ui/dialog'
@@ -30,8 +33,8 @@ async function bildSichern(id: string, name: string) {
 
 /**
  * Zeigt im Kopf der App, wenn das Netz fehlt oder Stempelzeiten, Einträge ins
- * Bautagebuch und Fotos noch auf dem Gerät warten, und trägt sie nach, sobald
- * es geht. Ohne Anlass ist nichts zu sehen.
+ * Bautagebuch, Fotos und Eingaben in Protokollen noch auf dem Gerät warten,
+ * und trägt sie nach, sobald es geht. Ohne Anlass ist nichts zu sehen.
  */
 export function PufferAnzeige() {
   const { mitarbeiter } = useKontext()
@@ -41,8 +44,12 @@ export function PufferAnzeige() {
   const [offen, setOffen] = useState(false)
   const jetzt = useMutation({ mutationFn: nachtragen })
 
-  const wartend = stand.wartend.length
-  const abgelehnt = stand.abgelehnt.length
+  const entwuerfe = useProtokollEntwuerfe(mitarbeiter.id)
+  const entwuerfeWartend = entwuerfe.filter((e) => e.zustand === 'wartet')
+  /** Protokolle, bei denen der Nutzer entscheidet: inzwischen geändert oder vom Server abgelehnt. */
+  const entwuerfeOffen = entwuerfe.filter((e) => e.zustand !== 'wartet')
+  const wartend = stand.wartend.length + entwuerfeWartend.length
+  const abgelehnt = stand.abgelehnt.length + entwuerfeOffen.length
   if (online && wartend === 0 && abgelehnt === 0) return null
 
   const art = abgelehnt > 0 ? 'abgelehnt' : wartend > 0 ? 'wartend' : 'offline'
@@ -70,13 +77,13 @@ export function PufferAnzeige() {
         offen={offen}
         onOffen={setOffen}
         titel={online ? 'Zwischenspeicher' : 'Kein Netz'}
-        beschreibung="Stempeln, Einträge ins Bautagebuch und Fotos merkt sich dieses Gerät, wenn das Netz fehlt. Polier trägt alles nach, sobald es wieder da ist."
+        beschreibung="Stempeln, Einträge ins Bautagebuch, Fotos und Eingaben in Protokollen merkt sich dieses Gerät, wenn das Netz fehlt. Polier trägt alles nach, sobald es wieder da ist."
         breite="schmal"
       >
         <div className="flex flex-col gap-4">
           {!online && (
             <Meldung variante="stahl">
-              Gerade besteht keine Verbindung. Lesen geht mit dem, was schon geladen ist. Stempeln, ins Bautagebuch schreiben und Fotos aufnehmen geht weiter, alles andere braucht Netz.
+              Gerade besteht keine Verbindung. Lesen geht mit dem, was schon geladen ist. Stempeln, ins Bautagebuch schreiben, Fotos aufnehmen und ein offenes Protokoll ausfüllen geht weiter, alles andere braucht Netz.
             </Meldung>
           )}
 
@@ -102,8 +109,34 @@ export function PufferAnzeige() {
                     </li>
                   )
                 })}
+                {entwuerfeOffen.map((e) => (
+                  <li key={e.protokoll_id} className="px-3 py-2">
+                    <span className="block font-medium">
+                      {entwurfText(e)} · {datumZeit(e.gemerkt_am)}
+                    </span>
+                    <span className="block text-sm text-grau">{e.grund ?? 'Die Eingaben wurden nicht von selbst übernommen.'}</span>
+                    {e.zustand === 'verwaist' ? (
+                      // Ohne Protokoll gibt es keine Seite mehr, auf der sich entscheiden ließe.
+                      <Knopf variante="sekundaer" groesse="klein" className="mt-1.5" onClick={() => entwurfVergessen(mitarbeiter.id, e.protokoll_id)}>
+                        Eingaben entfernen
+                      </Knopf>
+                    ) : (
+                      <Link
+                        to="/protokolle/$protokollId"
+                        params={{ protokollId: e.protokoll_id }}
+                        onClick={() => setOffen(false)}
+                        className="mt-1.5 inline-flex min-h-9 items-center font-semibold text-stahl underline-offset-2 hover:underline"
+                      >
+                        Protokoll öffnen und entscheiden
+                      </Link>
+                    )}
+                  </li>
+                ))}
               </ul>
-              <p className="mt-2 text-sm text-grau">Trag das bitte von Hand nach. Ein Bild kannst du vorher sichern: Mit dem Hinweis verschwindet es von diesem Gerät.</p>
+              {stand.abgelehnt.length > 0 && (
+                <p className="mt-2 text-sm text-grau">Trag das bitte von Hand nach. Ein Bild kannst du vorher sichern: Mit dem Hinweis verschwindet es von diesem Gerät.</p>
+              )}
+              {entwuerfeOffen.length > 0 && <p className="mt-2 text-sm text-grau">Die Eingaben zu einem Protokoll bleiben auf diesem Gerät, bis du sie dort übernimmst oder verwirfst.</p>}
             </div>
           )}
 
@@ -117,6 +150,12 @@ export function PufferAnzeige() {
                     <span className="zahl shrink-0 text-sm text-grau">{datumZeit(e.angelegt_am)}</span>
                   </li>
                 ))}
+                {entwuerfeWartend.map((e) => (
+                  <li key={e.protokoll_id} className="flex items-baseline justify-between gap-3 px-3 py-2">
+                    <span className="min-w-0 break-words font-medium">{entwurfText(e)}</span>
+                    <span className="zahl shrink-0 text-sm text-grau">{datumZeit(e.gemerkt_am)}</span>
+                  </li>
+                ))}
               </ul>
               <p className="mt-2 text-sm text-grau">Die Einträge liegen nur auf diesem Gerät. Lösch die Browserdaten nicht, bevor sie übertragen sind.</p>
             </div>
@@ -125,7 +164,7 @@ export function PufferAnzeige() {
           )}
         </div>
         <DialogAktionen>
-          {abgelehnt > 0 && (
+          {stand.abgelehnt.length > 0 && (
             <Knopf variante="sekundaer" onClick={() => pufferAbgelehnteVerwerfen(mitarbeiter.id)}>
               Hinweis entfernen
             </Knopf>

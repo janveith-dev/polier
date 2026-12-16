@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Check, Eye, EyeOff, FileText, Loader2, LockOpen, MoreHorizontal, Pencil, Printer, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, CloudOff, Eye, EyeOff, FileText, Loader2, LockOpen, MoreHorizontal, Pencil, Printer, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Formular } from '#/components/formular'
 import { Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
@@ -63,7 +63,6 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
   const buero = istBuero(mitarbeiter.rolle)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const speicher = useProtokollSpeicher(protokoll.id, protokoll.titel)
   const loeschen = useProtokollLoeschen()
   const freigabe = useProtokollFreigabe()
 
@@ -105,9 +104,34 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
 
   const [geprueft, setGeprueft] = useState(false)
   const [mangelEntwurf, setMangelEntwurf] = useState(false)
-  const [dialog, setDialog] = useState<'kopf' | 'abschliessen' | 'oeffnen' | 'loeschen' | null>(null)
+  const [dialog, setDialog] = useState<'kopf' | 'abschliessen' | 'oeffnen' | 'loeschen' | 'entwurf-verwerfen' | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const stellen = useRef(new Map<string, HTMLElement>())
+
+  /** Eingaben, die auf dem Gerät gewartet haben, kommen zurück in die Felder. */
+  function entwurfAnwenden(a: ProtokollAenderung) {
+    if (a.werte !== undefined) {
+      const neu = werteLesen(a.werte)
+      werteJetzt.current = neu
+      setWerte(neu)
+    }
+    if (a.maengel !== undefined) {
+      const neu = maengelLesen(a.maengel)
+      maengelJetzt.current = neu
+      setMaengel(neu)
+    }
+    if (a.monteur_name !== undefined) setMonteurName(a.monteur_name ?? '')
+    if (a.kunde_name !== undefined) setKundeName(a.kunde_name ?? '')
+    if (a.monteur_unterschrift !== undefined) setMonteurBild(a.monteur_unterschrift)
+    if (a.kunde_unterschrift !== undefined) setKundeBild(a.kunde_unterschrift)
+  }
+  const speicher = useProtokollSpeicher(protokoll, mitarbeiter.id, entwurfAnwenden)
+
+  /** Der Abschluss wartet auf Netz: Bis er raus ist, steht der Inhalt auf diesem Gerät fest. */
+  const abschlussWartet = speicher.abschlussWartet && !abgeschlossen
+  /** Nichts eingeben, solange Eingaben vom Gerät geladen werden oder auf eine Entscheidung warten. */
+  const angehalten = !speicher.bereit || speicher.zurueck !== null || abschlussWartet
+  const gesperrt = nurLesen || angehalten
 
   const { verwerfen, ruhig } = speicher
   useEffect(() => {
@@ -207,14 +231,23 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
 
   async function abschliessen() {
     setLaeuft(true)
-    const fehler = await speicher.senden({
-      status: 'abgeschlossen',
-      werte: alsJson(werteBereinigen(felder, werteJetzt.current)),
-      monteur_name: monteurName.trim(),
-      kunde_name: kundeName.trim() || null,
-    })
+    const fehler = await speicher.senden(
+      {
+        status: 'abgeschlossen',
+        werte: alsJson(werteBereinigen(felder, werteJetzt.current)),
+        monteur_name: monteurName.trim(),
+        kunde_name: kundeName.trim() || null,
+      },
+      true,
+    )
     setLaeuft(false)
     setDialog(null)
+    if (fehler && speicher.abschlussVorgemerkt()) {
+      // Kein Netz: Der Abschluss liegt mit den Eingaben auf dem Gerät und geht raus, sobald es geht.
+      setGeprueft(false)
+      toast.success('Abschluss vorgemerkt. Kein Netz: Polier schließt das Protokoll ab, sobald es wieder geht.', { duration: 8000 })
+      return
+    }
     if (fehler) {
       toast.error(`Nicht abgeschlossen. ${fehler}`, { duration: 10_000 })
       // Vielleicht hat es inzwischen jemand anders abgeschlossen: frischen Stand holen.
@@ -309,6 +342,61 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
         }
       />
 
+      {!speicher.bereit && (
+        <Meldung variante="stahl" className="mb-4">
+          Auf diesem Gerät liegen noch Eingaben zu diesem Protokoll. Polier holt sie zurück …
+        </Meldung>
+      )}
+      {speicher.zurueck && (
+        <Meldung variante="hinweis" className="mb-4">
+          <p>
+            <strong className="font-semibold">Auf diesem Gerät liegen noch Eingaben vom {datumZeit(speicher.zurueck.gemerkt_am)}, die nicht gespeichert sind.</strong>{' '}
+            {abgeschlossen ? 'Das Protokoll ist inzwischen abgeschlossen.' : (speicher.zurueck.grund ?? 'Das Protokoll wurde seitdem geändert.')}
+            {speicher.zurueck.fehlend.length > 0 &&
+              !speicher.zurueck.grund &&
+              ` Die Unterschrift ${speicher.zurueck.fehlend.map((wer) => (wer === 'monteur' ? 'des Monteurs' : 'des Kunden')).join(' und ')} liegt nicht mehr auf diesem Gerät.`}
+          </p>
+          <p className="mt-1">
+            {abgeschlossen
+              ? buero
+                ? 'Öffne das Protokoll wieder, dann lassen sie sich übernehmen.'
+                : 'Übernehmen lassen sie sich erst, wenn das Büro das Protokoll wieder öffnet.'
+              : !abo.schreibbar
+                ? 'Polier ist im Lesemodus. Übernehmen lassen sie sich, sobald wieder geschrieben werden kann.'
+                : `Übernimmst du sie, ersetzen sie, was jetzt hier steht.${speicher.zurueck.aenderung.status === 'abgeschlossen' ? ' Den Abschluss bestätigst du danach noch einmal.' : ''}`}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!nurLesen && (
+              <Knopf groesse="klein" onClick={speicher.entwurfUebernehmen}>
+                Eingaben übernehmen
+              </Knopf>
+            )}
+            <Knopf variante="sekundaer" groesse="klein" onClick={() => setDialog('entwurf-verwerfen')}>
+              Verwerfen
+            </Knopf>
+          </div>
+        </Meldung>
+      )}
+      {abschlussWartet && (
+        <Meldung variante="hinweis" className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong className="font-semibold">Abschluss vorgemerkt.</strong> Kein Netz: Polier schließt das Protokoll ab, sobald es wieder geht, auch wenn du die Seite verlässt. Bis dahin steht der Inhalt auf diesem Gerät fest.
+          </span>
+          <Knopf variante="sekundaer" groesse="klein" onClick={speicher.abschlussZuruecknehmen}>
+            Abschluss zurücknehmen
+          </Knopf>
+        </Meldung>
+      )}
+      {speicher.stand === 'gemerkt' && !abschlussWartet && (
+        <Meldung variante="stahl" className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong className="font-semibold">Kein Netz.</strong> Deine Eingaben liegen auf diesem Gerät. Polier trägt sie nach, sobald es wieder geht, auch wenn du die Seite verlässt.
+          </span>
+          <Knopf variante="sekundaer" groesse="klein" onClick={() => void speicher.senden()}>
+            Erneut versuchen
+          </Knopf>
+        </Meldung>
+      )}
       {speicher.stand === 'fehler' && (
         <Meldung variante="fehler" className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <span>
@@ -341,10 +429,10 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
         {gruppen.map((gruppe, i) => (
           <Karte key={gruppe.titel ?? i}>
             {gruppe.titel && <KartenKopf titel={gruppe.titel} className="px-4 sm:px-5" />}
-            {nurLesen ? (
+            {gesperrt ? (
               <dl className="divide-y divide-linie px-4 py-1.5 sm:px-5">
                 {gruppe.felder.map((feld) => (
-                  <FeldAnzeige key={feld.schluessel} feld={feld} wert={festeWerte[feld.schluessel]} />
+                  <FeldAnzeige key={feld.schluessel} feld={feld} wert={(nurLesen ? festeWerte : werte)[feld.schluessel]} />
                 ))}
               </dl>
             ) : (
@@ -369,7 +457,7 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
           <MaengelListe
             maengel={maengel}
             onAendern={maengelSetzen}
-            schreibbar={abo.schreibbar}
+            schreibbar={abo.schreibbar && !angehalten}
             abgeschlossen={abgeschlossen}
             auftragId={protokoll.auftrag_id}
             onAmAuftragAnlegen={amAuftragAnlegen}
@@ -400,7 +488,7 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
                   speicher.vormerken({ monteur_unterschrift: bild, monteur_name: monteurName || null })
                 }}
                 onVerlassen={() => void speicher.senden()}
-                gesperrt={nurLesen}
+                gesperrt={gesperrt}
                 namePflicht
                 nameFehlt={geprueft && nameFehlt}
               />
@@ -419,14 +507,14 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
                   speicher.vormerken({ kunde_unterschrift: bild })
                 }}
                 onVerlassen={() => void speicher.senden()}
-                gesperrt={nurLesen}
+                gesperrt={gesperrt}
                 hinweis="Ist der Kunde nicht da, geht der Abschluss auch ohne seine Unterschrift."
               />
             </div>
           </div>
         </Karte>
 
-        {!nurLesen && (
+        {!gesperrt && (
           <Karte className="p-4 sm:p-5">
             {geprueft && (offenePflicht.length > 0 || nameFehlt) ? (
               <Meldung variante="fehler" className="mb-4">
@@ -503,6 +591,19 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
         aktion="Wieder öffnen"
         laedt={laeuft}
         onBestaetigt={() => void wiederOeffnen()}
+      />
+      <Bestaetigen
+        offen={dialog === 'entwurf-verwerfen'}
+        onOffen={(o) => !o && setDialog(null)}
+        titel="Eingaben vom Gerät verwerfen?"
+        text="Die Eingaben und Unterschriften, die auf diesem Gerät gewartet haben, werden gelöscht. Was jetzt im Protokoll steht, bleibt. Das lässt sich nicht zurücknehmen."
+        aktion="Verwerfen"
+        gefahr
+        onBestaetigt={() => {
+          speicher.entwurfVerwerfen()
+          setDialog(null)
+          toast.success('Eingaben vom Gerät verworfen')
+        }}
       />
       <Bestaetigen
         offen={dialog === 'loeschen'}
@@ -620,6 +721,12 @@ function Speicheranzeige({ stand }: { stand: Speicherstand }) {
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
           Speichert …
+        </>
+      )}
+      {stand === 'gemerkt' && (
+        <>
+          <CloudOff className="h-4 w-4" strokeWidth={2} />
+          Auf dem Gerät gemerkt
         </>
       )}
       {stand === 'fehler' && (

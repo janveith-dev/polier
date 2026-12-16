@@ -32,7 +32,7 @@ Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
 - **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Der Anschluss für Laser-Entfernungsmesser fehlt.
 - **Fotos** hängen an Auftrag, Bautagebuch, Mangel, Aufmaß, Objekt, Protokoll, Fahrzeug, Subunternehmer, Bestellung und Eingangsrechnung. An Kunde, Anfrage, Angebot und Rechnung lässt das Schema sie zu, die Oberfläche zeigt sie dort noch nicht. Auf den Kundenseiten erscheinen Fotos nur im Abschlussbericht. Protokolle sieht der Kunde erst nach Freigabe auf der Projektseite, dort ohne ihre Fotos.
-- **Offline**: Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch und Fotos über den Foto-Knopf; Polier trägt sie nach. Alles andere braucht Netz, auch Protokolle; ein Neuladen ohne Netz zeigt eine Hinweisseite.
+- **Offline**: Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch, Fotos und das Ausfüllen eines schon geöffneten Protokolls samt Unterschriften und Abschluss; Polier trägt nach. Hat inzwischen jemand anderes das Protokoll geändert, wird nichts überschrieben, du entscheidest. Alles andere braucht Netz, auch das Anlegen eines neuen Protokolls; ein Neuladen ohne Netz zeigt eine Hinweisseite.
 - **Importe** lesen CSV und aus Excel kopierten Text, keine Excel-Dateien.
 - **Datenübernahme** aus dem bisherigen Polier: nicht gebaut. Das Schema ist neu geschnitten, eine Übernahme braucht ein eigenes Skript.
 

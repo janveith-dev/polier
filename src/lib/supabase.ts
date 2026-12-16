@@ -54,7 +54,7 @@ export function fehlertext(meldung: string): string {
   if (/invalid input syntax for type uuid/i.test(meldung)) {
     return NICHT_GEFUNDEN
   }
-  if (/Failed to fetch|NetworkError/i.test(meldung)) {
+  if (/Failed to fetch|NetworkError|Load failed|signal timed out|operation timed out|operation was aborted/i.test(meldung)) {
     return 'Keine Verbindung. Prüfe dein Netz und versuch es noch einmal.'
   }
   return meldung

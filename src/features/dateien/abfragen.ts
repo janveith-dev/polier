@@ -103,25 +103,6 @@ export async function dateiHochladen(datei: File, bezug: DateiBezug, bezugId: st
   }
 }
 
-export function useDateienHochladen(bezug: DateiBezug, bezugId: string, betriebId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (dateien: File[]) => {
-      const fehler: string[] = []
-      for (const d of dateien) {
-        try {
-          await dateiHochladen(d, bezug, bezugId, betriebId)
-        } catch (e) {
-          fehler.push(e instanceof Error ? e.message : `„${d.name}“ ließ sich nicht hochladen.`)
-        }
-      }
-      await queryClient.invalidateQueries({ queryKey: ['dateien', bezug, bezugId] })
-      if (fehler.length > 0) throw new Error(fehler.join(' '))
-      return dateien.length
-    },
-  })
-}
-
 export function useDateiLoeschen(bezug: DateiBezug, bezugId: string) {
   const queryClient = useQueryClient()
   return useMutation({

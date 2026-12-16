@@ -53,7 +53,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Plantafel | steht | Einsätze, Besichtigungen und Wartung, Urlaub und Krankheit als eigene Arten (zählen nicht als Arbeitszeit). Fahrzeuge und Geräte lassen sich einplanen, bei Doppelbelegung gibt es einen Hinweis |
 | Zeiterfassung | steht | Stempeluhr (läuft auch ohne Netz und trägt nach), Freigabe in drei Stufen (offen, eingereicht, freigegeben), Zeit auf eine Position des Angebots buchen, Stundenzettel zum Drucken, Tagesbericht mit Unterschrift von Monteur und Kunde |
 | Aufmaß | Teil | Laser-Entfernungsmesser von Bosch und Leica. Leistungen je Raum mit Katalogbezug stehen: Menge aus Wand-, Decken- oder Grundfläche, Umfang, Türen, Fenstern, Zählung oder Formel, das Blitzangebot nimmt die Zeilen |
-| Protokolle | steht | Vorlagen je Gewerk mit frei definierten Feldern, sieben mitgelieferte Vorlagen, Ausfüllen auf dem Handy mit Zwischenspeichern, Mängelliste (auf Wunsch gleich als Mangel am Auftrag), Fotos, beide Unterschriften, Abschluss und Druck. Abgeschlossene Protokolle gibt das Büro für die Projektseite des Kunden frei, dort ohne die Fotos |
+| Protokolle | steht | Vorlagen je Gewerk mit frei definierten Feldern, sieben mitgelieferte Vorlagen, Ausfüllen auf dem Handy mit Zwischenspeichern, auch ohne Netz, Mängelliste (auf Wunsch gleich als Mangel am Auftrag), Fotos, beide Unterschriften, Abschluss und Druck. Abgeschlossene Protokolle gibt das Büro für die Projektseite des Kunden frei, dort ohne die Fotos |
 | Tagesrouten | steht | Termine eines Tages je Person, Reihenfolge zum Verschieben und Speichern, Übergabe an Google Maps. Eine Wegeoptimierung gibt es nicht, die Reihenfolge legt der Betrieb fest |
 | Fahrzeuge | steht | Fahrzeuge und Geräte mit Status und Prüftermin, einplanbar in der Plantafel |
 | Subunternehmer | steht | Stamm, Nachweise mit Ablaufdatum und Ampel (Freistellung nach § 48b, A1, Unbedenklichkeit, Haftpflicht), Einsätze je Auftrag mit Soll und Ist |
@@ -92,7 +92,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Der Polier (Assistent) | fehlt | Gespräch mit Blick auf die offene Seite, Werkzeuge zum Nachschlagen und Anlegen, Verlauf, Spracheingabe |
 | Abo | Teil | Stripe: Bezahlung, Plätze für Büro und Monteure, Mails zum Testende. Test und Lesemodus stehen |
 | Mailversand | fehlt | Angebot, Kundenlink, Abschlussbericht, Terminbestätigung, Testende |
-| App und Offline | Teil | Protokolle ohne Netz. Installierbar auf dem Handy; Stempeluhr, neue Einträge ins Bautagebuch und Fotos über den Foto-Knopf gehen ohne Netz und werden nachgetragen, sobald wieder Netz da ist. Was der Server ablehnt, bleibt mit Grund sichtbar |
+| App und Offline | Teil | Neues Protokoll ohne Netz anlegen; Seiten der App ohne Netz öffnen. Installierbar auf dem Handy; Stempeluhr, neue Einträge ins Bautagebuch, Fotos und das Ausfüllen eines geöffneten Protokolls (Felder, Mängel, Unterschriften, Abschluss) gehen ohne Netz und werden nachgetragen, sobald wieder Netz da ist. Was der Server ablehnt, bleibt mit Grund sichtbar; ein inzwischen geändertes Protokoll wird nicht überschrieben |
 | Cookie-Einstellungen | steht | Einwilligung für die Messung auf den öffentlichen Seiten. Das Banner erscheint nur, wenn eine Messung eingerichtet ist; ohne Einwilligung wird nichts geladen |
 | Betreiber-Admin | fehlt | Übersicht aller Betriebe für BidCraft |
 | Anbindungen | fehlt | MCP-Zugang für fremde Assistenten, Aria, Export zu BidCraft |
@@ -123,7 +123,8 @@ Gleicher Umfang heißt nicht gleicher Aufbau. Der Neubau behält seine Linie:
 - Beworben wird nur, was gebaut ist.
 - Bewertungen ohne Vorfilter: Jeder Kunde bekommt nach seiner Bewertung denselben Hinweis auf Google, egal wie viele Sterne er vergeben hat.
 - Importe lesen CSV und aus Excel kopierten Text, keine Excel-Dateien. Das spart eine große Fremdbibliothek im Browser; der Hinweis dazu steht direkt am Import.
-- Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch und Fotos. Protokolle bleiben außen vor: Ein Formular mit Mängelliste und zwei Unterschriften verträgt kein halbes Nachtragen, das braucht einen eigenen Entwurf auf dem Gerät.
+- Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch, Fotos und das Ausfüllen eines geöffneten Protokolls. Ein Protokoll läuft nicht über die Warteschlange der einzelnen Vorgänge, sondern als ein Entwurf je Protokoll auf dem Gerät: Ein Formular mit Mängelliste und zwei Unterschriften verträgt kein halbes Nachtragen. Hat sich das Protokoll auf dem Server inzwischen geändert, überschreibt Polier nichts, sondern fragt.
+- Ein neues Protokoll anzulegen braucht Netz. Dafür müssten die Vorlagen auf dem Gerät liegen; das ist der nächste Schritt, nicht dieser.
 - Eigene Felder haben einen festen Schlüssel und Typ. Umbenennen geht, ein Feld nachträglich von Text auf Zahl zu drehen nicht: So bleiben die schon erfassten Werte lesbar.
 
 ## Zugänge und Entscheidungen
