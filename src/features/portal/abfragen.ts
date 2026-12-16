@@ -33,6 +33,7 @@ function useAuffrischen() {
     void queryClient.invalidateQueries({ queryKey: ['kundenlinks'] })
     void queryClient.invalidateQueries({ queryKey: ['angebote'] })
     void queryClient.invalidateQueries({ queryKey: ['abschlussbericht'] })
+    void queryClient.invalidateQueries({ queryKey: ['projektseite'] })
     void queryClient.invalidateQueries({ queryKey: ['bewertungen'] })
   }
 }
@@ -50,9 +51,9 @@ export function useLinkSperren() {
 export function useLinkVerlaengern() {
   const auffrischen = useAuffrischen()
   return useMutation({
-    mutationFn: async (link: Pick<Kundenlink, 'id' | 'auftrag_id'>) => {
+    mutationFn: async (link: Pick<Kundenlink, 'id' | 'auftrag_id' | 'projekt'>) => {
       // Fotos im Bericht tragen eine eigene Frist. Zuerst erneuern: Scheitert es, bleibt der Link, wie er war.
-      if (link.auftrag_id) await berichtFotosErneuern(link.auftrag_id)
+      if (link.auftrag_id && !link.projekt) await berichtFotosErneuern(link.auftrag_id)
       return daten(
         await supabase
           .from('portal_links')

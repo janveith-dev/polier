@@ -85,7 +85,7 @@ Angebote haben Unterpositionen in einer Ebene, Alternativ- und Bedarfspositionen
 
 - `protokoll_vorlagen` und `protokolle` halten Felder, Werte und Mängelliste als jsonb. Ein Protokoll kopiert die Felder der Vorlage beim Anlegen; spätere Änderungen an der Vorlage ändern alte Protokolle nicht.
 - `src/features/protokolle/typen.ts` liest das jsonb in feste Typen und wirft weg, was nicht passt. Die Oberfläche speichert beim Tippen zwischen und holt das Speichern nach, wenn das Netz wieder da ist.
-- Nach dem Abschluss steht der Inhalt fest, nur die Mängelliste lebt weiter. Wieder öffnen und die Freigabe fürs Kundenportal sind dem Büro vorbehalten, beides prüft ein Trigger. Unterschriften nimmt die Tabelle nur als gezeichnetes PNG an.
+- Nach dem Abschluss steht der Inhalt fest, nur die Mängelliste lebt weiter. Wieder öffnen und die Freigabe für die Projektseite des Kunden sind dem Büro vorbehalten, beides prüft ein Trigger. Freigeben lässt sich nur ein abgeschlossenes Protokoll; wird es wieder geöffnet, fällt die Freigabe weg und kommt mit dem nächsten Abschluss nicht von selbst zurück. Unterschriften nimmt die Tabelle nur als gezeichnetes PNG an.
 
 ## Fotos und Dateien
 
@@ -96,10 +96,11 @@ Angebote haben Unterpositionen in einer Ebene, Alternativ- und Bedarfspositionen
 
 ## Kundenseiten ohne Anmeldung
 
-`portal_links` hält ein Zufallstoken mit 192 Bit je Angebot, Rechnung, Abschlussbericht oder Bewertung. Ohne Anmeldung aufrufbar sind nur Funktionen, keine Tabellen: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe. Öffnet das Büro einen Link zur Kontrolle, zählt das nicht als Aufruf des Kunden.
+`portal_links` hält ein Zufallstoken mit 192 Bit je Angebot, Rechnung, Projektseite, Abschlussbericht oder Bewertung. Ohne Anmeldung aufrufbar sind nur Funktionen, keine Tabellen: `portal_ansicht` liefert genau die Felder für das Papier und zählt den Aufruf, `portal_angebot_entscheiden` nimmt mit Name und Unterschrift an oder lehnt ab. Die Annahme legt den Auftrag an, setzt die Anfrage auf gewonnen und erledigt die Nachfass-Aufgabe. Öffnet das Büro einen Link zur Kontrolle, zählt das nicht als Aufruf des Kunden.
 
 - **Bewertung**: `bewertung_anfragen` legt die Anfrage samt Link an, `portal_bewertung_abgeben` nimmt Sterne und Text genau einmal entgegen. Den Hinweis auf Google sieht danach jeder, unabhängig von den Sternen.
 - **Abschlussbericht**: Das Büro schreibt Zusammenfassung und Hinweise und wählt Fotos, `abschlussbericht_freigeben` erzeugt den Link. Die Seite zeigt nur, was freigegeben ist.
+- **Projektseite**: Ein Link je Auftrag (`portal_links.projekt`), angelegt mit `projektseite_freigeben`. Was die Seite zeigt, steht in `projektseiten`: eine Nachricht des Betriebs, ob Termine sichtbar sind und ob auf Unterlagen verwiesen wird. Der Kunde sieht den Stand des Auftrags in drei Schritten, von kommenden Einsätzen nur Tag und Uhrzeit (Titel, Notiz und Besetzung bleiben im Betrieb), dazu die freigegebenen Protokolle mit Feldern, Mängelliste und Unterschriften. Der geplante Zeitraum hängt an derselben Einstellung wie die Termine, weil er eine Zusage ist. Unterlagen sind ab Werk aus: Angebot und Rechnung zeigen Preise. Sind sie an, verweist die Seite nur auf Belege, zu denen es schon einen gültigen Kundenlink gibt; neue Links entstehen dabei nicht. Der Link zum Abschlussbericht hängt am selben Auftrag und bleibt ein eigener.
 - **Online-Termine**: Je Betrieb eine Buchungsseite mit Adresse, Wochenplan und Terminarten. `buchung_zeiten` rechnet freie Zeiten aus Wochenplan, Dauer, Puffer und den Terminen der Plantafel; `buchung_anlegen` prüft dieselbe Regel noch einmal, legt Termin und auf Wunsch die Anfrage an und bremst Massenbuchungen. Der Kunde bekommt einen Link, über den er den Termin ansehen und absagen kann.
 
 ## Zeiten, Berichte, Routen
@@ -164,8 +165,9 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 | `tests/db/service-ausbau.test.ts` | Wiedervorlagen zu Rechnung und Wartung, Wartungstermin mit Rollen und Mandantentrennung, Verweise beim Löschen, Nachrichten-Vorlagen |
 | `tests/db/pipeline-ausbau.test.ts` | Wahrscheinlichkeit je Anfrage, Anfrage entsteht mit Versand oder Annahme, Wert folgt dem Angebot, Nachträge und verlorene Anfragen bleiben unberührt |
 | `tests/db/nummernkreise.test.ts` | Nummern über den Jahreswechsel: jedes Jahr zählt weiter, auch im Wechsel; eingestellter Start, Kreis ohne Jahr, Angebote, Mandantentrennung, Rückgabe der Nummer nach einem Fehler |
+| `tests/db/projektseite.test.ts` | Projektseite: Freigabe nur durch das Büro, was der Kunde sieht und was nicht (keine Preise, keine Terminnotizen, keine Verweise ins Innere), Protokolle erst nach Abschluss und Freigabe, Unterlagen nur mit gültigem Link, eigener Link neben dem Abschlussbericht, Sperren, Papierkorb, Lesemodus |
 | `tests/db/auswertung-ausbau.test.ts` | Verlauf je Monat, Umsatz und offene Beträge je Kunde, Stunden, Urlaubs- und Krankheitstage je Mitarbeiter; nur für das Büro, Mandantentrennung, Zeitraumprüfung |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß und Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite |
 
 ## Bekannte Schwächen
 
@@ -187,6 +189,8 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 - Der Kontoauszug-Import kennt nur CSV und nur Zahlungseingänge. Ausgänge lassen sich den Eingangsrechnungen nicht zuordnen.
 - Bearbeiten zwei Leute dasselbe Protokoll, gewinnt der letzte Schreiber. Der Mangel im Protokoll und der daraus angelegte Mangel am Auftrag werden danach nicht abgeglichen.
 - Fotos an einem abgeschlossenen Protokoll sperrt nur die Oberfläche; die Tabelle `dateien` kennt den Protokollstatus nicht.
+- Die Projektseite zeigt Protokolle ohne ihre Fotos. Signierte Bildadressen mit der Laufzeit des Links gibt es bisher nur im Abschlussbericht.
+- Wer den Link zur Projektseite hat, kommt bei eingeschalteten Unterlagen auch an Angebot und Rechnung. Ein zweiter Faktor oder eine Abfrage der Kundennummer fehlt, wie bei allen Kundenlinks.
 - Die Importe schreiben in Blöcken von 100 Zeilen, nicht in einer Transaktion. Bricht ein Block ab, sind die Blöcke davor schon gespeichert; ein neuer Versuch erkennt sie als vorhanden.
 - Der Zwischenspeicher der Stempeluhr liegt im Speicher des Browsers. Wer ohne Netz die Browserdaten löscht oder das Gerät wechselt, verliert die wartenden Einträge.
 - Eigene Felder kennt die Datenbank nur als freies Objekt. Dass ein Wert zum Typ des Feldes passt, prüft die Oberfläche, nicht die Tabelle.

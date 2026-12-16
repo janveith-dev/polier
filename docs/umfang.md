@@ -2,7 +2,7 @@
 
 Maßstab für den Neubau ist das Polier, das heute in Produktion läuft: gut 30 Menüpunkte in sechs Gruppen, 97 Tabellen, dazu der Assistent, Kundenseiten ohne Anmeldung und die Anbindungen an Bank, Buchhaltung und Bezahldienst. Der Neubau deckt davon den Kern, seit Welle 1 auch Einkauf, Kosten und die Stammdaten der Baustelle und seit Welle 2 alles, was ohne fremde Dienste läuft: Kundenseiten für Bewertung, Termin und Abschlussbericht, Angebote und Rechnungen auf dem Stand der Produktion, Freigabe der Zeiten, Importe, das Dashboard mit Ansichten. Diese Seite hält fest, was dazugehört, was schon steht und in welcher Reihenfolge der Rest entsteht.
 
-Stand: 12. Dezember 2026, nach Welle 2.
+Stand: 16. Dezember 2026, nach Welle 2.
 
 ## Menü wie in Produktion
 
@@ -53,7 +53,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Plantafel | steht | Einsätze, Besichtigungen und Wartung, Urlaub und Krankheit als eigene Arten (zählen nicht als Arbeitszeit). Fahrzeuge und Geräte lassen sich einplanen, bei Doppelbelegung gibt es einen Hinweis |
 | Zeiterfassung | steht | Stempeluhr (läuft auch ohne Netz und trägt nach), Freigabe in drei Stufen (offen, eingereicht, freigegeben), Zeit auf eine Position des Angebots buchen, Stundenzettel zum Drucken, Tagesbericht mit Unterschrift von Monteur und Kunde |
 | Aufmaß | Teil | Zeilen je Raum mit Katalogbezug (Grundfläche, Wandfläche, Zählung, Formel), Laser-Entfernungsmesser von Bosch und Leica |
-| Protokolle | Teil | Freigabe fürs Kundenportal. Vorlagen je Gewerk mit frei definierten Feldern, sieben mitgelieferte Vorlagen, Ausfüllen auf dem Handy mit Zwischenspeichern, Mängelliste (auf Wunsch gleich als Mangel am Auftrag), Fotos, beide Unterschriften, Abschluss und Druck stehen |
+| Protokolle | steht | Vorlagen je Gewerk mit frei definierten Feldern, sieben mitgelieferte Vorlagen, Ausfüllen auf dem Handy mit Zwischenspeichern, Mängelliste (auf Wunsch gleich als Mangel am Auftrag), Fotos, beide Unterschriften, Abschluss und Druck. Abgeschlossene Protokolle gibt das Büro für die Projektseite des Kunden frei, dort ohne die Fotos |
 | Tagesrouten | steht | Termine eines Tages je Person, Reihenfolge zum Verschieben und Speichern, Übergabe an Google Maps. Eine Wegeoptimierung gibt es nicht, die Reihenfolge legt der Betrieb fest |
 | Fahrzeuge | steht | Fahrzeuge und Geräte mit Status und Prüftermin, einplanbar in der Plantafel |
 | Subunternehmer | steht | Stamm, Nachweise mit Ablaufdatum und Ampel (Freistellung nach § 48b, A1, Unbedenklichkeit, Haftpflicht), Einsätze je Auftrag mit Soll und Ist |
@@ -80,7 +80,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Nachfassen | steht | Wiedervorlagen zu Angebot, Anfrage, Auftrag, Rechnung und Wartung. Nachricht aus Vorlage mit Platzhaltern: Polier füllt den Text und öffnet das Mailprogramm oder WhatsApp, abgeschickt wird dort. Auf Wunsch steht die Nachricht danach im Verlauf |
 | Bewertungen | steht | Anfrage nach dem Auftrag per Link, Sterne und Rückmeldung auf einer Seite ohne Anmeldung, danach der Weg zu Google. Den Link verschickt der Betrieb selbst, bis der Mailversand steht |
 | Online-Termine | Teil | Bestätigung und Erinnerung per Mail. Öffentliche Buchungsseite je Betrieb, Terminarten mit Dauer und Puffer, freie Zeiten aus Wochenplan und Plantafel, Termin ansehen und absagen per Link, auf Wunsch entsteht gleich eine Anfrage |
-| Kundenlinks | Teil | Links auf Projekt. Links auf Angebot, Rechnung, Abschlussbericht und Bewertung mit Ablauf, Zugriffen, Sperren und Verlängern stehen |
+| Kundenlinks | steht | Links auf Angebot, Rechnung, Projektseite, Abschlussbericht und Bewertung mit Ablauf, Zugriffen, Sperren und Verlängern. Die Projektseite zeigt dem Kunden Stand, kommende Einsätze, freigegebene Protokolle und auf Wunsch die Belege, die er schon bekommen hat |
 | Regeln | fehlt | Regeln in Klartext („Erinnere drei Tage nach Fälligkeit"), Modus aus, Vorschlag, automatisch |
 | Freigaben | fehlt | Was eine Regel vorschlägt, wartet hier auf ein Ja oder Nein |
 

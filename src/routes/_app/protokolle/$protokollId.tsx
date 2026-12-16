@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Check, FileText, Loader2, LockOpen, MoreHorizontal, Pencil, Printer, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Eye, EyeOff, FileText, Loader2, LockOpen, MoreHorizontal, Pencil, Printer, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Formular } from '#/components/formular'
 import { Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
@@ -16,6 +16,7 @@ import {
   mangelAmAuftragZuruecknehmen,
   protokollAbfrage,
   protokollStatus,
+  useProtokollFreigabe,
   useProtokollLoeschen,
   type ProtokollAenderung,
   type ProtokollDetail,
@@ -64,12 +65,25 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
   const queryClient = useQueryClient()
   const speicher = useProtokollSpeicher(protokoll.id, protokoll.titel)
   const loeschen = useProtokollLoeschen()
+  const freigabe = useProtokollFreigabe()
 
   const abgeschlossen = protokollStatus(protokoll.status) === 'abgeschlossen'
   const status = PROTOKOLL_STATUS[protokollStatus(protokoll.status)]
   /** Felder, Fotos und Unterschriften nur ansehen: nach dem Abschluss und im Lesemodus des Betriebs. */
   const nurLesen = abgeschlossen || !abo.schreibbar
   const darfLoeschen = abo.schreibbar && (buero || (!abgeschlossen && protokoll.erstellt_von === mitarbeiter.id))
+  /** Die Projektseite hängt am Auftrag: Ohne Auftrag gibt es nichts freizugeben. */
+  const freigebbar = abgeschlossen && buero && protokoll.auftrag_id !== null
+
+  function freigabeSetzen(sichtbar: boolean) {
+    freigabe.mutate(
+      { id: protokoll.id, sichtbar },
+      {
+        onSuccess: () => toast.success(sichtbar ? 'Für den Kunden freigegeben. Er sieht es auf der Projektseite des Auftrags.' : 'Freigabe zurückgenommen'),
+        onError: (e) => toast.error(e.message, { duration: 8000 }),
+      },
+    )
+  }
 
   const felder = useMemo(() => felderLesen(protokoll.felder), [protokoll.felder])
   const gruppen = useMemo(() => abschnitte(felder), [felder])
@@ -271,6 +285,11 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
                     Titel und Datum ändern
                   </MenuePunkt>
                 )}
+                {freigebbar && (
+                  <MenuePunkt icon={protokoll.portal_sichtbar ? EyeOff : Eye} onSelect={() => freigabeSetzen(!protokoll.portal_sichtbar)}>
+                    {protokoll.portal_sichtbar ? 'Freigabe für den Kunden zurücknehmen' : 'Für den Kunden freigeben'}
+                  </MenuePunkt>
+                )}
                 {abgeschlossen && buero && (
                   <MenuePunkt icon={LockOpen} onSelect={() => setDialog('oeffnen')}>
                     Wieder öffnen
@@ -304,6 +323,12 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
         <Meldung variante="erfolg" className="mb-4">
           Abgeschlossen am {datumZeit(protokoll.abgeschlossen_am)}. Der Inhalt steht fest{protokoll.mit_maengelliste ? ', die Mängelliste lässt sich weiter abhaken und ergänzen' : ''}.
           {buero ? ' Zum Ändern das Protokoll wieder öffnen.' : ' Wieder öffnen kann es das Büro.'}
+          {buero && protokoll.portal_sichtbar && protokoll.auftrag_id && (
+            <>
+              {' '}
+              <strong className="font-semibold">Für den Kunden freigegeben:</strong> Er sieht es auf der Projektseite des Auftrags, sobald es die gibt.
+            </>
+          )}
         </Meldung>
       )}
 
@@ -472,7 +497,9 @@ function ProtokollAusfuellen({ protokoll }: { protokoll: ProtokollDetail }) {
         offen={dialog === 'oeffnen'}
         onOffen={(o) => !o && !laeuft && setDialog(null)}
         titel="Protokoll wieder öffnen?"
-        text="Es wird wieder zum Entwurf und lässt sich ändern. Die Unterschriften bleiben stehen: Änderst du etwas am Inhalt, lass neu unterschreiben."
+        text={`Es wird wieder zum Entwurf und lässt sich ändern. Die Unterschriften bleiben stehen: Änderst du etwas am Inhalt, lass neu unterschreiben.${
+          protokoll.portal_sichtbar ? ' Der Kunde sieht das Protokoll dann nicht mehr, bis du es nach dem Abschluss wieder freigibst.' : ''
+        }`}
         aktion="Wieder öffnen"
         laedt={laeuft}
         onBestaetigt={() => void wiederOeffnen()}

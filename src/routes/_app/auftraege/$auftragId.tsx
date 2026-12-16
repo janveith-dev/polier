@@ -7,6 +7,7 @@ import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, MenueTrenner, Seit
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { AbschlussberichtKarte } from '#/features/abschlussbericht/karte'
+import { ProjektseiteKarte } from '#/features/projektseite/karte'
 import { AuftragDialog } from '#/features/auftraege/auftrag-dialog'
 import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type AuftragStatus } from '#/features/auftraege/abfragen'
 import { AbnahmeKarte, BautagebuchKarte, MaengelKarte, TermineKarte, ZeitenKarte } from '#/features/auftraege/baustelle-karten'
@@ -240,6 +241,7 @@ function AuftragSeite() {
           <TermineKarte auftragId={auftragId} />
           <ZeitenKarte auftragId={auftragId} />
           <AbnahmeKarte auftrag={auftrag} />
+          {buero && <ProjektseiteKarte auftragId={auftragId} />}
           {buero && <AbschlussberichtKarte auftragId={auftragId} />}
           {buero && <Verlauf bezug={{ auftrag_id: auftragId }} weitere={{ kunde_id: auftrag.kunde_id }} />}
         </div>

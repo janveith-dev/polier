@@ -1301,14 +1301,14 @@ isOneToOne: false
                   ]
                 },"portal_links": {
                   Row: {
-                    "angebot_id": string | null,"aufrufe": number,"auftrag_id": string | null,"betrieb_id": string,"bewertung_id": string | null,"erstellt_am": string,"erstellt_von": string | null,"erstmals_geoeffnet_am": string | null,"gueltig_bis": string,"id": string,"rechnung_id": string | null,"token": string,"widerrufen_am": string | null,"zuletzt_geoeffnet_am": string | null
+                    "angebot_id": string | null,"aufrufe": number,"auftrag_id": string | null,"betrieb_id": string,"bewertung_id": string | null,"erstellt_am": string,"erstellt_von": string | null,"erstmals_geoeffnet_am": string | null,"gueltig_bis": string,"id": string,"projekt": boolean,"rechnung_id": string | null,"token": string,"widerrufen_am": string | null,"zuletzt_geoeffnet_am": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "angebot_id"?: string | null,"aufrufe"?: number,"auftrag_id"?: string | null,"betrieb_id"?: string,"bewertung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"rechnung_id"?: string | null,"token": string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
+                    "angebot_id"?: string | null,"aufrufe"?: number,"auftrag_id"?: string | null,"betrieb_id"?: string,"bewertung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"projekt"?: boolean,"rechnung_id"?: string | null,"token": string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
                   }
                   Update: {
-                    "angebot_id"?: string | null,"aufrufe"?: number,"auftrag_id"?: string | null,"betrieb_id"?: string,"bewertung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"rechnung_id"?: string | null,"token"?: string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
+                    "angebot_id"?: string | null,"aufrufe"?: number,"auftrag_id"?: string | null,"betrieb_id"?: string,"bewertung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"erstmals_geoeffnet_am"?: string | null,"gueltig_bis"?: string,"id"?: string,"projekt"?: boolean,"rechnung_id"?: string | null,"token"?: string,"widerrufen_am"?: string | null,"zuletzt_geoeffnet_am"?: string | null
                   }
                   Relationships: [
                     {
@@ -1347,6 +1347,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "rechnungen"
       referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"projektseiten": {
+                  Row: {
+                    "aktualisiert_am": string,"auftrag_id": string,"betrieb_id": string,"erstellt_am": string,"hinweis": string | null,"termine_zeigen": boolean,"unterlagen_zeigen": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"auftrag_id": string,"betrieb_id"?: string,"erstellt_am"?: string,"hinweis"?: string | null,"termine_zeigen"?: boolean,"unterlagen_zeigen"?: boolean
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"auftrag_id"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"hinweis"?: string | null,"termine_zeigen"?: boolean,"unterlagen_zeigen"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "projektseiten_auftrag_id_betrieb_id_fkey"
+      columns: ["auftrag_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "auftraege"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "projektseiten_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
     }
                   ]
                 },"protokoll": {
@@ -2127,6 +2153,9 @@ isOneToOne: false
                            },
 "portal_bewertung_google":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"projektseite_freigeben":
+{ Args: { "p_auftrag_id": string }; Returns: string
                            },
 "rechnung_aus_auftrag":
 { Args: { "p_abschlag_prozent"?: number,"p_auftrag_id": string,"p_typ"?: Database["public"]['Enums']["rechnung_typ"] }; Returns: string

@@ -161,7 +161,7 @@ export const auftragProtokolleAbfrage = (auftragId: string) =>
       daten(
         await supabase
           .from('protokolle')
-          .select('id, titel, status, durchgefuehrt_am, maengel, mit_maengelliste')
+          .select('id, titel, status, durchgefuehrt_am, maengel, mit_maengelliste, portal_sichtbar')
           .eq('auftrag_id', auftragId)
           .order('durchgefuehrt_am', { ascending: false })
           .order('erstellt_am', { ascending: false }),
@@ -243,6 +243,23 @@ export async function protokollSchreiben(queryClient: QueryClient, id: string, a
   queryClient.setQueryData(schluessel, zeile)
   void listenVeraltet(queryClient)
   return zeile
+}
+
+/**
+ * Gibt ein abgeschlossenes Protokoll für die Projektseite des Kunden frei oder
+ * nimmt die Freigabe zurück. Das darf nur das Büro, die Datenbank prüft es.
+ */
+export function useProtokollFreigabe() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, sichtbar }: { id: string; sichtbar: boolean }) => {
+      const zeile = daten(await supabase.from('protokolle').update({ portal_sichtbar: sichtbar }).eq('id', id).select('id, portal_sichtbar').single())
+      // Einen Entwurf gibt die Datenbank nicht frei, sie meldet dabei aber keinen Fehler.
+      if (zeile.portal_sichtbar !== sichtbar) throw new Error('Freigeben lässt sich nur ein abgeschlossenes Protokoll.')
+      return zeile
+    },
+    onSettled: (_zeile, _fehler, { id }) => Promise.all([queryClient.invalidateQueries({ queryKey: protokollAbfrage(id).queryKey }), listenVeraltet(queryClient)]),
+  })
 }
 
 export function useProtokollLoeschen() {

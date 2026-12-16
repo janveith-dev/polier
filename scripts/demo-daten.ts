@@ -513,7 +513,7 @@ async function main() {
   )
   const vorlage = (name: string) => vorlagen.find((v) => v.bezeichnung.startsWith(name))!
   const zustand = vorlage('Baustellenübergabe')
-  ok(
+  const zustandProtokoll = ok(
     await mo
       .from('protokolle')
       .insert({
@@ -543,7 +543,8 @@ async function main() {
         kunde_unterschrift: unterschrift(33),
         status: 'abgeschlossen',
       })
-      .select('id'),
+      .select('id')
+      .single(),
     'Protokoll Zustand',
   )
   const abnahme = vorlage('Abnahmeprotokoll')
@@ -756,6 +757,18 @@ async function main() {
   )
   ok(await chef.rpc('abschlussbericht_freigeben', { p_auftrag_id: auftragFertig }), 'Abschlussbericht freigeben')
 
+  // Projektseite zur laufenden Baustelle: Der Kunde sieht Stand, Einsätze und das freigegebene Protokoll.
+  const projektToken = ok(await chef.rpc('projektseite_freigeben', { p_auftrag_id: auftragLaeuft }), 'Projektseite')
+  ok(
+    await chef
+      .from('projektseiten')
+      .update({ hinweis: 'Wir arbeiten uns vom 4. OG nach unten. Bitte halten Sie die Podeste frei, die Handläufe sind tagsüber abgeklebt. Der Aushang im Hausflur nennt die Tage je Etage.' })
+      .eq('auftrag_id', auftragLaeuft)
+      .select('auftrag_id'),
+    'Projektseite Hinweis',
+  )
+  ok(await chef.from('protokolle').update({ portal_sichtbar: true }).eq('id', zustandProtokoll.id).select('id'), 'Protokoll freigeben')
+
   // Zeiten: Die erledigte Baustelle ist freigegeben, Mo hat seine Woche bis gestern eingereicht.
   ok(await chef.from('zeiten').update({ status: 'freigegeben' }).eq('auftrag_id', auftragFertig).select('id'), 'Zeiten freigeben')
   if (vergangen.length > 1) {
@@ -944,6 +957,7 @@ Demo-Betrieb „Malermeister Kett“ ist angelegt.
 
   App       http://localhost:3000/login
   Portal    http://localhost:3000/portal/${token}
+  Projekt   http://localhost:3000/portal/${projektToken}
 `)
 }
 

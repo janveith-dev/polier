@@ -64,8 +64,9 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
     setFehler(neu)
     setMeldung(null)
     if (Object.keys(neu).length > 0) return
-    speichern.mutate(
-      {
+    // Mit dem neuen Stand baut sich dieser Reiter neu auf. Die Rückmeldung darf daran nicht hängen.
+    void speichern
+      .mutateAsync({
         neu: false,
         werte: {
           slug,
@@ -76,12 +77,11 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
           raster_minuten: Number(raster),
           zeiten: wochenplanSpeichern(plan),
         },
-      },
-      {
-        onSuccess: () => toast.success('Einstellungen gespeichert'),
-        onError: (err) => setMeldung(err.message),
-      },
-    )
+      })
+      .then(
+        () => toast.success('Einstellungen gespeichert'),
+        (err: Error) => setMeldung(err.message),
+      )
   }
 
   return (

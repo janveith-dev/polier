@@ -10,6 +10,7 @@ import { AngebotBlatt } from '#/features/angebote/angebot-blatt'
 import { RechnungBlatt } from '#/features/rechnungen/rechnung-blatt'
 import { BerichtBlatt, type BerichtAnsicht } from '#/features/portal/bericht'
 import { BewertungSeite, type BewertungAnsicht } from '#/features/portal/bewertung'
+import { ProjektSeite, type ProjektAnsicht } from '#/features/portal/projekt'
 import { Hinweisseite, Rahmen } from '#/features/portal/rahmen'
 import { Unterschrift, type UnterschriftHandle } from '#/features/portal/unterschrift'
 import type { BelegEmpfaenger, BelegPartei } from '#/features/belege/beleg-blatt'
@@ -18,8 +19,8 @@ import { supabase } from '#/lib/supabase'
 import { datum } from '#/lib/format'
 
 // Das Kundenportal: Der Kunde des Betriebs öffnet den Link aus der Mail,
-// sieht Angebot, Rechnung oder Abschlussbericht, nimmt das Angebot mit
-// Unterschrift an oder gibt eine Bewertung ab.
+// sieht Angebot, Rechnung, Projektseite oder Abschlussbericht, nimmt das
+// Angebot mit Unterschrift an oder gibt eine Bewertung ab.
 // Ohne Konto, ohne Anmeldung. Der Zugriff hängt allein am Token.
 
 type Position = Omit<BelegPosition, 'id' | 'sortierung' | 'katalog_id'>
@@ -55,7 +56,7 @@ interface RechnungAnsicht {
   rechnung: Parameters<typeof RechnungBlatt>[0]['rechnung']
 }
 
-type Ansicht = AngebotAnsicht | RechnungAnsicht | BerichtAnsicht | BewertungAnsicht
+type Ansicht = AngebotAnsicht | RechnungAnsicht | BerichtAnsicht | BewertungAnsicht | ProjektAnsicht
 
 const portalAbfrage = (token: string) =>
   queryOptions({
@@ -97,6 +98,14 @@ function Portal() {
     return (
       <Rahmen betrieb={ansicht.betrieb.name}>
         <BewertungSeite token={token} ansicht={ansicht} />
+      </Rahmen>
+    )
+  }
+
+  if (ansicht.art === 'projekt') {
+    return (
+      <Rahmen betrieb={ansicht.betrieb.name}>
+        <ProjektSeite ansicht={ansicht} />
       </Rahmen>
     )
   }

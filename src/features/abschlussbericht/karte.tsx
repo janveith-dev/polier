@@ -96,7 +96,7 @@ export function AbschlussberichtKarte({ auftragId }: { auftragId: string }) {
                   Vorschau
                 </a>
               </div>
-              <p className="mt-2 text-sm text-grau">Die Vorschau zählt wie ein Aufruf des Kunden.</p>
+              <p className="mt-2 text-sm text-grau">Deine Vorschau zählt nicht als Aufruf.</p>
             </div>
           ) : (
             <Meldung variante="stahl">
@@ -117,7 +117,8 @@ export function AbschlussberichtKarte({ auftragId }: { auftragId: string }) {
           )}
         </div>
       )}
-      {dialog && <BerichtDialog key={bericht?.aktualisiert_am ?? 'neu'} auftragId={auftragId} bericht={bericht ?? null} offen={dialog} onOffen={setDialog} />}
+      {/* Nur eingehängt, solange er offen ist. Ein Schlüssel aus dem Stand würde ihn nach dem Speichern neu aufbauen: Er bliebe dann offen. */}
+      {dialog && <BerichtDialog auftragId={auftragId} bericht={bericht ?? null} offen={dialog} onOffen={setDialog} />}
     </Karte>
   )
 }

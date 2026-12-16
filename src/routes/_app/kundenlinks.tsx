@@ -51,7 +51,7 @@ function Kundenlinks() {
     )
 
   const art = (l: Kundenlink): { label: string; variante: BadgeVariante } =>
-    l.angebot_id ? { label: 'Angebot', variante: 'stahl' } : l.rechnung_id ? { label: 'Rechnung', variante: 'neutral' } : l.auftrag_id ? { label: 'Bericht', variante: 'erfolg' } : { label: 'Bewertung', variante: 'signal' }
+    l.angebot_id ? { label: 'Angebot', variante: 'stahl' } : l.rechnung_id ? { label: 'Rechnung', variante: 'neutral' } : l.projekt ? { label: 'Projektseite', variante: 'neutral' } : l.auftrag_id ? { label: 'Bericht', variante: 'erfolg' } : { label: 'Bewertung', variante: 'signal' }
   const ziel = (l: Kundenlink) => {
     const badge = <Badge variante={art(l).variante}>{art(l).label}</Badge>
     if (l.angebote && l.angebot_id) {
@@ -137,7 +137,7 @@ function Kundenlinks() {
 
   return (
     <>
-      <Seitenkopf titel="Kundenlinks" untertitel="Links, über die Kunden Angebot, Rechnung, Abschlussbericht oder Bewertung ohne Konto öffnen" />
+      <Seitenkopf titel="Kundenlinks" untertitel="Links, über die Kunden Angebot, Rechnung, Projektseite, Abschlussbericht oder Bewertung ohne Konto öffnen" />
       <Reiter
         className="mb-4"
         aktiv={filter}
@@ -155,7 +155,7 @@ function Kundenlinks() {
           <Leer
             icon={Link2}
             titel="Noch kein Kundenlink"
-            text="Ein Link entsteht, wenn du ein Angebot versendest, einen Abschlussbericht freigibst oder eine Bewertung anfragst. Der Kunde öffnet ihn im Browser, ohne Konto."
+            text="Ein Link entsteht, wenn du ein Angebot versendest, eine Projektseite anlegst, einen Abschlussbericht freigibst oder eine Bewertung anfragst. Der Kunde öffnet ihn im Browser, ohne Konto."
           />
         ) : liste.length === 0 ? (
           <p className="px-5 py-8 text-center text-grau">Keine Links in dieser Ansicht.</p>

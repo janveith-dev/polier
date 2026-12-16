@@ -39,7 +39,8 @@ export const berichtAbfrage = (auftragId: string) =>
 export const berichtLinksAbfrage = (auftragId: string) =>
   queryOptions({
     queryKey: ['abschlussbericht', auftragId, 'links'],
-    queryFn: async () => daten(await supabase.from('portal_links').select('*').eq('auftrag_id', auftragId).order('erstellt_am', { ascending: false }).limit(20)),
+    // Der Link zur Projektseite hängt am selben Auftrag und gehört nicht hierher.
+    queryFn: async () => daten(await supabase.from('portal_links').select('*').eq('auftrag_id', auftragId).eq('projekt', false).order('erstellt_am', { ascending: false }).limit(20)),
   })
 
 export interface FotoKandidat {
