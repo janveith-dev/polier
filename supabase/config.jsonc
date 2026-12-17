@@ -465,6 +465,14 @@
     // },
   },
 
+  // Die Serverfunktionen prüfen das Token nicht selbst: Sie reichen es an die
+  // Datenbank weiter, und die entscheidet, was der Aufrufer darf.
+  "functions": {
+    "mail-senden": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

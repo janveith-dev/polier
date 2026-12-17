@@ -13,10 +13,12 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
+    "test:funktionen": "vitest run --project funktionen",
     "db:start": "supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/datenbank.typen.ts",
     "db:demo": "tsx scripts/demo-daten.ts",
+    "funktionen": "supabase functions serve --env-file supabase/functions/lokal.env",
     "deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
