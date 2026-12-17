@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CheckCircle2, Printer, XCircle } from 'lucide-react'
+import { CheckCircle2, FileCode2, Printer, XCircle } from 'lucide-react'
 import { Meldung } from '#/components/ui/bausteine'
 import { Eingabe, Feld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { AngebotBlatt } from '#/features/angebote/angebot-blatt'
+import { dateiSpeichern } from '#/features/rechnungen/abfragen'
+import { xrechnungXml } from '#/features/rechnungen/erechnung'
 import { RechnungBlatt } from '#/features/rechnungen/rechnung-blatt'
 import { BerichtBlatt, type BerichtAnsicht } from '#/features/portal/bericht'
 import { BewertungSeite, type BewertungAnsicht } from '#/features/portal/bewertung'
+import { portalERechnungBereit, type PortalRechnungDaten } from '#/features/portal/erechnung'
 import { ProjektSeite, type ProjektAnsicht } from '#/features/portal/projekt'
 import { Hinweisseite, Rahmen } from '#/features/portal/rahmen'
 import { Unterschrift, type UnterschriftHandle } from '#/features/portal/unterschrift'
@@ -52,8 +55,9 @@ interface RechnungAnsicht {
   art: 'rechnung'
   betrieb: BelegPartei
   kunde: (BelegEmpfaenger & { art?: string | null; firma?: string | null; anrede?: string | null; vorname?: string | null; nachname?: string | null }) | null
-  positionen: Position[]
-  rechnung: Parameters<typeof RechnungBlatt>[0]['rechnung']
+  /** Statt der Kennung trägt jede Position eine laufende Nummer; Unterpositionen nennen die ihrer Hauptposition. */
+  positionen: (Position & { nr?: number | null; eltern_nr?: number | null })[]
+  rechnung: Parameters<typeof RechnungBlatt>[0]['rechnung'] & PortalRechnungDaten['rechnung']
 }
 
 type Ansicht = AngebotAnsicht | RechnungAnsicht | BerichtAnsicht | BewertungAnsicht | ProjektAnsicht
@@ -110,9 +114,18 @@ function Portal() {
     )
   }
 
+  // Die E-Rechnung gibt es, wenn der Rechnung keine Pflichtangabe fehlt.
+  const eRechnung = ansicht.art === 'rechnung' ? portalERechnungBereit(ansicht) : null
+
   return (
     <Rahmen betrieb={ansicht.betrieb.name}>
-      <div className="nicht-drucken mb-4 flex justify-end">
+      <div className="nicht-drucken mb-4 flex flex-wrap justify-end gap-2">
+        {eRechnung && (
+          <Knopf variante="sekundaer" onClick={() => dateiSpeichern(xrechnungXml(eRechnung), `${eRechnung.nummer}_xrechnung.xml`, 'application/xml')}>
+            <FileCode2 className="h-4 w-4" />
+            E-Rechnung (XRechnung) speichern
+          </Knopf>
+        )}
         <Knopf variante="sekundaer" onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
           {ansicht.art === 'bericht' ? 'Drucken' : 'Drucken oder als PDF speichern'}

@@ -14,6 +14,14 @@ Kleinunternehmer laufen mit Kategorie E, Steuerschuldumkehr nach § 13b UStG mit
 
 Die XRechnung verlangt mehr als das Papier: E-Mail und Telefon des Betriebs, IBAN, E-Mail des Kunden, bei § 13b die USt-IdNr. des Kunden. Fehlt etwas, warnt Polier vor dem Speichern.
 
+### Im Kundenportal
+
+Der Kunde lädt die XRechnung zu seiner Rechnung über seinen Link selbst herunter, ohne Konto. `src/features/portal/erechnung.ts` baut sie im Browser aus dem, was `portal_ansicht` ohnehin für die Seite liefert, und mit derselben Abbildung wie in der App. Ein Test in `tests/db/portal-erechnung.test.ts` vergleicht beide Dateien Zeichen für Zeichen.
+
+- Die Positionen tragen im Portal eine laufende Nummer statt ihrer Kennung aus der Datenbank. Für die Zuordnung der Unterpositionen reicht das, und die Kennungen der Positionen bleiben in der Datenbank.
+- Fehlt der Rechnung eine Pflichtangabe, zeigt das Portal den Knopf nicht. Der Kunde könnte daran nichts ändern.
+- Ein Unterschied bleibt: Ist beim Betrieb kein Inhaber eingetragen, steht in der App die angemeldete Person als Ansprechpartner, im Portal der Name des Betriebs.
+
 ### Stand der Prüfung
 
 - **Geprüft:** Sieben Beispiele (Rechnung mit zwei Steuersätzen und Rabatt, Abschlag, Schlussrechnung, Storno, Kleinunternehmer, § 13b, Behörde mit Leitweg-ID) und eine aus der App heruntergeladene Datei sind gültig gegen das offizielle CII-Schema (D16B). Die Summen sind per Unit-Test gegen den Rechenkern abgesichert.

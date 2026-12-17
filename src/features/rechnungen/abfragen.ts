@@ -148,12 +148,34 @@ export function empfaengerVon(rechnung: Pick<Rechnung, 'empfaenger'>, kunde: Zei
   return kunde ? { ...kunde, name: kunde.anzeigename } : {}
 }
 
+/**
+ * Was die E-Rechnung von einer Rechnung braucht. Die App reicht die ganze Zeile
+ * herein, das Kundenportal nur diese Felder: So bauen beide dasselbe XML.
+ */
+export type ERechnungQuelle = Pick<
+  Rechnung,
+  | 'nummer'
+  | 'typ'
+  | 'datum'
+  | 'faellig_am'
+  | 'leistung_von'
+  | 'leistung_bis'
+  | 'titel'
+  | 'leitweg_id'
+  | 'bestellreferenz'
+  | 'reverse_charge'
+  | 'absender'
+  | 'empfaenger'
+  | 'abschlaege_netto_cents'
+  | 'abschlaege_ust_cents'
+  | 'skonto_prozent'
+  | 'skonto_tage'
+  | 'einbehalt_cents'
+  | 'einbehalt_faellig_am'
+> & { storno_von?: { nummer: string | null; datum: string } | null; bezug?: { nummer: string | null; datum: string } | null }
+
 /** Daten für den XRechnung-Export einer festgeschriebenen Rechnung. */
-export function erechnungDaten(
-  rechnung: Rechnung & { storno_von?: { nummer: string | null; datum: string } | null; bezug?: { nummer: string | null; datum: string } | null },
-  positionen: readonly BelegPosition[],
-  ansprechpartner: string,
-): ERechnungDaten {
+export function erechnungDaten(rechnung: ERechnungQuelle, positionen: ERechnungDaten['positionen'], ansprechpartner: string): ERechnungDaten {
   const a = (rechnung.absender ?? {}) as BelegPartei & { land?: string }
   const e = (rechnung.empfaenger ?? {}) as EmpfaengerAbbild
   // Storno und Gutschrift nennen beide die Rechnung, auf die sie sich beziehen.

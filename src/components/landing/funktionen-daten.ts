@@ -93,7 +93,7 @@ export const BEREICHE: Bereich[] = [
     text: 'Vom Abschlag bis zum Export für den Steuerberater. Ohne Excel dazwischen.',
     funktionen: [
       { icon: Receipt, titel: 'Rechnungen', text: 'Abschlag, Teil- und Schlussrechnung, Gutschrift und Storno. Skonto, Sicherheitseinbehalt, Lohnanteil nach § 35a und Steuerschuldumkehr nach § 13b.' },
-      { icon: FileCheck2, titel: 'E-Rechnung und DATEV', text: 'Jede Rechnung als XRechnung. Der Export im DATEV-Format geht an deinen Steuerberater.' },
+      { icon: FileCheck2, titel: 'E-Rechnung und DATEV', text: 'Jede Rechnung als XRechnung, die dein Kunde auch über seinen Link laden kann. Der Export im DATEV-Format geht an deinen Steuerberater.' },
       { icon: Wallet, titel: 'Zahlungen und Mahnungen', text: 'Offene Posten nach Alter und je Kunde, Mahnwesen in drei Stufen. Den Kontoauszug liest du als CSV ein, Polier schlägt die passende Rechnung vor.' },
       { icon: PackageCheck, titel: 'Bestellungen', text: 'Lieferanten, Bestellungen mit eigener Nummer, Wareneingang auch in Teilen. Aus dem angenommenen Angebot schlägt Polier die Bestellung vor.' },
       { icon: Boxes, titel: 'Lager', text: 'Bestand mit Mindestmenge und Lagerort. Was auf der Baustelle verbraucht wird, bucht der Monteur am Auftrag.' },
