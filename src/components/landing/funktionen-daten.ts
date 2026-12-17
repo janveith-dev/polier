@@ -64,7 +64,7 @@ export const BEREICHE: Bereich[] = [
       { icon: FileText, titel: 'Angebote', text: 'Positionen aus dem Katalog, Unterpositionen, Alternativ- und Bedarfspositionen, Rabatt und Nachlass. Vorlagen und Textbausteine sparen das Tippen.' },
       { icon: SlidersHorizontal, titel: 'Kalkulation', text: 'Einkauf, Aufschlag und Minuten je Position. Du kennst deine Marge, bevor das Angebot rausgeht.' },
       { icon: FileSignature, titel: 'Nachträge', text: 'Was auf der Baustelle dazukommt, wird ein Nachtrag am Auftrag. Mit eigener Nummer und eigener Annahme.' },
-      { icon: Users, titel: 'Kunden und Objekte', text: 'Kundenakte mit Verlauf, Objekte mit Anlagen, Aufträgen und Protokollen. Import aus CSV oder aus Excel kopiert, mit Dublettenprüfung.' },
+      { icon: Users, titel: 'Kunden und Objekte', text: 'Kundenakte mit Verlauf, Objekte mit Anlagen, Aufträgen und Protokollen. Import aus Excel oder CSV, mit Dublettenprüfung.' },
       { icon: BookOpenCheck, titel: 'Katalog', text: 'Leistungen und Material mit Preis, Lieferant und Artikelnummer. Starter-Katalog für dein Gewerk, Sets aus mehreren Positionen, Import.' },
     ],
   },

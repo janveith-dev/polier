@@ -3,11 +3,15 @@ import { FileText } from 'lucide-react'
 import { Meldung } from '#/components/ui/bausteine'
 import { Textfeld } from '#/components/ui/eingabe'
 import { Knopf, knopfKlassen } from '#/components/ui/knopf'
-import { MAX_DATEI_BYTES, dateiText, tabelleLesen, type Tabelle } from '#/lib/tabelle-lesen'
+import { toast } from 'sonner'
+import { MAX_DATEI_BYTES, dateiText, tabelleAusZeilen, tabelleLesen, type Tabelle } from '#/lib/tabelle-lesen'
+import { MAX_XLSX_BYTES, xlsxLesen } from '#/lib/xlsx-lesen'
+
+const liste = (namen: string[]) => namen.map((n) => `„${n}“`).join(', ')
 
 /**
- * Schritt 1: CSV-Datei wählen oder aus Excel kopierten Text einfügen. Gelesen wird im Browser,
- * nichts wird verschickt.
+ * Schritt 1: Excel- oder CSV-Datei wählen oder aus Excel kopierten Text einfügen. Gelesen wird
+ * im Browser, nichts wird verschickt.
  */
 export function DateiOderText({ onGelesen, hinweis }: { onGelesen: (tabelle: Tabelle) => void; hinweis: ReactNode }) {
   const [text, setText] = useState('')
@@ -18,16 +22,28 @@ export function DateiOderText({ onGelesen, hinweis }: { onGelesen: (tabelle: Tab
     if (!datei) return
     setFehler(null)
     setDateiname(datei.name)
-    if (/\.(xlsx|xls|xlsm|ods|numbers)$/i.test(datei.name)) {
-      setFehler('Excel-Dateien kann Polier nicht direkt lesen. Speichere sie in Excel als „CSV (Trennzeichen-getrennt)“ oder kopiere die Zellen und füge sie unten ein.')
+    if (/\.(xls|xlsb|ods|numbers)$/i.test(datei.name)) {
+      setFehler('Dieses Format kann Polier nicht lesen. Speichere die Tabelle als „Excel-Arbeitsmappe (.xlsx)“ oder als CSV, oder kopiere die Zellen und füge sie unten ein.')
       return
     }
-    if (datei.size > MAX_DATEI_BYTES) {
-      setFehler('Die Datei ist zu groß. Erlaubt sind höchstens 2 MB. Teil sie in mehrere Dateien auf.')
+    const excel = /\.(xlsx|xlsm)$/i.test(datei.name)
+    if (datei.size > (excel ? MAX_XLSX_BYTES : MAX_DATEI_BYTES)) {
+      setFehler(`Die Datei ist zu groß. Erlaubt sind höchstens ${excel ? 5 : 2} MB. Teil sie in mehrere Dateien auf.`)
       return
     }
     try {
-      onGelesen(tabelleLesen(dateiText(await datei.arrayBuffer())))
+      const bytes = await datei.arrayBuffer()
+      if (!excel) {
+        onGelesen(tabelleLesen(dateiText(bytes)))
+        return
+      }
+      const mappe = await xlsxLesen(bytes)
+      const tabelle = tabelleAusZeilen(mappe.zeilen)
+      // Eine Mappe kann mehrere Blätter haben. Gelesen wird eins; welches, soll niemand raten müssen.
+      if (mappe.weitereBlaetter.length > 0) {
+        toast.info(`Gelesen: Blatt „${mappe.blatt}“`, { description: `Nicht gelesen: ${liste(mappe.weitereBlaetter)}. Brauchst du ein anderes Blatt, kopiere seine Zellen und füge sie ein.`, duration: 10_000 })
+      }
+      onGelesen(tabelle)
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei lässt sich nicht lesen.')
     }
@@ -47,12 +63,12 @@ export function DateiOderText({ onGelesen, hinweis }: { onGelesen: (tabelle: Tab
       <div className="text-grau">{hinweis}</div>
 
       <div>
-        <h3 className="mb-2">CSV-Datei wählen</h3>
+        <h3 className="mb-2">Excel- oder CSV-Datei wählen</h3>
         <div className="flex flex-wrap items-center gap-3">
           <input
             id="import-datei"
             type="file"
-            accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"
+            accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values"
             className="peer sr-only"
             onChange={(e) => {
               void dateiGewaehlt(e.target.files?.[0])

@@ -1,5 +1,6 @@
 // Liest Tabellen aus CSV-Dateien oder aus Excel kopiertem Text. Reine Funktionen,
-// damit Kunden- und Katalog-Import dasselbe Fundament haben.
+// damit Kunden- und Katalog-Import dasselbe Fundament haben. Excel-Dateien
+// liest `xlsx-lesen.ts` und reicht die Zeilen an `tabelleAusZeilen` weiter.
 
 export const MAX_DATENZEILEN = 2000
 export const MAX_DATEI_BYTES = 2 * 1024 * 1024
@@ -99,10 +100,12 @@ export function tabelleLesen(text: string): Tabelle {
   const sauber = text.replace(/^﻿/, '')
   if (sauber.trim() === '') throw new TabellenFehler('Da steht nichts drin. Wähle eine Datei mit Inhalt oder füge Text ein.')
 
-  const trenner = trennerErkennen(sauber)
-  const alle = zerlegen(sauber, trenner)
-    .map((z) => z.map((c) => c.trim()))
-    .filter((z) => !leer(z))
+  return tabelleAusZeilen(zerlegen(sauber, trennerErkennen(sauber)))
+}
+
+/** Macht aus rohen Zeilen eine Tabelle: Zellen getrimmt, leere Zeilen weg, erste Zeile als Kopf, alle gleich breit. */
+export function tabelleAusZeilen(roh: string[][]): Tabelle {
+  const alle = roh.map((z) => z.map((c) => c.trim())).filter((z) => !leer(z))
   if (alle.length === 0) throw new TabellenFehler('Da steht nichts drin. Wähle eine Datei mit Inhalt oder füge Text ein.')
 
   const [kopf, ...zeilen] = alle

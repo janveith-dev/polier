@@ -42,7 +42,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Blitzangebot | Teil | Eigener Menüpunkt: Anfrage als Text, Foto oder Mail hineinwerfen, der Assistent baut das Angebot aus dem Katalog. Bisher nur aus dem Aufmaß |
 | Angebotsassistent | fehlt | Angebot im Gespräch erarbeiten, mit Katalog und Preisrecherche |
 | Visualisierung | fehlt | Vorher-Nachher-Bild aus einem Foto, teilbar per Link |
-| Kunden | steht | Import aus CSV oder aus Excel kopiertem Text mit Dublettenprüfung, Steuerschuldumkehr nach § 13b, eigene Felder, Archiv |
+| Kunden | steht | Import aus Excel (.xlsx), CSV oder aus Excel kopiertem Text mit Dublettenprüfung, Steuerschuldumkehr nach § 13b, eigene Felder, Archiv |
 | Objekte | Teil | Anlagen mit Typenschild-Erkennung. Liste, Anlegen direkt aus der Liste, Detailseite mit Aufträgen, Protokollen, Wartung und Gewährleistung, Objekttyp, Baujahr und eigene Felder stehen |
 
 ### Baustelle
@@ -68,7 +68,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Online-Zahlung | fehlt | Rechnung im Kundenportal mit Karte oder Lastschrift bezahlen (Stripe Connect) |
 | Eingangsrechnungen | Teil | Felder aus dem Beleg auslesen lassen. Erfassen von Hand mit Beleg, Kostenart oder Kategorie, Zuordnung zu Auftrag und Bestellung, geprüft und bezahlt steht |
 | Bestellungen | steht | Lieferanten, Bestellungen mit Positionen und eigener Nummer, Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot. Die Bestellung geht als fertige E-Mail an den Lieferanten: aus Polier, wenn der Mail-Zugang hinterlegt ist (der Entwurf steht danach auf „Bestellt“, die Mail an der Bestellung), sonst über das Mailprogramm |
-| Katalog | steht | Leistungen und Material mit Einkaufspreis, Aufschlag, Minuten, Lieferant und Artikelnummer, Sets aus mehreren Positionen, Import aus CSV oder aus Excel kopiertem Text (neu anlegen oder Preise aktualisieren) |
+| Katalog | steht | Leistungen und Material mit Einkaufspreis, Aufschlag, Minuten, Lieferant und Artikelnummer, Sets aus mehreren Positionen, Import aus Excel (.xlsx), CSV oder aus Excel kopiertem Text (neu anlegen oder Preise aktualisieren) |
 | Auswertung | steht | Vier Ansichten: Aufträge (Erlös, Kosten, Deckungsbeitrag und Marge je Auftrag und Zeitraum, Betriebskosten nach Kategorie), Verlauf je Monat (Umsatz, Auftragseingang, Zahlungseingang, Eingangsrechnungen, Arbeitsstunden), Kunden (Umsatz, Anteil, offen) und Stunden je Mitarbeiter (Anteil auf Aufträgen, Freigabe, Urlaub, Krankheit). CSV-Export je Ansicht |
 
 ### Service
@@ -122,7 +122,7 @@ Gleicher Umfang heißt nicht gleicher Aufbau. Der Neubau behält seine Linie:
 - Schlüssel fremder Dienste liegen nie in einer Tabelle, die der Browser lesen kann.
 - Beworben wird nur, was gebaut ist.
 - Bewertungen ohne Vorfilter: Jeder Kunde bekommt nach seiner Bewertung denselben Hinweis auf Google, egal wie viele Sterne er vergeben hat.
-- Importe lesen CSV und aus Excel kopierten Text, keine Excel-Dateien. Das spart eine große Fremdbibliothek im Browser; der Hinweis dazu steht direkt am Import.
+- Importe lesen Excel-Dateien (.xlsx), CSV und aus Excel kopierten Text. Den Excel-Leser bringt Polier selbst mit, statt eine große Fremdbibliothek in den Browser zu laden: Gelesen wird das erste sichtbare Blatt mit Inhalt, die übrigen nennt Polier beim Einlesen.
 - Ohne Netz gehen die Stempeluhr, neue Einträge ins Bautagebuch, Fotos und das Ausfüllen eines geöffneten Protokolls. Ein Protokoll läuft nicht über die Warteschlange der einzelnen Vorgänge, sondern als ein Entwurf je Protokoll auf dem Gerät: Ein Formular mit Mängelliste und zwei Unterschriften verträgt kein halbes Nachtragen. Hat sich das Protokoll auf dem Server inzwischen geändert, überschreibt Polier nichts, sondern fragt.
 - Ein neues Protokoll anzulegen braucht Netz. Dafür müssten die Vorlagen auf dem Gerät liegen; das ist der nächste Schritt, nicht dieser.
 - Eigene Felder haben einen festen Schlüssel und Typ. Umbenennen geht, ein Feld nachträglich von Text auf Zahl zu drehen nicht: So bleiben die schon erfassten Werte lesbar.
