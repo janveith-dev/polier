@@ -16,7 +16,7 @@
 create table public.mails (
   id uuid primary key default gen_random_uuid(),
   betrieb_id uuid not null references public.betriebe (id) on delete cascade,
-  anlass text check (anlass in ('anfrage', 'angebot', 'rechnung', 'mahnung', 'wartung', 'bewertung', 'bericht', 'bestellung')),
+  anlass text check (anlass in ('anfrage', 'angebot', 'rechnung', 'mahnung', 'wartung', 'bewertung', 'bericht', 'projekt', 'bestellung')),
   an text not null check (
     length(an) <= 254
     and an ~ '^[A-Za-z0-9.!#$%&''*+/=?^_`{|}~-]+@[^[:space:][:cntrl:]@<>,;:"()\[\]\\]+\.[^[:space:][:cntrl:]@<>,;:"()\[\]\\.]+$'
@@ -36,6 +36,7 @@ create table public.mails (
   angebot_id uuid,
   auftrag_id uuid,
   rechnung_id uuid,
+  bestellung_id uuid,
   erstellt_von uuid,
   erstellt_am timestamptz not null default now(),
   unique (id, betrieb_id),
@@ -44,6 +45,7 @@ create table public.mails (
   foreign key (angebot_id, betrieb_id) references public.angebote (id, betrieb_id) on delete cascade,
   foreign key (auftrag_id, betrieb_id) references public.auftraege (id, betrieb_id) on delete cascade,
   foreign key (rechnung_id, betrieb_id) references public.rechnungen (id, betrieb_id) on delete cascade,
+  foreign key (bestellung_id, betrieb_id) references public.bestellungen (id, betrieb_id) on delete cascade,
   foreign key (erstellt_von, betrieb_id) references public.mitarbeiter (id, betrieb_id) on delete set null (erstellt_von)
 );
 create index mails_betrieb_idx on public.mails (betrieb_id, erstellt_am desc);
@@ -52,6 +54,7 @@ create index mails_anfrage_idx on public.mails (anfrage_id) where anfrage_id is 
 create index mails_angebot_idx on public.mails (angebot_id) where angebot_id is not null;
 create index mails_auftrag_idx on public.mails (auftrag_id) where auftrag_id is not null;
 create index mails_rechnung_idx on public.mails (rechnung_id) where rechnung_id is not null;
+create index mails_bestellung_idx on public.mails (bestellung_id) where bestellung_id is not null;
 create index mails_erstellt_von_idx on public.mails (erstellt_von) where erstellt_von is not null;
 
 -- Das Büro liest den Postausgang. Geschrieben wird nur über die Funktionen unten.
@@ -77,7 +80,8 @@ create function public.mail_vormerken(
   p_anfrage_id uuid default null,
   p_angebot_id uuid default null,
   p_auftrag_id uuid default null,
-  p_rechnung_id uuid default null
+  p_rechnung_id uuid default null,
+  p_bestellung_id uuid default null
 )
 returns uuid
 language plpgsql security definer set search_path = ''
@@ -121,12 +125,12 @@ begin
   end if;
 
   insert into public.mails (betrieb_id, anlass, an, an_name, betreff, text, absender_name, antwort_an,
-                            kunde_id, anfrage_id, angebot_id, auftrag_id, rechnung_id, erstellt_von)
+                            kunde_id, anfrage_id, angebot_id, auftrag_id, rechnung_id, bestellung_id, erstellt_von)
   values (v_betrieb.id, p_anlass, v_an,
           nullif(trim(regexp_replace(left(coalesce(p_an_name, ''), 200), '[[:cntrl:]]+', ' ', 'g')), ''),
           v_betreff, p_text,
           trim(regexp_replace(left(v_betrieb.name, 200), '[[:cntrl:]]+', ' ', 'g')), v_antwort,
-          p_kunde_id, p_anfrage_id, p_angebot_id, p_auftrag_id, p_rechnung_id,
+          p_kunde_id, p_anfrage_id, p_angebot_id, p_auftrag_id, p_rechnung_id, p_bestellung_id,
           public.aktueller_mitarbeiter_id())
   returning id into v_id;
   return v_id;
@@ -166,7 +170,8 @@ begin
 end $$;
 
 -- Hält das Ergebnis eines Versandversuchs fest. Eine gesendete Mail steht
--- danach im Verlauf des Kunden und des Vorgangs.
+-- danach im Verlauf des Kunden und des Vorgangs. Die Bestellung an einen
+-- Lieferanten hat keinen Verlauf: Sie zeigt ihre Mails aus dieser Tabelle.
 create function public.mail_ergebnis(p_mail_id uuid, p_gesendet boolean, p_fehler text default null)
 returns void
 language plpgsql security definer set search_path = ''

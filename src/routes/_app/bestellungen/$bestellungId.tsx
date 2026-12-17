@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Check, Download, Mail, MoreHorizontal, PackageCheck, Pencil, Plus, Printer, Trash2, Undo2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { Angabe, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf, Tabelle, Td, Th } from '#/components/ui/bausteine'
+import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf, Tabelle, Td, Th } from '#/components/ui/bausteine'
 import { Auswahl, BetragEingabe, Eingabe, Feld, MengeEingabe, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
@@ -22,9 +22,13 @@ import {
 } from '#/features/einkauf/abfragen'
 import { BestellStatusBadge } from '#/features/einkauf/bestellungen-reiter'
 import { bestellCsv, bestellText, bestellwert, offeneMenge } from '#/features/einkauf/rechnen'
+import { bestellMailsAbfrage } from '#/features/mail/abfragen'
+import { MailDialog } from '#/features/mail/mail-dialog'
+import { MAIL_STAND, mailStand } from '#/features/mail/stand'
+import type { MailEingabe } from '#/features/mail/versand'
 import { dateiSpeichern } from '#/features/rechnungen/abfragen'
 import { nurBuero, useKontext } from '#/lib/kontext'
-import { anschrift, datum } from '#/lib/format'
+import { anschrift, datum, datumZeit } from '#/lib/format'
 import { euro, menge as mengeText } from '#/lib/geld'
 import { EINHEITEN } from '#/lib/status'
 
@@ -47,7 +51,8 @@ function BestellungSeite() {
   const aendern = useBestellungAendern(bestellungId)
   const loeschen = useBestellungLoeschen()
   const positionLoeschen = usePositionLoeschen()
-  const [dialog, setDialog] = useState<'angaben' | 'eingang' | 'loeschen' | 'storno' | null>(null)
+  const { data: mails = [] } = useQuery(bestellMailsAbfrage(bestellungId))
+  const [dialog, setDialog] = useState<'angaben' | 'eingang' | 'loeschen' | 'storno' | 'mail' | null>(null)
   const [position, setPosition] = useState<{ offen: boolean; position?: BestellPosition }>({ offen: false })
 
   const schreibbar = abo.schreibbar
@@ -60,21 +65,42 @@ function BestellungSeite() {
   const lieferort = auftrag ? anschrift(auftrag.objekte ?? auftrag.kunden ?? {}) : anschrift(betrieb)
 
   const ausgabe = positionen.map((p) => ({ artikelnummer: p.artikelnummer, bezeichnung: p.bezeichnung, menge: p.menge, einheit: p.einheit, ek_cents: p.ek_cents }))
-  const mailto = useMemo(() => {
-    if (!lieferant?.email) return null
-    const text = bestellText({
-      nummer: bestellung.nummer ?? '',
-      betrieb: betrieb.name,
-      kundennummer: lieferant.kundennummer,
-      liefertermin: bestellung.liefertermin ? datum(bestellung.liefertermin) : null,
-      lieferort: lieferort || null,
-      positionen: ausgabe,
-      absender: `${mitarbeiter.vorname} ${mitarbeiter.nachname}`.trim(),
-    })
-    return `mailto:${lieferant.email}?subject=${encodeURIComponent(`Bestellung ${bestellung.nummer}`)}&body=${encodeURIComponent(text)}`
+  // Die Bestellung als E-Mail an den Lieferanten. Ohne Adresse oder ohne Position gibt es keine.
+  const bestellmail = useMemo((): MailEingabe | null => {
+    if (!lieferant?.email || positionen.length === 0) return null
+    return {
+      an: lieferant.email,
+      anName: lieferant.name,
+      betreff: `Bestellung ${bestellung.nummer}`,
+      text: bestellText({
+        nummer: bestellung.nummer ?? '',
+        betrieb: betrieb.name,
+        kundennummer: lieferant.kundennummer,
+        liefertermin: bestellung.liefertermin ? datum(bestellung.liefertermin) : null,
+        lieferort: lieferort || null,
+        positionen: ausgabe,
+        absender: `${mitarbeiter.vorname} ${mitarbeiter.nachname}`.trim(),
+      }),
+      anlass: 'bestellung',
+      bestellungId,
+    }
     // ausgabe hängt nur an positionen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lieferant, bestellung, betrieb.name, lieferort, positionen, mitarbeiter])
+  }, [lieferant, bestellung, betrieb.name, lieferort, positionen, mitarbeiter, bestellungId])
+
+  /** Was Polier verschickt hat, ist bestellt: Der Entwurf rückt von selbst weiter. */
+  async function nachVersand(an: string) {
+    if (!entwurf || !schreibbar) {
+      toast.success(`Bestellung an ${an} gesendet`)
+      return
+    }
+    try {
+      await aendern.mutateAsync({ status: 'bestellt' })
+      toast.success(`Bestellung an ${an} gesendet und als bestellt markiert`)
+    } catch (e) {
+      toast.error(`Die Bestellung ist an ${an} gesendet, steht aber noch im Entwurf: ${e instanceof Error ? e.message : 'Das Markieren hat nicht geklappt.'}`)
+    }
+  }
 
   function status(neu: 'entwurf' | 'bestellt' | 'geliefert' | 'storniert', meldung: string) {
     aendern.mutate(
@@ -118,6 +144,12 @@ function BestellungSeite() {
                 Als bestellt markieren
               </Knopf>
             )}
+            {schreibbar && entwurf && bestellmail && (
+              <Knopf variante="sekundaer" onClick={() => setDialog('mail')}>
+                <Mail className="h-4 w-4" />
+                Per E-Mail bestellen
+              </Knopf>
+            )}
             {schreibbar && unterwegs && (
               <Knopf onClick={() => setDialog('eingang')}>
                 <PackageCheck className="h-4 w-4" />
@@ -131,9 +163,9 @@ function BestellungSeite() {
                 </Knopf>
               }
             >
-              {mailto && positionen.length > 0 && (
-                <MenuePunkt icon={Mail} onSelect={() => (window.location.href = mailto)}>
-                  Per E-Mail bestellen
+              {bestellmail && bestellung.status !== 'storniert' && !(schreibbar && entwurf) && (
+                <MenuePunkt icon={Mail} onSelect={() => setDialog('mail')}>
+                  {entwurf ? 'Per E-Mail bestellen' : 'Bestellung noch einmal mailen'}
                 </MenuePunkt>
               )}
               <MenuePunkt
@@ -318,6 +350,30 @@ function BestellungSeite() {
               )}
             </div>
           </Karte>
+          {mails.length > 0 && (
+            <Karte className="nicht-drucken">
+              <KartenKopf titel="E-Mails an den Lieferanten" />
+              <ul className="divide-y divide-linie">
+                {mails.map((m) => {
+                  const stand = MAIL_STAND[mailStand(m)]
+                  const von = m.mitarbeiter ? `${m.mitarbeiter.vorname} ${m.mitarbeiter.nachname}`.trim() : ''
+                  return (
+                    <li key={m.id} className="px-5 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <span className="zahl text-sm">{datumZeit(m.gesendet_am ?? m.erstellt_am)}</span>
+                        <Badge variante={stand.variante}>{stand.label}</Badge>
+                      </div>
+                      <p className="mt-0.5 text-sm text-grau">
+                        an <span className="break-all">{m.an}</span>
+                        {von && ` · ${von}`}
+                      </p>
+                      {m.status === 'fehlgeschlagen' && m.fehler && <p className="mt-1 text-sm text-fehler">{m.fehler}</p>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </Karte>
+          )}
           <Karte className="nicht-drucken">
             <KartenKopf titel="Belege" />
             <div className="px-5 py-4">
@@ -345,6 +401,13 @@ function BestellungSeite() {
       )}
       {dialog === 'eingang' && <WareneingangDialog bestellungId={bestellungId} positionen={positionen} auftrag={auftrag ? `${auftrag.nummer} ${auftrag.titel}` : null} onZu={() => setDialog(null)} />}
 
+      <MailDialog
+        vorschlag={dialog === 'mail' ? bestellmail : null}
+        titel={`Bestellung ${bestellung.nummer} mailen`}
+        hinweis={entwurf && schreibbar ? 'Danach steht die Bestellung auf „Bestellt“.' : undefined}
+        onZu={() => setDialog(null)}
+        onGesendet={nachVersand}
+      />
       <Bestaetigen
         offen={dialog === 'storno'}
         onOffen={(o) => !o && setDialog(null)}

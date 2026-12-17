@@ -8,6 +8,7 @@ import {
   platzhalterFuellen,
   standardBetreff,
   standardText,
+  startVorlage,
   verlaufText,
   whatsappLink,
   whatsappNummer,
@@ -178,8 +179,54 @@ describe('standardText', () => {
     expect(standardText('rechnung', { ...werte, datum: null }, true)).not.toContain('überweisen')
   })
 
-  it('nutzt den Link nur für Rechnungen', () => {
+  it('lässt den Link weg, wo es zum Anlass keinen fertigen Text gibt', () => {
     expect(standardText('wartung', werte)).not.toContain('polier.example')
+    expect(standardText(null, werte)).not.toContain('polier.example')
+  })
+
+  it('schickt den Link zur Bewertung, zum Abschlussbericht und zur Projektseite mit', () => {
+    const ohneDatum = { ...werte, datum: null }
+    expect(standardText('bewertung', ohneDatum)).toBe(
+      'Sehr geehrte Frau Seidel,\n\nvielen Dank für Ihren Auftrag. Wie zufrieden sind Sie mit unserer Arbeit? Ihre Rückmeldung dauert eine Minute:\n\nhttps://polier.example/portal/abc\n\nFreundliche Grüße\nKai Kett\nMalermeister Kett',
+    )
+    expect(standardText('bericht', ohneDatum)).toContain('\n\ndie Arbeiten sind abgeschlossen. Ihren Abschlussbericht finden Sie hier:\n\nhttps://polier.example/portal/abc\n\nFreundliche Grüße')
+    expect(standardText('projekt', ohneDatum)).toContain('\n\nauf dieser Seite sehen Sie jederzeit, wie es bei Ihrem Projekt steht:\n\nhttps://polier.example/portal/abc\n\n')
+  })
+
+  it('nennt dazu, bis wann der Link gilt', () => {
+    expect(standardText('bericht', werte)).toContain('polier.example/portal/abc\n\nDer Link gilt bis zum 21.07.2026.\n\nFreundliche Grüße')
+    expect(standardText('bericht', { ...werte, datum: ' ' })).not.toContain('Der Link gilt')
+  })
+
+  it('bleibt ohne Link auch bei diesen Anlässen beim leeren Entwurf', () => {
+    expect(standardText('bewertung', { ...werte, link: ' ' })).toBe('Sehr geehrte Frau Seidel,\n\n\n\nFreundliche Grüße\nKai Kett\nMalermeister Kett')
+  })
+})
+
+describe('startVorlage', () => {
+  const vorlagen = [{ id: 'a' }, { id: 'b' }]
+
+  it('beginnt mit der ersten passenden Vorlage', () => {
+    expect(startVorlage(vorlagen, 'rechnung', 'https://polier.example/portal/abc')).toBe('a')
+    expect(startVorlage(vorlagen, null, null)).toBe('a')
+    expect(startVorlage([], 'angebot', null)).toBe('')
+  })
+
+  it('beginnt ohne Vorlage, wenn es nur um einen Link geht', () => {
+    expect(startVorlage(vorlagen, 'bewertung', 'https://polier.example/bewertung/abc')).toBe('')
+    expect(startVorlage(vorlagen, 'bericht', 'https://polier.example/portal/abc')).toBe('')
+    expect(startVorlage(vorlagen, 'projekt', 'https://polier.example/portal/abc')).toBe('')
+    expect(startVorlage(vorlagen, 'projekt', ' ')).toBe('a')
+  })
+})
+
+describe('standardBetreff für Links', () => {
+  it('nennt den Anlass und, wo es hilft, den Titel', () => {
+    expect(standardBetreff('bewertung', { titel: 'Praxis streichen' })).toBe('Wie zufrieden sind Sie mit unserer Arbeit?')
+    expect(standardBetreff('bericht', { titel: 'Praxis streichen' })).toBe('Abschlussbericht: Praxis streichen')
+    expect(standardBetreff('bericht', {})).toBe('Ihr Abschlussbericht')
+    expect(standardBetreff('projekt', { titel: 'Praxis streichen' })).toBe('Ihr Projekt: Praxis streichen')
+    expect(standardBetreff('projekt', {})).toBe('Ihre Projektseite')
   })
 })
 

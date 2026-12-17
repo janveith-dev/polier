@@ -9,9 +9,9 @@ export const PLATZHALTER = {
   nummer: 'Nummer des Angebots oder der Rechnung',
   titel: 'Titel des Vorgangs',
   betrag: 'Angebotssumme oder offener Betrag der Rechnung',
-  datum: 'Angebot gültig bis, Rechnung fällig am, Wartung fällig am',
+  datum: 'Angebot gültig bis, Rechnung fällig am, Wartung fällig am, Link gültig bis',
   termin: 'Geplanter Wartungstermin mit Uhrzeit',
-  link: 'Link, unter dem der Kunde die Rechnung ansieht',
+  link: 'Link zur Seite für den Kunden: Rechnung, Bewertung, Abschlussbericht oder Projektseite',
   betrieb: 'Name deines Betriebs',
   telefon: 'Telefonnummer deines Betriebs',
   ich: 'Dein Name',
@@ -117,7 +117,20 @@ export function whatsappLink(nummer: string, text: string): string {
   return `https://wa.me/${nummer}?text=${encodeURIComponent(text)}`
 }
 
-export type NachrichtAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'wartung'
+export type NachrichtAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'wartung' | 'bewertung' | 'bericht' | 'projekt'
+
+/** Anlässe, bei denen die Nachricht nur dazu da ist, dem Kunden einen Link zu schicken. */
+const LINK_ANLASS: readonly (NachrichtAnlass | null)[] = ['bewertung', 'bericht', 'projekt']
+
+/**
+ * Mit welcher Vorlage der Entwurf beginnt: mit der ersten passenden. Geht es
+ * nur um einen Link, beginnt er ohne Vorlage, denn der fertige Text enthält
+ * den Link schon und eine allgemeine Vorlage nicht.
+ */
+export function startVorlage<T extends { id: string }>(vorlagen: readonly T[], anlass: NachrichtAnlass | null, link: string | null | undefined): string {
+  if (link?.trim() && LINK_ANLASS.includes(anlass)) return ''
+  return vorlagen[0]?.id ?? ''
+}
 
 interface Vorlage {
   art: string
@@ -142,12 +155,22 @@ export function standardBetreff(anlass: NachrichtAnlass | null, werte: Platzhalt
   if (anlass === 'rechnung') return nummer ? `Rechnung ${nummer}` : 'Ihre Rechnung'
   if (anlass === 'wartung') return titel ? `Wartung: ${titel}` : 'Ihre Wartung'
   if (anlass === 'anfrage') return titel ? `Ihre Anfrage: ${titel}` : 'Ihre Anfrage'
+  if (anlass === 'bewertung') return 'Wie zufrieden sind Sie mit unserer Arbeit?'
+  if (anlass === 'bericht') return titel ? `Abschlussbericht: ${titel}` : 'Ihr Abschlussbericht'
+  if (anlass === 'projekt') return titel ? `Ihr Projekt: ${titel}` : 'Ihre Projektseite'
   return werte.betrieb?.trim() ? `Nachricht von ${werte.betrieb.trim()}` : 'Nachricht'
 }
 
+const LINK_SATZ: Partial<Record<NachrichtAnlass, string>> = {
+  bewertung: 'vielen Dank für Ihren Auftrag. Wie zufrieden sind Sie mit unserer Arbeit? Ihre Rückmeldung dauert eine Minute:',
+  bericht: 'die Arbeiten sind abgeschlossen. Ihren Abschlussbericht finden Sie hier:',
+  projekt: 'auf dieser Seite sehen Sie jederzeit, wie es bei Ihrem Projekt steht:',
+}
+
 /**
- * Der Text, wenn keine Vorlage gewählt ist. Gibt es einen Link zur Rechnung,
- * steht er schon drin; sonst bleibt zwischen Anrede und Gruß Platz zum Schreiben.
+ * Der Text, wenn keine Vorlage gewählt ist. Gibt es einen Link (zur Rechnung,
+ * zur Bewertung, zum Abschlussbericht, zur Projektseite), steht er schon drin;
+ * sonst bleibt zwischen Anrede und Gruß Platz zum Schreiben.
  * `mitFrist`: Die Rechnung ist offen und noch nicht fällig, dann gehört die
  * Bitte um Überweisung bis zum Fälligkeitstag dazu.
  */
@@ -166,6 +189,11 @@ export function standardText(anlass: NachrichtAnlass | null, werte: PlatzhalterW
       ...(faellig && mitFrist ? [`Bitte überweisen Sie den Betrag bis zum ${faellig}.`] : []),
       gruss,
     ].join('\n\n')
+  }
+  const satz = anlass ? LINK_SATZ[anlass] : undefined
+  if (satz && link) {
+    const bis = werte.datum?.trim()
+    return [`${anrede},`, satz, link, ...(bis ? [`Der Link gilt bis zum ${bis}.`] : []), gruss].join('\n\n')
   }
   return `${anrede},\n\n\n\n${gruss}`
 }

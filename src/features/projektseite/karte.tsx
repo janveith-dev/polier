@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, ExternalLink, Link2, Send, Settings2 } from 'lucide-react'
+import { Copy, ExternalLink, Mail, Link2, Send, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Meldung } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { portalUrl } from '#/features/angebote/abfragen'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { linkLage } from '#/features/portal/abfragen'
 import { auftragProtokolleAbfrage, protokollStatus, useProtokollFreigabe } from '#/features/protokolle/abfragen'
 import { datum, datumZeit, relativ } from '#/lib/format'
@@ -14,7 +15,7 @@ import { projektLinksAbfrage, projektseiteAbfrage, useProjektseiteFreigeben } fr
 import { ProjektseiteDialog } from './einstellungen-dialog'
 
 /** Projektseite am Auftrag: anlegen, einstellen, Protokolle freigeben, Stand des Links. Nur fürs Büro. */
-export function ProjektseiteKarte({ auftragId }: { auftragId: string }) {
+export function ProjektseiteKarte({ auftragId, kundeId, titel }: { auftragId: string; kundeId: string | null; titel: string }) {
   const { abo } = useKontext()
   const schreibbar = abo.schreibbar
   const { data: seite, isPending } = useQuery(projektseiteAbfrage(auftragId))
@@ -23,6 +24,7 @@ export function ProjektseiteKarte({ auftragId }: { auftragId: string }) {
   const freigeben = useProjektseiteFreigeben(auftragId)
   const protokollFreigabe = useProtokollFreigabe()
   const [dialog, setDialog] = useState(false)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
 
   const aktiverLink = links.find((l) => linkLage(l) === 'aktiv')
   const letzter = links.at(0)
@@ -108,6 +110,16 @@ export function ProjektseiteKarte({ auftragId }: { auftragId: string }) {
                   <Copy className="h-4 w-4" />
                   Link kopieren
                 </Knopf>
+                {kundeId && (
+                  <Knopf
+                    variante="sekundaer"
+                    groesse="klein"
+                    onClick={() => setNachricht({ kundeId, anlass: 'projekt', link: portalUrl(aktiverLink.token), titel, datum: aktiverLink.gueltig_bis, verlauf: { auftrag_id: auftragId } })}
+                  >
+                    <Mail className="h-4 w-4" />
+                    Dem Kunden schreiben
+                  </Knopf>
+                )}
                 <a
                   href={`/portal/${aktiverLink.token}`}
                   target="_blank"
@@ -167,6 +179,7 @@ export function ProjektseiteKarte({ auftragId }: { auftragId: string }) {
       )}
       {/* Nur eingehängt, solange er offen ist: So startet er jedes Mal mit dem gespeicherten Stand. */}
       {dialog && seite && <ProjektseiteDialog seite={seite} offen={dialog} onOffen={setDialog} />}
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
     </Karte>
   )
 }

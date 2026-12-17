@@ -24,6 +24,7 @@ import {
   platzhalterFuellen,
   standardBetreff,
   standardText,
+  startVorlage,
   verlaufText,
   whatsappLink,
   whatsappNummer,
@@ -41,11 +42,11 @@ export interface NachrichtBezug {
   nummer?: string | null
   titel?: string | null
   betragCents?: number | null
-  /** Angebot gültig bis, Rechnung fällig am, Wartung fällig am */
+  /** Angebot gültig bis, Rechnung fällig am, Wartung fällig am, Link gültig bis */
   datum?: string | null
   /** Beginn des geplanten Termins */
   termin?: string | null
-  /** Adresse im Kundenportal, unter der der Kunde den Beleg ansieht */
+  /** Adresse der Seite für den Kunden: Rechnung im Portal, Bewertung, Abschlussbericht, Projektseite */
   link?: string | null
   verlauf?: { anfrage_id?: string | null; angebot_id?: string | null; auftrag_id?: string | null; rechnung_id?: string | null }
 }
@@ -106,8 +107,8 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
     }
   }
 
-  const [vorlageId, setVorlageId] = useState(vorlagen[0]?.id ?? '')
-  const [nachricht, setNachricht] = useState(() => ausVorlage(vorlagen[0]?.id ?? ''))
+  const [vorlageId, setVorlageId] = useState(() => startVorlage(vorlagen, bezug.anlass, bezug.link))
+  const [nachricht, setNachricht] = useState(() => ausVorlage(startVorlage(vorlagen, bezug.anlass, bezug.link)))
   const [festhalten, setFesthalten] = useState(true)
 
   // Was jetzt noch in Klammern steht und bekannt ist, hat keinen Wert bekommen.

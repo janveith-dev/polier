@@ -1,22 +1,24 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy, Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import { Meldung } from '#/components/ui/bausteine'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Auswahl, Eingabe, Feld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { kundenAuswahlAbfrage } from '#/features/kunden/abfragen'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { kopieren } from '#/lib/kopieren'
 import { kundenAuftraegeAbfrage, useBewertungAnfragen } from './abfragen'
 
-/** Bewertung anfragen: Kunde, auf Wunsch ein Auftrag. Der Link landet in der Zwischenablage. */
+/** Bewertung anfragen: Kunde, auf Wunsch ein Auftrag. Der Link landet in der Zwischenablage; von hier geht er auch gleich als Nachricht raus. */
 export function BewertungAnfrageDialog({ offen, onOffen }: { offen: boolean; onOffen: (offen: boolean) => void }) {
   const { data: kunden = [] } = useQuery(kundenAuswahlAbfrage)
   const [kundeId, setKundeId] = useState('')
   const [auftragId, setAuftragId] = useState('')
   const [link, setLink] = useState<string | null>(null)
   const [kopiert, setKopiert] = useState(false)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
   const auftraege = useQuery(kundenAuftraegeAbfrage(kundeId || null))
   const anfragen = useBewertungAnfragen()
 
@@ -29,6 +31,13 @@ export function BewertungAnfrageDialog({ offen, onOffen }: { offen: boolean; onO
       setKopiert(false)
       anfragen.reset()
     }
+  }
+
+  // Die Nachricht übernimmt: Dieser Dialog geht zu, der Entwurf mit dem Link auf.
+  function schreiben() {
+    if (!link) return
+    setNachricht({ kundeId, anlass: 'bewertung', link, titel: auftraege.data?.find((a) => a.id === auftragId)?.titel, verlauf: { auftrag_id: auftragId || null } })
+    schliessen(false)
   }
 
   function absenden(e: React.FormEvent) {
@@ -49,7 +58,8 @@ export function BewertungAnfrageDialog({ offen, onOffen }: { offen: boolean; onO
   }
 
   return (
-    <Dialog offen={offen} onOffen={schliessen} titel="Bewertung anfragen" beschreibung="Der Kunde bekommt einen Link, ohne Konto. Du schickst ihn selbst per Mail, SMS oder Messenger." breite="schmal">
+    <>
+    <Dialog offen={offen} onOffen={schliessen} titel="Bewertung anfragen" beschreibung="Der Kunde bekommt einen Link, ohne Konto. Du schickst ihn per E-Mail oder Messenger." breite="schmal">
       {link ? (
         <div className="flex flex-col gap-3">
           <Meldung variante="erfolg">
@@ -69,7 +79,13 @@ export function BewertungAnfrageDialog({ offen, onOffen }: { offen: boolean; onO
               {kopiert ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               Noch einmal kopieren
             </Knopf>
-            <Knopf onClick={() => schliessen(false)}>Fertig</Knopf>
+            <Knopf variante="sekundaer" onClick={() => schliessen(false)}>
+              Fertig
+            </Knopf>
+            <Knopf onClick={schreiben}>
+              <Mail className="h-4 w-4" />
+              Dem Kunden schreiben
+            </Knopf>
           </DialogAktionen>
         </div>
       ) : (
@@ -118,5 +134,7 @@ export function BewertungAnfrageDialog({ offen, onOffen }: { offen: boolean; onO
         </form>
       )}
     </Dialog>
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
+    </>
   )
 }

@@ -7,6 +7,7 @@ import { Angabe, Badge, Karte, KartenKopf, Menue, MenuePunkt, MenueTrenner, Seit
 import { Knopf } from '#/components/ui/knopf'
 import { Bestaetigen } from '#/components/ui/dialog'
 import { AbschlussberichtKarte } from '#/features/abschlussbericht/karte'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { ProjektseiteKarte } from '#/features/projektseite/karte'
 import { AuftragDialog } from '#/features/auftraege/auftrag-dialog'
 import { auftragAbfrage, einsatzort, kartenLink, useAuftragAendern, type AuftragStatus } from '#/features/auftraege/abfragen'
@@ -44,6 +45,7 @@ function AuftragSeite() {
   const bewertungAnfragen = useBewertungAnfragen()
   const [bearbeiten, setBearbeiten] = useState(false)
   const [stornieren, setStornieren] = useState(false)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
 
   const ort = einsatzort(auftrag)
   const telefon = [auftrag.kunden?.mobil, auftrag.kunden?.telefon].filter((nr): nr is string => Boolean(nr))
@@ -137,7 +139,11 @@ function AuftragSeite() {
                       bewertungAnfragen.mutate(
                         { kundeId: auftrag.kunde_id, auftragId },
                         {
-                          onSuccess: async (url) => ((await kopieren(url)) ? toast.success('Link zur Bewertung kopiert') : toast.error('Der Link ließ sich nicht kopieren. Du findest ihn unter Bewertungen.')),
+                          // Der Link liegt in der Zwischenablage, und der Entwurf an den Kunden geht gleich auf.
+                          onSuccess: async (url) => {
+                            setNachricht({ kundeId: auftrag.kunde_id, anlass: 'bewertung', link: url, titel: auftrag.titel, verlauf: { auftrag_id: auftragId } })
+                            if (await kopieren(url)) toast.success('Link zur Bewertung kopiert')
+                          },
                           onError: (e) => toast.error(e.message),
                         },
                       )
@@ -241,13 +247,14 @@ function AuftragSeite() {
           <TermineKarte auftragId={auftragId} />
           <ZeitenKarte auftragId={auftragId} />
           <AbnahmeKarte auftrag={auftrag} />
-          {buero && <ProjektseiteKarte auftragId={auftragId} />}
-          {buero && <AbschlussberichtKarte auftragId={auftragId} />}
+          {buero && <ProjektseiteKarte auftragId={auftragId} kundeId={auftrag.kunde_id} titel={auftrag.titel} />}
+          {buero && <AbschlussberichtKarte auftragId={auftragId} kundeId={auftrag.kunde_id} titel={auftrag.titel} />}
           {buero && <Verlauf bezug={{ auftrag_id: auftragId }} weitere={{ kunde_id: auftrag.kunde_id }} />}
         </div>
       </div>
 
       {buero && <AuftragDialog offen={bearbeiten} onOffen={setBearbeiten} auftrag={auftrag} />}
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
       <Bestaetigen
         offen={stornieren}
         onOffen={setStornieren}

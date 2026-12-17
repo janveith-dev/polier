@@ -22,6 +22,21 @@ export const postausgangAbfrage = queryOptions({
     ),
 })
 
+/** Die Mails zu einer Bestellung, neueste zuerst. Der Schlüssel hängt am Postausgang, damit ein Versand beide auffrischt. */
+export const bestellMailsAbfrage = (bestellungId: string) =>
+  queryOptions({
+    queryKey: ['mail', 'postausgang', 'bestellung', bestellungId],
+    queryFn: async () =>
+      daten(
+        await supabase
+          .from('mails')
+          .select('id, an, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, mitarbeiter(vorname, nachname)')
+          .eq('bestellung_id', bestellungId)
+          .order('erstellt_am', { ascending: false })
+          .limit(20),
+      ),
+  })
+
 export type PostausgangMail = Awaited<ReturnType<NonNullable<typeof postausgangAbfrage.queryFn>>>[number]
 
 function useNachVersand() {

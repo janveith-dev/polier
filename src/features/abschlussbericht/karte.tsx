@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, ExternalLink, FileCheck2, Pencil, Plus, Send } from 'lucide-react'
+import { Copy, ExternalLink, Mail, FileCheck2, Pencil, Plus, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Meldung } from '#/components/ui/bausteine'
 import { Knopf } from '#/components/ui/knopf'
 import { portalUrl } from '#/features/angebote/abfragen'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { linkLage } from '#/features/portal/abfragen'
 import { datum, datumZeit, relativ } from '#/lib/format'
 import { kopieren } from '#/lib/kopieren'
@@ -13,13 +14,14 @@ import { berichtAbfrage, berichtLinksAbfrage, fotosLesen, useBerichtFreigeben } 
 import { BerichtDialog } from './bericht-dialog'
 
 /** Abschlussbericht am Auftrag: schreiben, freigeben, Stand des Links. Nur fürs Büro. */
-export function AbschlussberichtKarte({ auftragId }: { auftragId: string }) {
+export function AbschlussberichtKarte({ auftragId, kundeId, titel }: { auftragId: string; kundeId: string | null; titel: string }) {
   const { abo } = useKontext()
   const schreibbar = abo.schreibbar
   const { data: bericht, isPending } = useQuery(berichtAbfrage(auftragId))
   const { data: links = [] } = useQuery(berichtLinksAbfrage(auftragId))
   const freigeben = useBerichtFreigeben(auftragId)
   const [dialog, setDialog] = useState(false)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
 
   const aktiverLink = links.find((l) => linkLage(l) === 'aktiv')
   const letzter = links[0]
@@ -86,6 +88,16 @@ export function AbschlussberichtKarte({ auftragId }: { auftragId: string }) {
                   <Copy className="h-4 w-4" />
                   Link kopieren
                 </Knopf>
+                {kundeId && (
+                  <Knopf
+                    variante="sekundaer"
+                    groesse="klein"
+                    onClick={() => setNachricht({ kundeId, anlass: 'bericht', link: portalUrl(aktiverLink.token), titel, datum: aktiverLink.gueltig_bis, verlauf: { auftrag_id: auftragId } })}
+                  >
+                    <Mail className="h-4 w-4" />
+                    Dem Kunden schreiben
+                  </Knopf>
+                )}
                 <a
                   href={`/portal/${aktiverLink.token}`}
                   target="_blank"
@@ -119,6 +131,7 @@ export function AbschlussberichtKarte({ auftragId }: { auftragId: string }) {
       )}
       {/* Nur eingehängt, solange er offen ist. Ein Schlüssel aus dem Stand würde ihn nach dem Speichern neu aufbauen: Er bliebe dann offen. */}
       {dialog && <BerichtDialog auftragId={auftragId} bericht={bericht ?? null} offen={dialog} onOffen={setDialog} />}
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
     </Karte>
   )
 }

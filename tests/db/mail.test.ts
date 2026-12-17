@@ -228,6 +228,35 @@ describe('Abholen und Ergebnis', () => {
     expect(nachher[0].anzahl).toBe(vorher[0].anzahl)
   })
 
+  it('hängt die Bestellmail an die Bestellung und lässt den Verlauf in Ruhe', async () => {
+    const lieferant = await kett.client.from('lieferanten').insert({ name: 'Farben Großhandel Süd' }).select('id').single()
+    const bestellung = await kett.client.from('bestellungen').insert({ lieferant_id: lieferant.data!.id }).select('id').single()
+    expect(bestellung.error).toBeNull()
+    const bestellungId = bestellung.data!.id
+
+    // Die Bestellung eines anderen Betriebs lässt sich nicht anhängen.
+    expect((await fremd.client.rpc('mail_vormerken', { ...mail, p_bestellung_id: bestellungId })).error).not.toBeNull()
+
+    const vorher = await sql<{ anzahl: string }>('select count(*) as anzahl from public.aktivitaeten where betrieb_id = $1', [kett.betriebId])
+    const id = await vormerken(kett, { p_an: 'bestellung@grosshandel.example', p_anlass: 'bestellung', p_bestellung_id: bestellungId })
+    await kett.client.rpc('mail_abholen', { p_mail_id: id })
+    expect((await kett.client.rpc('mail_ergebnis', { p_mail_id: id, p_gesendet: true })).error).toBeNull()
+
+    const { data } = await kett.client.from('mails').select('id, status, anlass').eq('bestellung_id', bestellungId)
+    expect(data).toEqual([{ id, status: 'gesendet', anlass: 'bestellung' }])
+    const nachher = await sql<{ anzahl: string }>('select count(*) as anzahl from public.aktivitaeten where betrieb_id = $1', [kett.betriebId])
+    expect(nachher[0].anzahl).toBe(vorher[0].anzahl)
+
+    // Mit der Bestellung verschwinden ihre Mails.
+    expect((await kett.client.from('bestellungen').delete().eq('id', bestellungId)).error).toBeNull()
+    expect(await zeile(id)).toBeUndefined()
+  })
+
+  it('kennt nur die Anlässe, zu denen Polier schreibt', async () => {
+    await expect(vormerken(kett, { p_anlass: 'projekt' })).resolves.toEqual(expect.any(String))
+    expect((await kett.client.rpc('mail_vormerken', { ...mail, p_anlass: 'werbung' })).error).not.toBeNull()
+  })
+
   it('lässt den Monteur weder abholen noch melden', async () => {
     const id = await vormerken(kett)
     expect(fehlerVon(await monteur.client.rpc('mail_abholen', { p_mail_id: id }))).toBe('Keine Berechtigung.')

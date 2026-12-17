@@ -8,7 +8,7 @@ import type { Database } from '#/lib/datenbank.typen'
 
 type Client = SupabaseClient<Database>
 
-export type MailAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'mahnung' | 'wartung' | 'bewertung' | 'bericht' | 'bestellung'
+export type MailAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'mahnung' | 'wartung' | 'bewertung' | 'bericht' | 'projekt' | 'bestellung'
 
 export interface MailEingabe {
   an: string
@@ -21,6 +21,8 @@ export interface MailEingabe {
   angebotId?: string | null
   auftragId?: string | null
   rechnungId?: string | null
+  /** Bestellung an einen Lieferanten. Sie hat keinen Verlauf und zeigt ihre Mails selbst. */
+  bestellungId?: string | null
 }
 
 /** Was die Serverfunktion zu einem Versandversuch meldet. */
@@ -74,6 +76,7 @@ export async function mailSenden(client: Client, eingabe: MailEingabe): Promise<
     p_angebot_id: eingabe.angebotId ?? undefined,
     p_auftrag_id: eingabe.auftragId ?? undefined,
     p_rechnung_id: eingabe.rechnungId ?? undefined,
+    p_bestellung_id: eingabe.bestellungId ?? undefined,
   })
   if (error) throw new Error(error.message)
   return { id, ...(await mailUebergeben(client, id)) }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, ExternalLink, MoreHorizontal, Star, Trash2, Undo2 } from 'lucide-react'
+import { Copy, ExternalLink, Mail, MoreHorizontal, Star, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Laden, Leer, Menue, MenuePunkt, Meldung, Seitenkopf, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Bestaetigen } from '#/components/ui/dialog'
@@ -18,6 +18,7 @@ import {
 import { durchschnittText, kennzahlen } from '#/features/bewertungen/rechnen'
 import { Sterne } from '#/features/bewertungen/sterne'
 import { useBetriebSpeichern } from '#/features/einstellungen/abfragen'
+import { NachrichtDialog, type NachrichtBezug } from '#/features/nachrichten/nachricht-dialog'
 import { googleAdresseErlaubt } from '#/features/portal/adressen'
 import { cn } from '#/lib/cn'
 import { datum } from '#/lib/format'
@@ -49,6 +50,7 @@ function Bewertungen() {
   const loeschen = useBewertungLoeschen()
   const [anfrage, setAnfrage] = useState(false)
   const [zuLoeschen, setZuLoeschen] = useState<BewertungZeile | null>(null)
+  const [nachricht, setNachricht] = useState<NachrichtBezug | null>(null)
 
   const k = useMemo(() => kennzahlen(zeilen), [zeilen])
   const hoechste = Math.max(1, ...k.verteilung.map((v) => v.anzahl))
@@ -101,6 +103,14 @@ function Bewertungen() {
         {offen && token && (
           <MenuePunkt icon={Copy} onSelect={() => void linkKopieren(token)}>
             Link kopieren
+          </MenuePunkt>
+        )}
+        {offen && token && (
+          <MenuePunkt
+            icon={Mail}
+            onSelect={() => setNachricht({ kundeId: z.kunde_id, anlass: 'bewertung', link: bewertungsLink(token), titel: z.auftraege?.titel, verlauf: { auftrag_id: z.auftrag_id } })}
+          >
+            Dem Kunden schreiben
           </MenuePunkt>
         )}
         {offen && schreibbar && (
@@ -221,6 +231,7 @@ function Bewertungen() {
       </Karte>
 
       <BewertungAnfrageDialog offen={anfrage} onOffen={setAnfrage} />
+      <NachrichtDialog bezug={nachricht} onZu={() => setNachricht(null)} />
       <Bestaetigen
         offen={zuLoeschen !== null}
         onOffen={(offen) => !offen && setZuLoeschen(null)}
