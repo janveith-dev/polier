@@ -1,6 +1,6 @@
-// Nachrichten an Kunden aus Vorlagen. Polier verschickt nichts selbst: Der
-// fertige Text geht an das Mailprogramm oder an WhatsApp auf dem Gerät, dort
-// wird abgeschickt.
+// Nachrichten an Kunden aus Vorlagen. Der fertige Text geht an das
+// Mailprogramm oder an WhatsApp auf dem Gerät. Ist der Mailversand
+// eingerichtet, verschickt Polier die E-Mail auch selbst (features/mail).
 
 /** Was in einer Vorlage in geschweiften Klammern stehen darf, mit Erklärung für die Verwaltung. */
 export const PLATZHALTER = {
@@ -11,6 +11,7 @@ export const PLATZHALTER = {
   betrag: 'Angebotssumme oder offener Betrag der Rechnung',
   datum: 'Angebot gültig bis, Rechnung fällig am, Wartung fällig am',
   termin: 'Geplanter Wartungstermin mit Uhrzeit',
+  link: 'Link, unter dem der Kunde die Rechnung ansieht',
   betrieb: 'Name deines Betriebs',
   telefon: 'Telefonnummer deines Betriebs',
   ich: 'Dein Name',
@@ -142,6 +143,31 @@ export function standardBetreff(anlass: NachrichtAnlass | null, werte: Platzhalt
   if (anlass === 'wartung') return titel ? `Wartung: ${titel}` : 'Ihre Wartung'
   if (anlass === 'anfrage') return titel ? `Ihre Anfrage: ${titel}` : 'Ihre Anfrage'
   return werte.betrieb?.trim() ? `Nachricht von ${werte.betrieb.trim()}` : 'Nachricht'
+}
+
+/**
+ * Der Text, wenn keine Vorlage gewählt ist. Gibt es einen Link zur Rechnung,
+ * steht er schon drin; sonst bleibt zwischen Anrede und Gruß Platz zum Schreiben.
+ * `mitFrist`: Die Rechnung ist offen und noch nicht fällig, dann gehört die
+ * Bitte um Überweisung bis zum Fälligkeitstag dazu.
+ */
+export function standardText(anlass: NachrichtAnlass | null, werte: PlatzhalterWerte, mitFrist = false): string {
+  const gruss = ['Freundliche Grüße', werte.ich?.trim(), werte.betrieb?.trim()].filter(Boolean).join('\n')
+  const anrede = werte.anrede?.trim() || 'Guten Tag'
+  const link = werte.link?.trim()
+  if (anlass === 'rechnung' && link) {
+    const nummer = werte.nummer?.trim()
+    const betrag = werte.betrag?.trim()
+    const faellig = werte.datum?.trim()
+    return [
+      `${anrede},`,
+      `${nummer ? `Ihre Rechnung ${nummer}` : 'Ihre Rechnung'}${betrag ? ` über ${betrag}` : ''} können Sie hier ansehen und ausdrucken:`,
+      link,
+      ...(faellig && mitFrist ? [`Bitte überweisen Sie den Betrag bis zum ${faellig}.`] : []),
+      gruss,
+    ].join('\n\n')
+  }
+  return `${anrede},\n\n\n\n${gruss}`
 }
 
 const VERLAUF_LAENGE = 1500

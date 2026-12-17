@@ -70,7 +70,8 @@ function RechnungSeite() {
   const [zahlungWeg, setZahlungWeg] = useState<string | null>(null)
   const [stornoGrund, setStornoGrund] = useState('')
   const [wiedervorlage, setWiedervorlage] = useState(false)
-  const [nachricht, setNachricht] = useState(false)
+  // Der Link fürs Kundenportal gehört in die Nachricht; null, wenn es noch keinen gibt (Entwurf).
+  const [nachricht, setNachricht] = useState<{ link: string | null } | null>(null)
 
   const status = RECHNUNG_STATUS[rechnung.status]
   const ueberfaellig = istUeberfaellig(rechnung)
@@ -169,6 +170,17 @@ function RechnungSeite() {
     mutationFn: async () => daten(await supabase.rpc('rechnung_portal_link', { p_rechnung_id: rechnungId })),
     onSuccess: (token) => void navigator.clipboard.writeText(portalUrl(token)).then(() => toast.success('Link zum Kundenportal kopiert')),
     onError: (e) => toast.error(e.message),
+  })
+
+  // Vor dem Schreiben den Link holen, damit er in der Nachricht stehen kann.
+  const nachrichtOeffnen = useMutation({
+    mutationFn: async () => {
+      if (entwurf) return null
+      const { data, error } = await supabase.rpc('rechnung_portal_link', { p_rechnung_id: rechnungId })
+      return error ? null : portalUrl(data)
+    },
+    onSuccess: (link) => setNachricht({ link }),
+    onError: () => setNachricht({ link: null }),
   })
 
   const xmlDaten = entwurf ? null : erechnungDaten(rechnung, positionen, `${mitarbeiter.vorname} ${mitarbeiter.nachname}`)
@@ -278,7 +290,7 @@ function RechnungSeite() {
                 )}
                 {abo.schreibbar && rechnung.status !== 'storniert' && (
                   <>
-                    <MenuePunkt icon={Send} onSelect={() => setNachricht(true)}>
+                    <MenuePunkt icon={Send} onSelect={() => nachrichtOeffnen.mutate()}>
                       Nachricht an den Kunden
                     </MenuePunkt>
                     <MenuePunkt icon={ListChecks} onSelect={() => setWiedervorlage(true)}>
@@ -612,12 +624,14 @@ function RechnungSeite() {
                 nummer: rechnung.nummer,
                 titel: rechnung.titel,
                 betragCents: zahlbar ? offen : forderung,
-                datum: rechnung.faellig_am,
+                // Eine bezahlte Rechnung hat keine Frist mehr, die in eine Nachricht gehört.
+                datum: zahlbar ? rechnung.faellig_am : null,
+                link: nachricht.link,
                 verlauf: { rechnung_id: rechnungId, auftrag_id: rechnung.auftrag_id },
               }
             : null
         }
-        onZu={() => setNachricht(false)}
+        onZu={() => setNachricht(null)}
       />
     </>
   )

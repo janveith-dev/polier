@@ -7,6 +7,7 @@ import {
   passendeVorlagen,
   platzhalterFuellen,
   standardBetreff,
+  standardText,
   verlaufText,
   whatsappLink,
   whatsappNummer,
@@ -154,6 +155,31 @@ describe('standardBetreff', () => {
     expect(standardBetreff('anfrage', {})).toBe('Ihre Anfrage')
     expect(standardBetreff(null, { betrieb: 'Malermeister Kett' })).toBe('Nachricht von Malermeister Kett')
     expect(standardBetreff(null, {})).toBe('Nachricht')
+  })
+})
+
+describe('standardText', () => {
+  const werte = { anrede: 'Sehr geehrte Frau Seidel', nummer: 'RE-2026-0001', betrag: '3.298,68 €', datum: '21.07.2026', ich: 'Kai Kett', betrieb: 'Malermeister Kett', link: 'https://polier.example/portal/abc' }
+
+  it('lässt ohne Link Platz zum Schreiben', () => {
+    expect(standardText('rechnung', { ...werte, link: null })).toBe('Sehr geehrte Frau Seidel,\n\n\n\nFreundliche Grüße\nKai Kett\nMalermeister Kett')
+    expect(standardText(null, {})).toBe('Guten Tag,\n\n\n\nFreundliche Grüße')
+  })
+
+  it('stellt bei der Rechnung den Link in den Text', () => {
+    expect(standardText('rechnung', werte)).toBe(
+      'Sehr geehrte Frau Seidel,\n\nIhre Rechnung RE-2026-0001 über 3.298,68 € können Sie hier ansehen und ausdrucken:\n\nhttps://polier.example/portal/abc\n\nFreundliche Grüße\nKai Kett\nMalermeister Kett',
+    )
+  })
+
+  it('bittet nur dann um Überweisung bis zum Fälligkeitstag, wenn die Frist noch läuft', () => {
+    expect(standardText('rechnung', werte, true)).toContain('\n\nBitte überweisen Sie den Betrag bis zum 21.07.2026.\n\n')
+    expect(standardText('rechnung', werte)).not.toContain('überweisen')
+    expect(standardText('rechnung', { ...werte, datum: null }, true)).not.toContain('überweisen')
+  })
+
+  it('nutzt den Link nur für Rechnungen', () => {
+    expect(standardText('wartung', werte)).not.toContain('polier.example')
   })
 })
 

@@ -16,7 +16,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Einkauf | Lieferanten, Bestellungen mit Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot |
 | Kaufmännisch | Rechnung, Abschlag, Teil- und Schlussrechnung, Gutschrift, Storno, Festschreibung mit fortlaufender Nummer, Skonto, Sicherheitseinbehalt, Lohnanteil nach § 35a, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel. Offene Posten nach Alter, Kontoauszug als CSV einlesen und Zahlungen zuordnen. Eingangsrechnungen mit Beleg |
 | Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung in vier Ansichten: Aufträge mit Deckungsbeitrag, Marge und Betriebskosten, Verlauf je Monat, Umsatz je Kunde, Stunden je Mitarbeiter; CSV-Export je Ansicht |
-| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp, Bewertungen, Online-Termine mit Terminarten |
+| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp (mit Mail-Zugang verschickt Polier die E-Mail selbst), Bewertungen, Online-Termine mit Terminarten |
 | Übersicht | Dashboard als Startseite für alle Rollen mit den Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr und Kacheln zum Ein- und Ausblenden. Suche über alles (⌘K) |
 | Öffentlich | Landing, Funktionsseite, Seite für Maler und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
 
@@ -27,7 +27,7 @@ Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der
 - **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild, Regeln und Freigaben: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
 - **Ganze Bereiche**: Posteingang, Visualisierung.
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
-- **E-Mail**: Polier verschickt und empfängt keine Mails. Angebote, Projektseiten, Bewertungsanfragen und Abschlussberichte gehen als Link über das eigene Mailprogramm raus, Online-Termine kommen ohne Bestätigungsmail.
+- **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen und das Angebot selbst; ohne Zugang öffnet sich wie bisher das Mailprogramm. Es fehlen: Mails ohne Anstoß (Terminbestätigung, Erinnerungen, Testende), Abschlussbericht, Bewertungsanfrage und Bestellung per Mail, Anhänge, Rückläufer. Polier empfängt keine Mails.
 - **Bank und Buchhaltung**: kein automatischer Bankabruf, keine Übertragung an Lexware Office. Kontoauszug als CSV, DATEV-Export und XRechnung stehen. Eingangsrechnungen werden von Hand erfasst, Belege liest noch niemand aus.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
 - **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Der Anschluss für Laser-Entfernungsmesser fehlt.
@@ -71,6 +71,12 @@ pnpm db:demo
 pnpm dev
 ```
 
+```bash
+pnpm funktionen
+```
+
+startet die Serverfunktionen (bisher `mail-senden`). Ihre Mails landen im Mailpit der lokalen Supabase unter http://127.0.0.1:54324; ins Internet geht nichts. Ohne diesen Befehl bietet die App kein „Senden" an und öffnet stattdessen das Mailprogramm.
+
 Die App läuft auf http://localhost:3000. `pnpm db:demo` legt den Betrieb „Malermeister Kett" an und nennt am Ende die drei Konten (Inhaber, Büro, Monteur) samt Passwort und einen Portal-Link.
 
 ## Gehostetes Supabase-Projekt
@@ -92,6 +98,8 @@ Was nicht in den Migrationen steckt und im Supabase-Dashboard eingestellt wird:
 - **Authentication, URL Configuration**: Site URL und Redirect URLs auf die Adresse der App. Sonst führen die Links in Bestätigungs- und Passwort-Mails ins Leere.
 - **Authentication, SMTP**: eigener Mailversand. Ohne ihn verschickt Supabase Mails nur an Mitglieder der eigenen Organisation, neue Kunden können sich dann nicht registrieren.
 - **Authentication, Passwörter**: Mindestlänge 10 wie lokal.
+- **Edge Functions**: `supabase functions deploy mail-senden` bringt die Serverfunktion ins Projekt.
+- **Edge Functions, Secrets** für den Mailversand: `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` (465 oder 2525; 25 und 587 sind dort gesperrt), `MAIL_SMTP_SICHERHEIT` (`tls` bei 465, sonst `starttls`), `MAIL_SMTP_NUTZER`, `MAIL_SMTP_PASSWORT`, `MAIL_ABSENDER` (Adresse, deren Domain beim Mail-Dienst freigegeben ist). Solange `MAIL_SMTP_HOST` oder `MAIL_ABSENDER` fehlt, meldet die Funktion „nicht bereit" und die App bietet kein „Senden" an.
 - **Edge Functions, Secrets**: `ANTHROPIC_API_KEY` für den Assistenten, sobald es ihn gibt.
 
 `pnpm db:demo` verweigert alles außer der lokalen Datenbank: Die Demo-Konten haben ein bekanntes Passwort.
@@ -103,9 +111,11 @@ Was nicht in den Migrationen steckt und im Supabase-Dashboard eingestellt wird:
 | `pnpm dev` | Entwicklungsserver |
 | `pnpm build` | Produktions-Build für Cloudflare Workers |
 | `pnpm typecheck` | Typprüfung |
-| `pnpm test` | alle Tests (die Integrationstests brauchen die lokale Supabase) |
+| `pnpm test` | alle Tests (brauchen die lokale Supabase und die Serverfunktionen) |
 | `pnpm test:unit` | nur Fachlogik ohne Datenbank: Rechenkern, Exporte, Kontoauszug, Nachkalkulation, Importe, Dashboard, Design-Tokens |
 | `pnpm test:db` | nur Integrationstests: Mandantentrennung, Rollen, Lesemodus, Kernkette, Einkauf und Kosten, Kundenseiten, Zeiten und Berichte, Belege, Stammdaten |
+| `pnpm test:funktionen` | Durchlauf mit Serverfunktionen: Mail vormerken, verschicken, im lokalen Postfach nachlesen (braucht `pnpm funktionen`) |
+| `pnpm funktionen` | Serverfunktionen lokal starten, Mails gehen ins Mailpit |
 | `pnpm db:reset` | Datenbank neu aus den Migrationen aufbauen |
 | `pnpm db:types` | TypeScript-Typen aus dem Schema erzeugen |
 | `pnpm db:demo` | Demo-Betrieb anlegen (nur lokal) |
@@ -120,7 +130,9 @@ src/
   lib/             Supabase-Client, Kontext und Rollen, Rechenkern (geld.ts), Formate, Farbwerte
 supabase/
   migrations/      das Schema, je Fachgebiet eine Datei
+  functions/       Serverfunktionen (Deno), ohne fremde Pakete
 tests/db/          Integrationstests gegen die lokale Supabase
+tests/funktionen/  Durchläufe mit Serverfunktionen und lokalem Postfach
 scripts/           Demo-Daten, Beispiel-XRechnungen
 ```
 

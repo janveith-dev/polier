@@ -38,7 +38,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | --- | --- | --- |
 | Posteingang | fehlt | Eingehende Mails an die Betriebsadresse, Einordnung nach Art und Dringlichkeit, Vorschlag: Anfrage anlegen, Antwort entwerfen |
 | Pipeline | steht | Nichts Wesentliches. Brett mit Wert und Wahrscheinlichkeit je Anfrage (eigene Einschätzung oder Richtwert der Stufe), gewichtete Summen, Nachricht aus Vorlage auch an Kontakte ohne Kundenakte, Verlauf mit Notiz, Anruf, Mail und WhatsApp. Mit dem Versand oder der Annahme eines Angebots entsteht die Anfrage von selbst, ihr Wert folgt der Angebotssumme |
-| Angebote | Teil | Versand per Mail, Texte verbessern lassen. Kalkulation je Position (Einkauf, Aufschlag, Minuten), Alternativ- und Bedarfspositionen, Unterpositionen, Sets, Rabatt je Position und Nachlass aufs Angebot, Textbausteine, Vorlagen, Kopie und Papierkorb stehen |
+| Angebote | Teil | Texte verbessern lassen. Versand per Mail aus Polier, sobald der Mail-Zugang hinterlegt ist; bis dahin Mailprogramm oder WhatsApp. Kalkulation je Position (Einkauf, Aufschlag, Minuten), Alternativ- und Bedarfspositionen, Unterpositionen, Sets, Rabatt je Position und Nachlass aufs Angebot, Textbausteine, Vorlagen, Kopie und Papierkorb stehen |
 | Blitzangebot | Teil | Eigener Menüpunkt: Anfrage als Text, Foto oder Mail hineinwerfen, der Assistent baut das Angebot aus dem Katalog. Bisher nur aus dem Aufmaß |
 | Angebotsassistent | fehlt | Angebot im Gespräch erarbeiten, mit Katalog und Preisrecherche |
 | Visualisierung | fehlt | Vorher-Nachher-Bild aus einem Foto, teilbar per Link |
@@ -77,7 +77,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | --- | --- | --- |
 | Wartung | steht | Verträge mit Fälligkeit, Anlagen. Der Termin wird aus dem Vertrag in die Plantafel gelegt; beim Erledigen hängen Termin, Protokoll und Auftrag an der Wartung. Wiedervorlage und Nachricht an den Kunden gehen aus dem Vertrag. Die Erinnerung an den Kunden verschickt der Betrieb selbst, bis der Mailversand steht |
 | Gewährleistung | steht | Eigener Menüpunkt mit Ampel, Fristen aus der Abnahme und von Hand für Arbeiten ohne Auftrag |
-| Nachfassen | steht | Wiedervorlagen zu Angebot, Anfrage, Auftrag, Rechnung und Wartung. Nachricht aus Vorlage mit Platzhaltern: Polier füllt den Text und öffnet das Mailprogramm oder WhatsApp, abgeschickt wird dort. Auf Wunsch steht die Nachricht danach im Verlauf |
+| Nachfassen | steht | Wiedervorlagen zu Angebot, Anfrage, Auftrag, Rechnung und Wartung. Nachricht aus Vorlage mit Platzhaltern: Polier füllt den Text und öffnet das Mailprogramm oder WhatsApp. Mit hinterlegtem Mail-Zugang verschickt Polier die E-Mail selbst, bei Rechnungen mit dem Link zum Kundenportal; was Polier verschickt, steht immer im Verlauf |
 | Bewertungen | steht | Anfrage nach dem Auftrag per Link, Sterne und Rückmeldung auf einer Seite ohne Anmeldung, danach der Weg zu Google. Den Link verschickt der Betrieb selbst, bis der Mailversand steht |
 | Online-Termine | Teil | Bestätigung und Erinnerung per Mail. Öffentliche Buchungsseite je Betrieb, Terminarten mit Dauer und Puffer, freie Zeiten aus Wochenplan und Plantafel, Termin ansehen und absagen per Link, auf Wunsch entsteht gleich eine Anfrage |
 | Kundenlinks | steht | Links auf Angebot, Rechnung, Projektseite, Abschlussbericht und Bewertung mit Ablauf, Zugriffen, Sperren und Verlängern. Die Projektseite zeigt dem Kunden Stand, kommende Einsätze, freigegebene Protokolle und auf Wunsch die Belege, die er schon bekommen hat |
@@ -91,7 +91,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Einstellungen | Teil | Reiter für Assistent, Bankabruf, Buchhaltung, Zahlungen. Betrieb mit Vorgaben für Skonto und Texte, Mitarbeiter, Kostensätze, Nummernkreise, Textbausteine und eigene Felder stehen. Bewertungen und Terminbuchung stellt der Betrieb auf den jeweiligen Seiten ein |
 | Der Polier (Assistent) | fehlt | Gespräch mit Blick auf die offene Seite, Werkzeuge zum Nachschlagen und Anlegen, Verlauf, Spracheingabe |
 | Abo | Teil | Stripe: Bezahlung, Plätze für Büro und Monteure, Mails zum Testende. Test und Lesemodus stehen |
-| Mailversand | fehlt | Angebot, Kundenlink, Abschlussbericht, Terminbestätigung, Testende |
+| Mailversand | Teil | Mails, die niemand anstößt: Terminbestätigung und Erinnerung, Wartungserinnerung, Testende. Dazu Abschlussbericht, Bewertungsanfrage und Bestellung an den Lieferanten, Anhänge, Rückläufer. Gebaut und lokal bis ins Postfach geprüft: Postausgang mit Tagesgrenze je Betrieb, Serverfunktion mit eigenem SMTP-Versand, Senden aus dem Nachrichten-Dialog (Anfrage, Angebot, Rechnung, Wartung) und beim Versenden eines Angebots, Postausgang in den Einstellungen. Läuft erst, wenn ein Mail-Zugang hinterlegt ist; ohne ihn bleibt alles beim Mailprogramm |
 | App und Offline | Teil | Neues Protokoll ohne Netz anlegen; Seiten der App ohne Netz öffnen. Installierbar auf dem Handy; Stempeluhr, neue Einträge ins Bautagebuch, Fotos und das Ausfüllen eines geöffneten Protokolls (Felder, Mängel, Unterschriften, Abschluss) gehen ohne Netz und werden nachgetragen, sobald wieder Netz da ist. Was der Server ablehnt, bleibt mit Grund sichtbar; ein inzwischen geändertes Protokoll wird nicht überschrieben |
 | Cookie-Einstellungen | steht | Einwilligung für die Messung auf den öffentlichen Seiten. Das Banner erscheint nur, wenn eine Messung eingerichtet ist; ohne Einwilligung wird nichts geladen |
 | Betreiber-Admin | fehlt | Übersicht aller Betriebe für BidCraft |
@@ -107,7 +107,7 @@ Reihenfolge nach zwei Regeln: Erst, was ohne fremde Dienste läuft und sich hier
 | 1, gebaut | Menü wie in Produktion. Objekte, Fahrzeuge, Subunternehmer, Protokolle. Lieferanten, Bestellungen, Lager, Material am Auftrag. Eingangsrechnungen von Hand. Nachkalkulation, Auswertung. Gewährleistung, Kundenlinks, Offene Posten, Kontoauszug-Import | nichts |
 | 2, gebaut | Bewertungen, Online-Termine, Abschlussbericht, Tagesrouten. Angebote und Rechnungen auf dem Stand der Produktion. Zeiten-Freigabe, Tagesbericht, Urlaub und Krankheit. Kunden- und Katalog-Import, eigene Felder. Dashboard mit Ansichten und Kacheln. App installieren, Stempeluhr ohne Netz, Cookie-Einstellungen. Danach: Wiedervorlagen zu Rechnung und Wartung, Wartungstermine in der Plantafel, Nachrichten aus Vorlagen | nichts |
 | 3 | Serverfunktionen als Grundlage. Der Polier mit Werkzeugen, Tagesbriefing, Blitzangebot aus Text und Bild, Angebotsassistent, Belege auslesen, Mängel und Typenschild aus Fotos, Sprachnotiz, Visualisierung, Regeln und Freigaben | Anthropic-Schlüssel, für Bilder ein Bildmodell |
-| 4 | Mailversand und Posteingang. Stripe für Abo und Online-Zahlung. GoCardless, Lexware Office. MCP, Aria, Export, Betreiber-Admin | Mail-Dienst mit Eingang, Stripe, GoCardless, Lexware, Cloudflare |
+| 4 | Mailversand (Grundlage gebaut, wartet auf den Zugang) und Posteingang. Stripe für Abo und Online-Zahlung. GoCardless, Lexware Office. MCP, Aria, Export, Betreiber-Admin | Mail-Dienst mit Eingang, Stripe, GoCardless, Lexware, Cloudflare |
 | 5 | Datenübernahme aus dem laufenden Polier, Laser-Anschluss, Prüfung von XRechnung und DATEV, Rechtstexte | Zugriff auf die Produktionsdaten, Messgerät zum Testen |
 
 Nach jeder Welle: Tests grün, frischer Aufbau der Datenbank aus den Migrationen, Rundgang im Browser, dann erst der nächste Schritt.
@@ -133,6 +133,6 @@ Was der Bau von außen braucht, in der Reihenfolge, in der es gebraucht wird:
 
 1. Anthropic-Schlüssel für Welle 3.
 2. Cloudflare-Zugang für die erste Auslieferung zum Durchklicken.
-3. Mail-Dienst für Versand und Eingang, mit eigener Absenderadresse.
+3. Mail-Dienst für Versand und Eingang, mit eigener Absenderadresse. Für den Versand reicht ein SMTP-Zugang (Port 465 oder 2525, die Ports 25 und 587 sind bei Serverfunktionen gesperrt) und eine Absenderadresse, deren Domain für diesen Dienst freigegeben ist (SPF, DKIM).
 4. Stripe (Abo und Connect), GoCardless, Lexware Office: je ein Testzugang.
 5. Entscheidung zur Datenübernahme: Löst der Neubau das laufende Polier ab, braucht es ein Übernahmeskript von 97 auf die neuen Tabellen und einen Stichtag.

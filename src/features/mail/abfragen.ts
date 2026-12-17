@@ -1,0 +1,46 @@
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { daten, supabase } from '#/lib/supabase'
+import { mailBereit, mailSenden, mailUebergeben, type MailEingabe } from './versand'
+
+/** Ob Polier selbst verschicken kann. Solange nicht, bleiben Mailprogramm und WhatsApp. */
+export const mailBereitAbfrage = queryOptions({
+  queryKey: ['mail', 'bereit'],
+  queryFn: () => mailBereit(supabase),
+  staleTime: 10 * 60_000,
+  retry: false,
+})
+
+export const postausgangAbfrage = queryOptions({
+  queryKey: ['mail', 'postausgang'],
+  queryFn: async () =>
+    daten(
+      await supabase
+        .from('mails')
+        .select('id, an, an_name, betreff, text, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, mitarbeiter(vorname, nachname)')
+        .order('erstellt_am', { ascending: false })
+        .limit(100),
+    ),
+})
+
+export type PostausgangMail = Awaited<ReturnType<NonNullable<typeof postausgangAbfrage.queryFn>>>[number]
+
+function useNachVersand() {
+  const queryClient = useQueryClient()
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ['mail', 'postausgang'] })
+    void queryClient.invalidateQueries({ queryKey: ['verlauf'] })
+    void queryClient.invalidateQueries({ queryKey: ['dashboard', 'aktivitaeten'] })
+  }
+}
+
+/** Merkt eine Mail vor und verschickt sie. */
+export function useMailSenden() {
+  const danach = useNachVersand()
+  return useMutation({ mutationFn: (eingabe: MailEingabe) => mailSenden(supabase, eingabe), onSettled: danach })
+}
+
+/** Schickt eine Mail aus dem Postausgang noch einmal auf den Weg. */
+export function useMailNochmal() {
+  const danach = useNachVersand()
+  return useMutation({ mutationFn: (mailId: string) => mailUebergeben(supabase, mailId), onSettled: danach })
+}

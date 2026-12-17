@@ -5,12 +5,14 @@ import { ArchiveRestore, BookmarkPlus, Check, Copy, CopyPlus, Eye, HardHat, Mail
 import { toast } from 'sonner'
 import { Angabe, Badge, Karte, KartenKopf, Meldung, Menue, MenuePunkt, MenueTrenner, Seitenkopf } from '#/components/ui/bausteine'
 import { Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
-import { Knopf, KnopfLink } from '#/components/ui/knopf'
+import { Knopf, KnopfLink, knopfKlassen } from '#/components/ui/knopf'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { PositionenEditor, type EditorHandle } from '#/features/belege/positionen-editor'
 import { BausteinDialog } from '#/features/textbausteine/baustein-dialog'
 import { bausteinEinsetzen, passendeBausteine, textbausteineAbfrage, zeilenFuer } from '#/features/textbausteine/abfragen'
 import { Verlauf } from '#/features/verlauf/verlauf'
+import { mailBereitAbfrage, useMailSenden } from '#/features/mail/abfragen'
+import { mailtoLink } from '#/features/nachrichten/nachricht'
 import {
   angebotAbfrage,
   angebotKopieren,
@@ -23,7 +25,7 @@ import {
   useVorlageSpeichern,
 } from '#/features/angebote/abfragen'
 import { daten, supabase } from '#/lib/supabase'
-import { nurBuero, useKontext } from '#/lib/kontext'
+import { istBuero, nurBuero, useKontext } from '#/lib/kontext'
 import { datum, datumZeit, tageBis } from '#/lib/format'
 import { euro, menge } from '#/lib/geld'
 import { ANGEBOT_STATUS } from '#/lib/status'
@@ -416,7 +418,11 @@ function AngebotSeite() {
       <VersandDialog
         link={versandLink}
         onZu={() => setVersandLink(null)}
-        empfaenger={kunde?.email ?? ''}
+        empfaenger={kunde?.email?.trim() ?? ''}
+        empfaengerName={kunde?.anzeigename ?? null}
+        kundeId={angebot.kunde_id}
+        angebotId={angebotId}
+        anfrageId={angebot.anfrage_id}
         betreff={`Ihr Angebot ${angebot.nummer} von ${betrieb.name}`}
         text={
           `Guten Tag${kunde?.nachname ? ` ${[kunde.anrede, kunde.nachname].filter(Boolean).join(' ')}` : ''},\n\n` +
@@ -516,37 +522,98 @@ function VorlageDialog({ offen, onOffen, angebotId, titel, vorher }: { offen: bo
   )
 }
 
-function VersandDialog({ link, onZu, empfaenger, betreff, text }: { link: string | null; onZu: () => void; empfaenger: string; betreff: string; text: string }) {
+interface VersandAngaben {
+  empfaenger: string
+  empfaengerName: string | null
+  betreff: string
+  text: string
+  kundeId: string
+  angebotId: string
+  anfrageId: string | null
+}
+
+function VersandDialog({ link, onZu, ...angaben }: { link: string | null; onZu: () => void } & VersandAngaben) {
   return (
     <Dialog offen={link !== null} onOffen={(o) => !o && onZu()} titel="Angebot ist raus" beschreibung="Über diesen Link sieht dein Kunde das Angebot und nimmt es mit Unterschrift an.">
+      {link !== null && <VersandInhalt key={link} link={link} onZu={onZu} {...angaben} />}
+    </Dialog>
+  )
+}
+
+function VersandInhalt({ link, onZu, empfaenger, empfaengerName, betreff: betreffVorschlag, text: textVorschlag, kundeId, angebotId, anfrageId }: { link: string; onZu: () => void } & VersandAngaben) {
+  const { betrieb, mitarbeiter, abo } = useKontext()
+  const bereit = useQuery(mailBereitAbfrage)
+  const senden = useMailSenden()
+  const polierSendet = bereit.data === true && istBuero(mitarbeiter.rolle) && abo.schreibbar
+  const [betreff, setBetreff] = useState(betreffVorschlag)
+  const [text, setText] = useState(textVorschlag)
+  const mailto = mailtoLink(empfaenger, betreff, text)
+  const antwortAn = betrieb.email?.trim() ?? ''
+
+  async function abschicken() {
+    try {
+      const ergebnis = await senden.mutateAsync({ an: empfaenger, anName: empfaengerName, betreff, text, anlass: 'angebot', kundeId, angebotId, anfrageId })
+      if (ergebnis.status === 'fehlgeschlagen') {
+        toast.error(`Nicht gesendet: ${ergebnis.fehler}`)
+        return
+      }
+      toast.success(`Angebot an ${empfaenger} gesendet`)
+      onZu()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+    }
+  }
+
+  return (
+    <>
       <div className="flex gap-2">
-        <Eingabe readOnly value={link ?? ''} onFocus={(e) => e.currentTarget.select()} aria-label="Link zum Kundenportal" className="zahl text-sm" />
+        <Eingabe readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Link zum Kundenportal" className="zahl text-sm" />
         <Knopf
           variante="sekundaer"
           className="shrink-0"
           onClick={() => {
-            void navigator.clipboard.writeText(link ?? '').then(() => toast.success('Link kopiert'))
+            void navigator.clipboard.writeText(link).then(() => toast.success('Link kopiert'))
           }}
         >
           <Copy className="h-4 w-4" />
           Kopieren
         </Knopf>
       </div>
-      <p className="mt-3 text-sm text-grau">
-        Polier verschickt die Mail noch nicht selbst. Öffne sie in deinem Mailprogramm oder schick den Link per WhatsApp. In fünf Tagen erinnert dich Polier ans Nachfassen.
-      </p>
+      {polierSendet ? (
+        <div className="mt-4 flex flex-col gap-3.5">
+          <Feld label="Betreff">{(id) => <Eingabe id={id} maxLength={200} value={betreff} onChange={(e) => setBetreff(e.target.value)} />}</Feld>
+          <Feld label="Nachricht">{(id) => <Textfeld id={id} rows={9} value={text} onChange={(e) => setText(e.target.value)} />}</Feld>
+          <p className="text-sm text-grau">
+            {!mailto
+              ? 'Beim Kunden ist keine E-Mail-Adresse hinterlegt. Schick den Link per WhatsApp oder trag die Adresse beim Kunden nach.'
+              : antwortAn === ''
+                ? 'Damit Polier für dich verschickt, fehlt die E-Mail-Adresse deines Betriebs in den Einstellungen. An sie gehen die Antworten.'
+                : `„Senden“ verschickt die E-Mail gleich aus Polier an ${empfaenger}, im Namen von ${betrieb.name}. Antworten kommen an ${antwortAn}.`}{' '}
+            In fünf Tagen erinnert dich Polier ans Nachfassen.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-grau">
+          Polier verschickt die Mail nicht selbst. Öffne sie in deinem Mailprogramm oder schick den Link per WhatsApp. In fünf Tagen erinnert dich Polier ans Nachfassen.
+        </p>
+      )}
       <DialogAktionen>
         <Knopf variante="sekundaer" onClick={onZu}>
           Fertig
         </Knopf>
-        <a
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-knopf bg-signal px-4 font-semibold text-white hover:bg-signal-hover"
-          href={`mailto:${encodeURIComponent(empfaenger)}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`}
-        >
-          <Mail className="h-4 w-4" />
-          Im Mailprogramm öffnen
-        </a>
+        {mailto && (
+          <a className={knopfKlassen(polierSendet ? 'sekundaer' : 'primaer')} href={mailto}>
+            <Mail className="h-4 w-4" />
+            Im Mailprogramm öffnen
+          </a>
+        )}
+        {polierSendet && (
+          <Knopf onClick={() => void abschicken()} laedt={senden.isPending} disabled={!mailto || antwortAn === '' || betreff.trim() === '' || text.trim() === ''}>
+            <Send className="h-4 w-4" />
+            Senden
+          </Knopf>
+        )}
       </DialogAktionen>
-    </Dialog>
+    </>
   )
 }

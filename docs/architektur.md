@@ -18,6 +18,7 @@ Die Entscheidungen hinter dem Neubau und ihre Gründe. Wer etwas ändern will, f
 | Laufzeit | Cloudflare Workers | wie bisher, `wrangler.jsonc` liegt bei |
 | Daten | Supabase (Postgres 17, Auth, Storage) | wie bisher, RLS als Sicherheitsgrenze, lokal vollständig lauffähig |
 | Zugriff | supabase-js im Browser, TanStack Query | CRUD direkt gegen RLS, kein eigener Server dazwischen |
+| Serverfunktionen | Supabase Edge Functions (Deno), ohne fremde Pakete | nur dort, wo ein Geheimnis im Spiel ist, das der Browser nicht kennen darf: bisher der Zugang zum Mailserver |
 | Oberfläche | Tailwind 4, Radix, Lucide | Tokens aus dem Brand Guide, wenige eigene Bausteine |
 
 Der angemeldete Bereich (`src/routes/_app.tsx`) rendert nur im Browser (`ssr: false`): Die Sitzung liegt dort. Das Kundenportal ebenfalls, damit Linkvorschauen von Mail- und Messenger-Diensten nicht als „Kunde hat geöffnet" zählen.
@@ -129,7 +130,22 @@ Kunden- und Katalog-Import lesen CSV oder aus Excel kopierten Text im Browser (`
 
 Eine Aufgabe kann auf Angebot, Anfrage, Auftrag, Rechnung oder Wartungsvertrag zeigen; mit dem Vorgang verschwindet sie. Ein Wartungstermin ist ein normaler Termin der Plantafel mit `wartungsvertrag_id`. Wird die Wartung eingetragen, zeigt sie auf Termin, Protokoll und Auftrag (`wartungen.termin_id`, `protokoll_id`, `auftrag_id`). Welcher Termin dazugehört, entscheidet `src/features/wartung/planung.ts`: der späteste noch freie bis zum Tag der Wartung, höchstens zwei Wochen zurück. Fällt ein Termin oder Vertrag weg, lösen sich nur die Verweise.
 
-Nachrichten an Kunden sind Textbausteine der Art `nachricht` mit Platzhaltern in geschweiften Klammern (`src/features/nachrichten/nachricht.ts`), je Anlass: Anfrage, Angebot, Rechnung, Wartung oder jeder. An einer Anfrage ohne Kundenakte geht die Nachricht an den freien Kontakt. Polier füllt sie und baut einen `mailto:`- oder `wa.me`-Link; verschickt wird im Mailprogramm oder in WhatsApp auf dem Gerät, nicht vom Server. Der Eintrag im Verlauf entsteht beim Öffnen des Links und sagt deshalb nur, dass die Nachricht vorbereitet wurde.
+Nachrichten an Kunden sind Textbausteine der Art `nachricht` mit Platzhaltern in geschweiften Klammern (`src/features/nachrichten/nachricht.ts`), je Anlass: Anfrage, Angebot, Rechnung, Wartung oder jeder. An einer Anfrage ohne Kundenakte geht die Nachricht an den freien Kontakt. Polier füllt sie und baut einen `mailto:`- oder `wa.me`-Link; verschickt wird dann im Mailprogramm oder in WhatsApp auf dem Gerät. Der Eintrag im Verlauf entsteht beim Öffnen des Links und sagt deshalb nur, dass die Nachricht vorbereitet wurde. Ist der Mailversand eingerichtet, gibt es daneben „Senden“: Dann verschickt Polier die E-Mail selbst (nächster Abschnitt). Bei einer festgeschriebenen Rechnung steht der Link zum Kundenportal als `{link}` bereit.
+
+## Mailversand
+
+Drei Teile mit getrennten Aufgaben:
+
+- **Postausgang** (`mails`, Migration `…_mailversand.sql`). Die Datenbank entscheidet: `mail_vormerken` legt eine Mail ab, nur für das Büro, nicht im Lesemodus, höchstens 300 in 24 Stunden je Betrieb (im Test 30, damit ein frischer Zugang kein Massenversender ist). Absendername und Antwortadresse kommen aus dem Betrieb und werden beim Vormerken festgeschrieben. Tabelle und Zeilen lassen sich nur über die Funktionen schreiben.
+- **Serverfunktion** `supabase/functions/mail-senden`. Sie ist der Bote und hat keine eigenen Rechte in der Datenbank: Jeder Zugriff läuft mit dem Token des Mitarbeiters, der sendet. `mail_abholen` gibt eine Mail für genau einen Versuch frei (gleichzeitige Aufrufe bekommen sie nur einmal; nach gemeldetem Fehler oder zwei Minuten ohne Rückmeldung ist ein weiterer Versuch möglich, höchstens drei). `mail_ergebnis` hält fest, ob der Mailserver angenommen hat, und schreibt die gesendete Mail in den Verlauf. Die Funktion kennt als Einziges den Zugang zum Mailserver.
+- **Oberfläche** (`src/features/mail`). `versand.ts` merkt vor und ruft die Funktion; der Client wird hereingereicht, damit derselbe Code im Test läuft. Die App fragt die Funktion, ob der Versand eingerichtet ist, und zeigt „Senden“ nur dann. Der Postausgang steht in den Einstellungen unter „E-Mails“.
+
+Beim Kunden steht der Betrieb als Absender, verschickt wird von der Adresse von Polier (`MAIL_ABSENDER`), Antworten gehen über `Reply-To` an die E-Mail-Adresse des Betriebs. Ohne diese Adresse verschickt Polier nichts.
+
+Die Funktion spricht SMTP selbst (`smtp.ts`) und baut die Nachricht selbst (`mime.ts`), ohne fremdes Paket: Sie startet ohne Netz, und was Zugangsdaten und Kundentexte anfasst, ist vollständig lesbar. Betreff und Namen gehen als kodierte Wörter in den Kopf, der Text als quoted-printable; Zeilenumbrüche in Betreff oder Namen werden schon in der Datenbank zu Leerzeichen. Umlaute in der Domain werden zu Punycode. Ein Passwort geht nur über eine verschlüsselte Leitung, und was vor STARTTLS schon in der Leitung lag, gilt nicht.
+
+Das Token prüft nicht die Funktion, sondern die Datenbank beim Abholen (`verify_jwt = false` in `supabase/config.jsonc`): So gilt für den Versand dieselbe Regel wie für jeden anderen Aufruf, und es gibt keine zweite Stelle, die Rollen kennt.
+
 
 ## Pipeline
 
@@ -181,6 +197,9 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 | `tests/db/protokoll-entwurf.test.ts` | Nachtragen eines Protokolls vom Gerät: Schreiben nur auf dem erwarteten Stand, ein veralteter Stand schreibt nichts, der zweite Versuch gilt als erledigt, Abschluss mit Eingaben, inzwischen abgeschlossen, kein Wiederöffnen und keine Freigabe durch den Entwurf, fremder Betrieb, gelöschtes Protokoll, Foto mit Kennung des Geräts, nichts im Lesemodus |
 | `tests/db/heute.test.ts` | Tagesdatum nach deutscher Zeit, auch wenn die Anfrage eine andere Zeitzone mitbringt: Vorgaben für Datumsfelder, Stornorechnung, Abschluss eines Auftrags, Mahnung; dazu die Regel selbst für alle Funktionen und Vorgaben |
 | `tests/db/auswertung-ausbau.test.ts` | Verlauf je Monat, Umsatz und offene Beträge je Kunde, Stunden, Urlaubs- und Krankheitstage je Mitarbeiter; nur für das Büro, Mandantentrennung, Zeitraumprüfung |
+| `tests/db/mail.test.ts` | Postausgang: Vormerken nur fürs Büro und nicht im Lesemodus, Prüfung von Adresse, Betreff und Text, Tagesgrenze auch bei gleichzeitigen Aufrufen, genau ein Versandversuch je Freigabe, höchstens drei, Verlauf nur bei Erfolg, kein Schreiben an den Funktionen vorbei, Mandantentrennung |
+| `tests/funktionen/mail-senden.test.ts` | Der ganze Weg bis ins lokale Postfach (`pnpm funktionen` muss laufen): Umlaute, lange Zeilen, Zeilen mit Punkt, Absender und Antwortadresse, Umlaut-Domain, kein zweiter Versand, nichts für Monteur, Fremde und Unangemeldete |
+| `supabase/functions/**/*.test.ts` | Aufbau der Nachricht (Kopfzeilen, kodierte Wörter, quoted-printable, Adressen) und das Gespräch mit dem Mailserver gegen einen Server aus dem Drehbuch: Reihenfolge, Anmeldung, STARTTLS, Abbrüche, Fehlertexte |
 | `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß, Formeln und Leistungen je Raum, Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, Entwurf eines Protokolls auf dem Gerät, Tag in Deutschland und Überfälligkeit um Mitternacht, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite |
 
 ## Bekannte Schwächen
@@ -190,7 +209,12 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 - Wird eine Rechnung in einem späteren Monat storniert, steht ihr Umsatz im alten Monat und das Storno im neuen. In der Kundenauswertung für den alten Zeitraum zählt sie dann zum Umsatz, aber nicht mehr als Rechnung.
 - Ein Jahr, das ein Nummernkreis nie gesehen hat, beginnt bei 1. Wer ältere Belege aus einem anderen Programm weiterführt und rückdatiert, muss auf doppelte Nummern selbst achten.
 - Einen Formatierer oder Linter hat das Projekt nicht. Die Schreibweise (einfache Anführungszeichen, keine Semikolons, lange Zeilen) halten die Dateien von Hand.
-- Ob eine vorbereitete Nachricht wirklich abgeschickt wurde, weiß Polier nicht. Der Verlauf hält das Öffnen des Links fest.
+- Ob eine im Mailprogramm oder in WhatsApp vorbereitete Nachricht wirklich abgeschickt wurde, weiß Polier nicht. Der Verlauf hält das Öffnen des Links fest.
+- „Gesendet“ heißt: Der Mailserver hat die Nachricht angenommen. Ob sie zugestellt wurde, erfährt Polier nicht; Rückläufer landen bei der Absenderadresse und werden nicht ausgewertet.
+- Den Stand einer Mail meldet die Serverfunktion mit dem Token des Mitarbeiters. Ein Büro-Nutzer könnte den Stand der eigenen Mails also selbst setzen; mehr als die eigene Anzeige verfälscht er damit nicht. Für Mails, die niemand anstößt, braucht es einen Arbeiter mit eigenem Schlüssel.
+- Nimmt der Mailserver an und lässt sich das danach nicht festhalten, bleibt die Mail „ungeklärt“ stehen. Wer sie dann noch einmal schickt, schickt sie doppelt; der Postausgang weist darauf hin.
+- Mails sind reiner Text ohne Anhang. Rechnung und Angebot kommen als Link zum Kundenportal.
+- Der Versand ist gegen das lokale Mailpit geprüft, also ohne Verschlüsselung und Anmeldung. TLS, STARTTLS und die Anmeldung sind nur gegen einen Server aus dem Drehbuch getestet, noch nicht gegen einen echten Mail-Dienst.
 - Die Richtwerte der Wahrscheinlichkeit je Stufe stehen fest im Code. Aus den eigenen Abschlüssen lernt Polier sie noch nicht, einstellen lassen sie sich auch nicht.
 - Lehnt der Kunde ein Angebot ab, bleibt die Anfrage in ihrer Stufe stehen. Auf „Verloren" setzt sie das Büro von Hand, weil zu einer Anfrage mehrere Angebote gehören können.
 - Preise der Wartungsverträge sind für Monteure über die API lesbar, nur die Oberfläche blendet sie aus.

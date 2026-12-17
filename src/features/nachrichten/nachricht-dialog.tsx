@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Mail, MessageCircle } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Copy, Mail, MessageCircle, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Laden, Meldung } from '#/components/ui/bausteine'
 import { Dialog } from '#/components/ui/dialog'
 import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf, knopfKlassen } from '#/components/ui/knopf'
 import { kundeAbfrage } from '#/features/kunden/abfragen'
+import { mailBereitAbfrage, useMailSenden } from '#/features/mail/abfragen'
 import { textbausteineAbfrage, type Textbaustein } from '#/features/textbausteine/abfragen'
-import { datum, uhrzeit } from '#/lib/format'
+import { datum, heuteInDeutschland, uhrzeit } from '#/lib/format'
 import { euro } from '#/lib/geld'
-import { useKontext } from '#/lib/kontext'
+import { istBuero, useKontext } from '#/lib/kontext'
 import { kopieren } from '#/lib/kopieren'
 import { daten, supabase, type Zeile } from '#/lib/supabase'
 import {
@@ -21,6 +23,7 @@ import {
   passendeVorlagen,
   platzhalterFuellen,
   standardBetreff,
+  standardText,
   verlaufText,
   whatsappLink,
   whatsappNummer,
@@ -42,6 +45,8 @@ export interface NachrichtBezug {
   datum?: string | null
   /** Beginn des geplanten Termins */
   termin?: string | null
+  /** Adresse im Kundenportal, unter der der Kunde den Beleg ansieht */
+  link?: string | null
   verlauf?: { anfrage_id?: string | null; angebot_id?: string | null; auftrag_id?: string | null; rechnung_id?: string | null }
 }
 
@@ -69,8 +74,12 @@ export function NachrichtDialog({ bezug, onZu }: { bezug: NachrichtBezug | null;
 }
 
 function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kunde: Zeile<'kunden'> | null; bausteine: Textbaustein[]; onZu: () => void }) {
-  const { betrieb, mitarbeiter } = useKontext()
+  const { betrieb, mitarbeiter, abo } = useKontext()
   const queryClient = useQueryClient()
+  const bereit = useQuery(mailBereitAbfrage)
+  const senden = useMailSenden()
+  // Polier verschickt nur fürs Büro und nicht im Lesemodus; die Datenbank prüft dasselbe.
+  const polierSendet = bereit.data === true && istBuero(mitarbeiter.rolle) && abo.schreibbar
   const vorlagen = passendeVorlagen(bausteine, bezug.anlass)
   const ich = `${mitarbeiter.vorname} ${mitarbeiter.nachname}`.trim()
   const werte: PlatzhalterWerte = {
@@ -81,6 +90,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
     betrag: bezug.betragCents == null ? null : euro(bezug.betragCents),
     datum: bezug.datum ? datum(bezug.datum) : null,
     termin: bezug.termin ? `${datum(bezug.termin)} um ${uhrzeit(bezug.termin)} Uhr` : null,
+    link: bezug.link,
     betrieb: betrieb.name,
     telefon: betrieb.telefon,
     ich,
@@ -88,7 +98,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
 
   function ausVorlage(id: string): { betreff: string; text: string } {
     const vorlage = vorlagen.find((v) => v.id === id)
-    if (!vorlage) return { betreff: standardBetreff(bezug.anlass, werte), text: `${werte.anrede},\n\n\n\nFreundliche Grüße\n${ich}\n${betrieb.name}` }
+    if (!vorlage) return { betreff: standardBetreff(bezug.anlass, werte), text: standardText(bezug.anlass, werte, !!bezug.datum && bezug.datum >= heuteInDeutschland()) }
     const teile = betreffUndText(vorlage.text)
     return {
       betreff: teile.betreff ? platzhalterFuellen(teile.betreff, werte).text : standardBetreff(bezug.anlass, werte),
@@ -127,6 +137,31 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
     },
     onError: (e) => toast.error(`Nicht im Verlauf festgehalten: ${e.message}`),
   })
+
+  async function abschicken() {
+    try {
+      const ergebnis = await senden.mutateAsync({
+        an: adresse,
+        anName: kunde?.anzeigename ?? bezug.kontakt?.name,
+        betreff: nachricht.betreff,
+        text: nachricht.text,
+        anlass: bezug.anlass,
+        kundeId: bezug.kundeId,
+        anfrageId: bezug.verlauf?.anfrage_id,
+        angebotId: bezug.verlauf?.angebot_id,
+        auftragId: bezug.verlauf?.auftrag_id,
+        rechnungId: bezug.verlauf?.rechnung_id,
+      })
+      if (ergebnis.status === 'fehlgeschlagen') {
+        toast.error(`Nicht gesendet: ${ergebnis.fehler}`)
+        return
+      }
+      toast.success(`E-Mail an ${adresse} gesendet`)
+      onZu()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+    }
+  }
 
   // Der Link öffnet sich von selbst; hier kommt nur der Eintrag dazu.
   function geoeffnet(kanal: 'email' | 'whatsapp') {
@@ -174,18 +209,35 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
         <input type="checkbox" className="mt-1 h-4 w-4 accent-signal" checked={festhalten} onChange={(e) => setFesthalten(e.target.checked)} />
         <span>
           <span className="font-semibold">Im Verlauf festhalten</span>
-          <span className="block text-sm text-grau">Empfänger und Text stehen danach {kunde ? 'beim Kunden und am Vorgang' : 'am Vorgang'}.</span>
+          <span className="block text-sm text-grau">
+            Empfänger und Text stehen danach {kunde ? 'beim Kunden und am Vorgang' : 'am Vorgang'}.{polierSendet && ' Was Polier selbst verschickt, steht immer dort.'}
+          </span>
         </span>
       </label>
 
+      {polierSendet && !betrieb.email?.trim() && (
+        <Meldung variante="hinweis">
+          Damit Polier für dich verschickt, fehlt die E-Mail-Adresse deines Betriebs. An sie gehen die Antworten.{' '}
+          <Link to="/einstellungen" className="font-semibold underline">
+            Zu den Einstellungen
+          </Link>
+        </Meldung>
+      )}
+
       <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {polierSendet && (
+          <Knopf onClick={() => void abschicken()} laedt={senden.isPending} disabled={!mail || leer || nachricht.betreff.trim() === '' || !betrieb.email?.trim()}>
+            <Send className="h-4 w-4" />
+            Senden
+          </Knopf>
+        )}
         {mail && !leer ? (
-          <a href={mail} onClick={() => geoeffnet('email')} className={knopfKlassen('primaer')}>
+          <a href={mail} onClick={() => geoeffnet('email')} className={knopfKlassen(polierSendet ? 'sekundaer' : 'primaer')}>
             <Mail className="h-4 w-4" />
             E-Mail öffnen
           </a>
         ) : (
-          <Knopf disabled>
+          <Knopf variante={polierSendet ? 'sekundaer' : 'primaer'} disabled>
             <Mail className="h-4 w-4" />
             E-Mail öffnen
           </Knopf>
@@ -212,7 +264,9 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
       </div>
       <p className="text-sm text-grau">
         {[!mail && 'Es ist keine E-Mail-Adresse hinterlegt.', !nummer && 'Es steht keine Nummer da, die sich für WhatsApp eignet.'].filter(Boolean).join(' ')}{' '}
-        Polier verschickt nichts selbst: Die Nachricht öffnet sich in deinem Mailprogramm oder in WhatsApp, abgeschickt wird dort.
+        {polierSendet
+          ? `„Senden“ verschickt die E-Mail gleich aus Polier, im Namen von ${betrieb.name}. Antworten kommen an ${betrieb.email?.trim() || 'die Adresse deines Betriebs'}.`
+          : 'Polier verschickt nichts selbst: Die Nachricht öffnet sich in deinem Mailprogramm oder in WhatsApp, abgeschickt wird dort.'}
       </p>
     </div>
   )
