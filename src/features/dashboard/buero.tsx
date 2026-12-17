@@ -2,11 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { BellRing, CalendarCheck, CalendarRange, CheckCircle2, Circle, Clock, FileInput, FileText, Filter, History, ListChecks, Plus, Receipt, Users, Wrench, ArrowRight } from 'lucide-react'
+import { BellRing, CalendarCheck, CalendarRange, CheckCircle2, Circle, CircleCheckBig, Clock, FileInput, FileText, Filter, History, ListChecks, Plus, Receipt, Users, Wrench, ArrowRight } from 'lucide-react'
 import type { LinkProps } from '@tanstack/react-router'
 import { Badge, Karte, KartenKopf, Leer } from '#/components/ui/bausteine'
 import { knopfKlassen } from '#/components/ui/knopf'
 import { cn } from '#/lib/cn'
+import { freigabenAbfrage } from '#/features/regeln/abfragen'
 import { terminGeplant, vertraegeAbfrage, wartungAmpel } from '#/features/wartung/abfragen'
 import { datumKurz, relativ, uhrzeit } from '#/lib/format'
 import { euro } from '#/lib/geld'
@@ -23,11 +24,13 @@ function FokusKachel({ leer }: { leer: boolean }) {
   const { abo, mitarbeiter } = useKontext()
   const k = useQuery(kennzahlenAbfrage)
   const f = useQuery(fokusAbfrage)
+  // Was die Regeln vorschlagen. Die Kachel wartet nicht darauf; fehlt die Zahl, fehlt nur die Zeile.
+  const freigaben = useQuery(freigabenAbfrage).data?.length ?? 0
   const testtage = testtageUebrig(abo)
   const testHinweis = mitarbeiter.rolle === 'admin' && abo.status === 'test' && testtage <= 7
   const kn = k.data
   const fo = f.data
-  const summe = kn && fo ? kn.rechnungen_ueberfaellig + fo.angeboteOhneAntwort + kn.anfragen_neu + fo.zeitenEingereicht + kn.wartungen_faellig + kn.aufgaben_faellig + (testHinweis ? 1 : 0) : 0
+  const summe = kn && fo ? kn.rechnungen_ueberfaellig + fo.angeboteOhneAntwort + kn.anfragen_neu + fo.zeitenEingereicht + kn.wartungen_faellig + kn.aufgaben_faellig + freigaben + (testHinweis ? 1 : 0) : 0
   return (
     <KachelKarte titel="Im Fokus" aktion={<Stand />} laedt={k.isPending || f.isPending} fehler={!!(k.error || f.error)}>
       {kn && fo && (
@@ -62,6 +65,7 @@ function FokusKachel({ leer }: { leer: boolean }) {
               text={mehrzahl(kn.wartungen_faellig, 'Wartung in den nächsten 30 Tagen fällig', 'Wartungen in den nächsten 30 Tagen fällig')}
             />
             <Hinweis icon={ListChecks} anzahl={kn.aufgaben_faellig} zu={{ to: '/aufgaben' }} text={mehrzahl(kn.aufgaben_faellig, 'Aufgabe fällig', 'Aufgaben fällig')} />
+            <Hinweis icon={CircleCheckBig} anzahl={freigaben} zu={{ to: '/freigaben' }} text={mehrzahl(freigaben, 'Vorschlag wartet auf deine Freigabe', 'Vorschläge warten auf deine Freigabe')} />
             <Hinweis icon={CalendarRange} anzahl={testHinweis ? Math.max(testtage, 1) : 0} zu={{ to: '/einstellungen', search: { reiter: 'abo' } }} text={testtage === 1 ? 'Tag Testzeit übrig' : 'Tage Testzeit übrig'} />
           </ul>
           {summe === 0 && (
