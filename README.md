@@ -16,7 +16,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Einkauf | Lieferanten, Bestellungen mit Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot |
 | Kaufmännisch | Rechnung, Abschlag, Teil- und Schlussrechnung, Gutschrift, Storno, Festschreibung mit fortlaufender Nummer, Skonto, Sicherheitseinbehalt, Lohnanteil nach § 35a, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel. Offene Posten nach Alter, Kontoauszug als CSV einlesen und Zahlungen zuordnen. Eingangsrechnungen mit Beleg |
 | Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung in vier Ansichten: Aufträge mit Deckungsbeitrag, Marge und Betriebskosten, Verlauf je Monat, Umsatz je Kunde, Stunden je Mitarbeiter; CSV-Export je Ansicht |
-| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp (mit Mail-Zugang verschickt Polier die E-Mail selbst), Bewertungen, Online-Termine mit Terminarten |
+| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp (mit Mail-Zugang verschickt Polier die E-Mail selbst), Bewertungen, Online-Termine mit Terminarten. Regeln und Freigaben: Fünf feste Regeln legen dir vor, wann eine Nachricht fällig ist (Anfrage, Angebot, offene Rechnung, Bewertung, Wartung), verschickt wird erst nach deinem Ja |
 | Übersicht | Dashboard als Startseite für alle Rollen mit den Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr und Kacheln zum Ein- und Ausblenden. Suche über alles (⌘K) |
 | Öffentlich | Landing, Funktionsseite, Seite für Maler und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
 
@@ -24,7 +24,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 
 Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der Bauplan in fünf Wellen stehen in [docs/umfang.md](docs/umfang.md). Die größten Lücken:
 
-- **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild, Regeln und Freigaben: nicht gebaut. Die Landing bewirbt ihn deshalb nicht.
+- **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild und Regeln in Klartext: nicht gebaut. Die Landing bewirbt ihn deshalb nicht. Regeln gibt es als feste Auswahl mit Vorschlag und Freigabe; von selbst verschickt Polier nichts.
 - **Ganze Bereiche**: Posteingang, Visualisierung.
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
 - **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen, das Angebot, die Links zu Bewertung, Abschlussbericht und Projektseite und die Bestellung an den Lieferanten selbst; ohne Zugang öffnet sich wie bisher das Mailprogramm. Es fehlen: Mails ohne Anstoß (Terminbestätigung, Erinnerungen, Testende), Anhänge, Rückläufer. Polier empfängt keine Mails.

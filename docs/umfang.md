@@ -19,7 +19,7 @@ Der Neubau übernimmt Gruppen, Reihenfolge und Beschriftungen des laufenden Prod
 
 Auf dem Handy unten: Angebote, Aufträge, Rechnungen (mit Zähler für Überfällige), Polier (der Assistent), Menü.
 
-Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der Produktion; es fehlen noch Posteingang, Blitzangebot als eigener Punkt, Angebotsassistent, Visualisierung, Regeln und Freigaben. Auf dem Handy steht unten „Start" statt des Assistenten. Das Dashboard ist die Startseite für alle Rollen; Monteure sehen dort die Ansicht „Baustelle" und haben „Meine Woche" als eigenen Punkt.
+Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der Produktion; es fehlen noch Posteingang, Blitzangebot als eigener Punkt, Angebotsassistent und Visualisierung. Am Punkt „Freigaben" steht, wie viele Vorschläge warten. Auf dem Handy steht unten „Start" statt des Assistenten. Das Dashboard ist die Startseite für alle Rollen; Monteure sehen dort die Ansicht „Baustelle" und haben „Meine Woche" als eigenen Punkt.
 
 ## Abgleich je Bereich
 
@@ -49,7 +49,7 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 
 | Modul | Stand | Was zum laufenden Produkt fehlt |
 | --- | --- | --- |
-| Aufträge | Teil | Abschlussbericht per Mail, Mängel aus Fotos vorschlagen lassen, Sprachnotiz ins Bautagebuch. Sicherheitseinbehalt, Abschlussbericht für den Kunden per Link, Stundenzettel zum Drucken, eigene Felder, Material buchen, Nachkalkulation mit Soll und Ist, Subunternehmer-Einsätze und Protokolle am Auftrag stehen |
+| Aufträge | Teil | Mängel aus Fotos vorschlagen lassen, Sprachnotiz ins Bautagebuch. Sicherheitseinbehalt, Abschlussbericht für den Kunden per Link, Stundenzettel zum Drucken, eigene Felder, Material buchen, Nachkalkulation mit Soll und Ist, Subunternehmer-Einsätze und Protokolle am Auftrag stehen |
 | Plantafel | steht | Einsätze, Besichtigungen und Wartung, Urlaub und Krankheit als eigene Arten (zählen nicht als Arbeitszeit). Fahrzeuge und Geräte lassen sich einplanen, bei Doppelbelegung gibt es einen Hinweis |
 | Zeiterfassung | steht | Stempeluhr (läuft auch ohne Netz und trägt nach), Freigabe in drei Stufen (offen, eingereicht, freigegeben), Zeit auf eine Position des Angebots buchen, Stundenzettel zum Drucken, Tagesbericht mit Unterschrift von Monteur und Kunde |
 | Aufmaß | Teil | Laser-Entfernungsmesser von Bosch und Leica. Leistungen je Raum mit Katalogbezug stehen: Menge aus Wand-, Decken- oder Grundfläche, Umfang, Türen, Fenstern, Zählung oder Formel, das Blitzangebot nimmt die Zeilen |
@@ -81,8 +81,8 @@ Im Neubau steht im Menü nur, was es gibt. Gruppen und Reihenfolge sind die der 
 | Bewertungen | steht | Anfrage nach dem Auftrag per Link, Sterne und Rückmeldung auf einer Seite ohne Anmeldung, danach der Weg zu Google. Der Link geht als Nachricht an den Kunden, per E-Mail oder WhatsApp; mit hinterlegtem Mail-Zugang verschickt Polier die E-Mail selbst |
 | Online-Termine | Teil | Bestätigung und Erinnerung per Mail. Öffentliche Buchungsseite je Betrieb, Terminarten mit Dauer und Puffer, freie Zeiten aus Wochenplan und Plantafel, Termin ansehen und absagen per Link, auf Wunsch entsteht gleich eine Anfrage |
 | Kundenlinks | steht | Links auf Angebot, Rechnung, Projektseite, Abschlussbericht und Bewertung mit Ablauf, Zugriffen, Sperren und Verlängern. Die Projektseite zeigt dem Kunden Stand, kommende Einsätze, freigegebene Protokolle und auf Wunsch die Belege, die er schon bekommen hat |
-| Regeln | fehlt | Regeln in Klartext („Erinnere drei Tage nach Fälligkeit"), Modus aus, Vorschlag, automatisch |
-| Freigaben | fehlt | Was eine Regel vorschlägt, wartet hier auf ein Ja oder Nein |
+| Regeln | Teil | Regeln in Klartext („Erinnere drei Tage nach Fälligkeit") und der Modus „automatisch". Es gibt fünf feste Regeln, je Regel aus oder Vorschlag, mit Abstand in Tagen: Anfrage beantworten, Angebot nachfassen, an die Zahlung erinnern, um eine Bewertung bitten, Wartung ankündigen. Von selbst verschickt Polier nichts |
+| Freigaben | Teil | Vorschläge aus Klartext-Regeln. Was eine feste Regel vorschlägt, wartet hier auf ein Ja oder Nein: Polier legt die fertige Nachricht vor (Sie-Form, mit Link zu Rechnung oder Angebot), du änderst sie und verschickst per E-Mail oder WhatsApp, oder du winkst mit „Nicht nötig" ab. Wozu schon eine Wiedervorlage offen ist, das schlägt Polier nicht noch einmal vor |
 
 ### System
 
@@ -105,8 +105,8 @@ Reihenfolge nach zwei Regeln: Erst, was ohne fremde Dienste läuft und sich hier
 | Welle | Inhalt | Braucht von außen |
 | --- | --- | --- |
 | 1, gebaut | Menü wie in Produktion. Objekte, Fahrzeuge, Subunternehmer, Protokolle. Lieferanten, Bestellungen, Lager, Material am Auftrag. Eingangsrechnungen von Hand. Nachkalkulation, Auswertung. Gewährleistung, Kundenlinks, Offene Posten, Kontoauszug-Import | nichts |
-| 2, gebaut | Bewertungen, Online-Termine, Abschlussbericht, Tagesrouten. Angebote und Rechnungen auf dem Stand der Produktion. Zeiten-Freigabe, Tagesbericht, Urlaub und Krankheit. Kunden- und Katalog-Import, eigene Felder. Dashboard mit Ansichten und Kacheln. App installieren, Stempeluhr ohne Netz, Cookie-Einstellungen. Danach: Wiedervorlagen zu Rechnung und Wartung, Wartungstermine in der Plantafel, Nachrichten aus Vorlagen | nichts |
-| 3 | Serverfunktionen als Grundlage. Der Polier mit Werkzeugen, Tagesbriefing, Blitzangebot aus Text und Bild, Angebotsassistent, Belege auslesen, Mängel und Typenschild aus Fotos, Sprachnotiz, Visualisierung, Regeln und Freigaben | Anthropic-Schlüssel, für Bilder ein Bildmodell |
+| 2, gebaut | Bewertungen, Online-Termine, Abschlussbericht, Tagesrouten. Angebote und Rechnungen auf dem Stand der Produktion. Zeiten-Freigabe, Tagesbericht, Urlaub und Krankheit. Kunden- und Katalog-Import, eigene Felder. Dashboard mit Ansichten und Kacheln. App installieren, Stempeluhr ohne Netz, Cookie-Einstellungen. Danach: Wiedervorlagen zu Rechnung und Wartung, Wartungstermine in der Plantafel, Nachrichten aus Vorlagen, feste Regeln mit Freigaben | nichts |
+| 3 | Serverfunktionen als Grundlage. Der Polier mit Werkzeugen, Tagesbriefing, Blitzangebot aus Text und Bild, Angebotsassistent, Belege auslesen, Mängel und Typenschild aus Fotos, Sprachnotiz, Visualisierung, Regeln in Klartext | Anthropic-Schlüssel, für Bilder ein Bildmodell |
 | 4 | Mailversand (Grundlage gebaut, wartet auf den Zugang) und Posteingang. Stripe für Abo und Online-Zahlung. GoCardless, Lexware Office. MCP, Aria, Export, Betreiber-Admin | Mail-Dienst mit Eingang, Stripe, GoCardless, Lexware, Cloudflare |
 | 5 | Datenübernahme aus dem laufenden Polier, Laser-Anschluss, Prüfung von XRechnung und DATEV, Rechtstexte | Zugriff auf die Produktionsdaten, Messgerät zum Testen |
 

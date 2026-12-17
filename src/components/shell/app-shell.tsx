@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Dialog as Radix } from 'radix-ui'
 import { LogOut, Menu, Search, Settings, X } from 'lucide-react'
 import { cn } from '#/lib/cn'
 import { supabase } from '#/lib/supabase'
+import { freigabenAbfrage } from '#/features/regeln/abfragen'
 import { GEWERKE, ROLLEN_NAMEN, testtageUebrig, useKontext, type Rolle } from '#/lib/kontext'
 import { initialen } from '#/lib/format'
 import { Logo } from '../logo'
@@ -20,6 +21,9 @@ function useAktiv() {
 
 function Navigation({ rolle, onNavigiert }: { rolle: Rolle; onNavigiert?: () => void }) {
   const aktiv = useAktiv()
+  // Wie viele Vorschläge auf ein Ja oder Nein warten, steht am Menüpunkt. Nur das Büro sieht Freigaben.
+  const freigaben = useQuery({ ...freigabenAbfrage, enabled: rolle !== 'monteur' })
+  const wartend = freigaben.data?.length ?? 0
   return (
     <nav className="flex flex-col gap-5 px-3 pb-6" aria-label="Hauptnavigation">
       {NAVIGATION.map((gruppe) => {
@@ -41,6 +45,11 @@ function Navigation({ rolle, onNavigiert }: { rolle: Rolle; onNavigiert?: () => 
                   >
                     <p.icon className={cn('h-[18px] w-[18px]', aktiv(p) && 'text-signal')} strokeWidth={1.7} />
                     {p.label}
+                    {p.zu === '/freigaben' && wartend > 0 && (
+                      <span className="zahl ml-auto rounded-full bg-signal px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${wartend} offen`}>
+                        {wartend}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

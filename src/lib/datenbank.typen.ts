@@ -1653,6 +1653,52 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
+                },"regel_entscheidungen": {
+                  Row: {
+                    "art": string,"betrieb_id": string,"bezug_id": string,"entscheidung": string,"entschieden_am": string,"entschieden_von": string | null,"id": string,"stichtag": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "art": string,"betrieb_id"?: string,"bezug_id": string,"entscheidung": string,"entschieden_am"?: string,"entschieden_von"?: string | null,"id"?: string,"stichtag": string
+                  }
+                  Update: {
+                    "art"?: string,"betrieb_id"?: string,"bezug_id"?: string,"entscheidung"?: string,"entschieden_am"?: string,"entschieden_von"?: string | null,"id"?: string,"stichtag"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "regel_entscheidungen_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "regel_entscheidungen_entschieden_von_betrieb_id_fkey"
+      columns: ["entschieden_von","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mitarbeiter"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"regeln": {
+                  Row: {
+                    "aktualisiert_am": string,"art": string,"betrieb_id": string,"id": string,"modus": string,"tage": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktualisiert_am"?: string,"art": string,"betrieb_id"?: string,"id"?: string,"modus"?: string,"tage": number
+                  }
+                  Update: {
+                    "aktualisiert_am"?: string,"art"?: string,"betrieb_id"?: string,"id"?: string,"modus"?: string,"tage"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "regeln_betrieb_id_fkey"
+      columns: ["betrieb_id"]
+isOneToOne: false
+      referencedRelation: "betriebe"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subunternehmer": {
                   Row: {
                     "aktiv": boolean,"aktualisiert_am": string,"ansprechpartner": string | null,"betrieb_id": string,"email": string | null,"erstellt_am": string,"gewerk": string | null,"id": string,"name": string,"notiz": string | null,"ort": string | null,"plz": string | null,"steuernummer": string | null,"strasse": string | null,"stundensatz_cents": number | null,"telefon": string | null,"ust_id": string | null
@@ -2195,6 +2241,11 @@ isOneToOne: false
                            },
 "datei_bezug_sichtbar":
 { Args: { "p_bezug": string }; Returns: boolean
+                           },
+"freigaben_offen":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "art": string,"betrag_cents": number,"bezug_id": string,"datum": string,"kunde": string,"kunde_id": string,"nummer": string,"seit": string,"stichtag": string,"titel": string
+            }[]
                            },
 "gutschrift_erstellen":
 { Args: { "p_rechnung_id": string }; Returns: string

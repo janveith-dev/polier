@@ -146,6 +146,23 @@ Die Funktion spricht SMTP selbst (`smtp.ts`) und baut die Nachricht selbst (`mim
 
 Das Token prüft nicht die Funktion, sondern die Datenbank beim Abholen (`verify_jwt = false` in `supabase/config.jsonc`): So gilt für den Versand dieselbe Regel wie für jeden anderen Aufruf, und es gibt keine zweite Stelle, die Rollen kennt.
 
+## Regeln und Freigaben
+
+Regeln sind eine feste Auswahl, keine freien Texte und keine KI: `regeln` hält je Betrieb und Regel den Modus (aus oder Vorschlag) und einen Abstand in Tagen. Ohne Zeile ist eine Regel aus. Einen Modus „automatisch" lässt die Tabelle nicht zu; verschickt wird nur, was jemand im Büro freigibt.
+
+Vorschläge werden nicht gespeichert, sondern bei jedem Aufruf gerechnet (`freigaben_offen`, mit den Rechten des Aufrufers und dem Tag in Deutschland). So kann nichts veralten: Ist die Rechnung bezahlt oder das Angebot angenommen, ist der Vorschlag weg, ohne dass jemand aufräumt. Die Funktion sucht je eingeschalteter Regel die Vorgänge, deren Stichtag samt Abstand erreicht ist:
+
+- Zahlung erinnern: offene oder teilbezahlte Rechnung ohne Mahnung, Stichtag ist die Fälligkeit, der Betrag ist der Rest. Sobald gemahnt ist, gehört die Rechnung dem Mahnwesen.
+- Angebot nachfassen: versendetes Angebot, Stichtag ist der Versand. Wird das Angebot neu versendet, gilt der neue Tag.
+- Anfrage beantworten: Anfrage in der ersten Stufe, Stichtag ist der Eingang.
+- Bewertung anfragen: abgeschlossener Auftrag, zu dem es noch keine Bewertungsanfrage gibt.
+- Wartung ankündigen: aktiver Vertrag, der Abstand zählt hier vor der Fälligkeit.
+
+Zwei Bremsen gelten für alle: Wozu schon eine Wiedervorlage offen ist, das wird nicht noch einmal vorgeschlagen (der Versand eines Angebots legt von sich aus eine an). Und was länger als 90 Tage zurückliegt, bleibt außen vor, damit das Einschalten einer Regel nicht den ganzen Altbestand vorlegt; für Rechnungen und Wartungen gilt das nicht, eine offene Forderung bleibt eine und eine überfällige Wartung auch.
+
+Was aus einem Vorschlag wurde, steht in `regel_entscheidungen` (erledigt oder verworfen), eindeutig je Regel, Vorgang und Stichtag. Der Stichtag gehört zum Schlüssel, damit dieselbe Wartung im nächsten Jahr und dasselbe Angebot nach neuem Versand wieder vorgeschlagen werden. Eine Entscheidung gilt für das ganze Büro; „Zurückholen" löscht sie.
+
+Angenommen wird ein Vorschlag im Nachrichten-Dialog: `src/features/regeln/regeln.ts` liefert je Regel eine Vorlage mit Platzhaltern („Vorschlag von Polier"), der Dialog füllt sie wie jeden Textbaustein. Als erledigt gilt der Vorschlag, wenn Polier die Mail verschickt hat oder der Text ans Mailprogramm oder an WhatsApp übergeben wurde; wer den Dialog nur schließt, behält den Vorschlag. Bei der Bewertung entsteht mit der Zustimmung die Anfrage samt Link, damit ist der Vorschlag erledigt, auch wenn die Nachricht nicht rausgeht (die Anfrage steht dann unter „Bewertungen"). Beide Tabellen und die Funktion sind dem Büro vorbehalten, im Lesemodus bleibt die Liste sichtbar, entscheiden geht nicht.
 
 ## Pipeline
 
@@ -198,9 +215,10 @@ Vier Ansichten auf einer Seite, alle nur für Büro und Inhaber: Aufträge (Nach
 | `tests/db/heute.test.ts` | Tagesdatum nach deutscher Zeit, auch wenn die Anfrage eine andere Zeitzone mitbringt: Vorgaben für Datumsfelder, Stornorechnung, Abschluss eines Auftrags, Mahnung; dazu die Regel selbst für alle Funktionen und Vorgaben |
 | `tests/db/auswertung-ausbau.test.ts` | Verlauf je Monat, Umsatz und offene Beträge je Kunde, Stunden, Urlaubs- und Krankheitstage je Mitarbeiter; nur für das Büro, Mandantentrennung, Zeitraumprüfung |
 | `tests/db/mail.test.ts` | Postausgang: Vormerken nur fürs Büro und nicht im Lesemodus, Prüfung von Adresse, Betreff und Text, Tagesgrenze auch bei gleichzeitigen Aufrufen, genau ein Versandversuch je Freigabe, höchstens drei, Verlauf nur bei Erfolg, kein Schreiben an den Funktionen vorbei, Mandantentrennung |
+| `tests/db/regeln.test.ts` | Regeln und Freigaben: ohne Regel kein Vorschlag, nur fürs Büro, kein Modus „automatisch", Abstand in Tagen nach deutschem Datum, Restbetrag, Ausschluss bei Mahnung, Zahlung oder offener Wiedervorlage, 90-Tage-Grenze, Entscheidung je Stichtag und Zurückholen, neuer Vorschlag nach neuem Versand, Mandantentrennung, Lesemodus |
 | `tests/funktionen/mail-senden.test.ts` | Der ganze Weg bis ins lokale Postfach (`pnpm funktionen` muss laufen): Umlaute, lange Zeilen, Zeilen mit Punkt, Absender und Antwortadresse, Umlaut-Domain, kein zweiter Versand, nichts für Monteur, Fremde und Unangemeldete |
 | `supabase/functions/**/*.test.ts` | Aufbau der Nachricht (Kopfzeilen, kodierte Wörter, quoted-printable, Adressen) und das Gespräch mit dem Mailserver gegen einen Server aus dem Drehbuch: Reihenfolge, Anmeldung, STARTTLS, Abbrüche, Fehlertexte |
-| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß, Formeln und Leistungen je Raum, Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, Entwurf eines Protokolls auf dem Gerät, Tag in Deutschland und Überfälligkeit um Mitternacht, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite |
+| `src/**/*.test.ts` | Rechenkern, XRechnung, DATEV, GiroCode, Mahntexte, Plantafel, Aufmaß, Formeln und Leistungen je Raum, Blitzangebot, Bestellvorschlag, Nachkalkulation, Kontoauszug, offene Posten, Protokollfelder, Prüf- und Nachweisfristen, Design-Tokens, Skonto und Gutschrift, Routen, freie Termine, Dashboard-Zeiträume und Auslastung, Zwischenspeicher der Stempeluhr, Entwurf eines Protokolls auf dem Gerät, Tag in Deutschland und Überfälligkeit um Mitternacht, eigene Felder, Tabellen lesen und beide Importe, Nachrichten (Platzhalter, Anrede, Links für Mail und WhatsApp), Zuordnung von Wartungsterminen, Wahrscheinlichkeit und gewichtete Summen der Pipeline, Zeiträume, Anteile je Kunde, Stundenkennzahlen und CSV der Auswertung, Achse des Säulendiagramms, Schritte und Terminangaben der Projektseite, Texte und Begründungen der Regeln |
 
 ## Bekannte Schwächen
 

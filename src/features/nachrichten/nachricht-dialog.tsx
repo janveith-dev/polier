@@ -49,9 +49,27 @@ export interface NachrichtBezug {
   /** Adresse der Seite für den Kunden: Rechnung im Portal, Bewertung, Abschlussbericht, Projektseite */
   link?: string | null
   verlauf?: { anfrage_id?: string | null; angebot_id?: string | null; auftrag_id?: string | null; rechnung_id?: string | null }
+  /**
+   * Eine von Polier vorbereitete Nachricht als Vorlage mit Platzhaltern (erste
+   * Zeile „Betreff: …“). Der Entwurf beginnt damit; die eigenen Vorlagen
+   * bleiben wählbar.
+   */
+  vorschlag?: string | null
 }
 
-export function NachrichtDialog({ bezug, onZu }: { bezug: NachrichtBezug | null; onZu: () => void }) {
+/** Kennung des vorbereiteten Textes in der Auswahl der Vorlagen. Eigene Vorlagen haben eine UUID. */
+const VORSCHLAG = 'vorschlag-von-polier'
+
+export function NachrichtDialog({
+  bezug,
+  onZu,
+  onVerschickt,
+}: {
+  bezug: NachrichtBezug | null
+  onZu: () => void
+  /** Läuft, wenn die Nachricht aus Polier gesendet oder ans Mailprogramm oder an WhatsApp übergeben wurde. */
+  onVerschickt?: () => void
+}) {
   const kundeId = bezug?.kundeId ?? null
   const kunde = useQuery({ ...kundeAbfrage(kundeId ?? ''), enabled: kundeId !== null })
   const empfaenger = kunde.data?.anzeigename ?? bezug?.kontakt?.name
@@ -68,13 +86,25 @@ export function NachrichtDialog({ bezug, onZu }: { bezug: NachrichtBezug | null;
       ) : (kundeId !== null && !kunde.data) || !bausteine.data ? (
         <Laden className="py-8" />
       ) : (
-        <Entwurf key={`${bezug.kundeId}-${bezug.nummer ?? ''}-${bezug.titel ?? ''}`} bezug={bezug} kunde={kunde.data ?? null} bausteine={bausteine.data} onZu={onZu} />
+        <Entwurf key={`${bezug.kundeId}-${bezug.nummer ?? ''}-${bezug.titel ?? ''}`} bezug={bezug} kunde={kunde.data ?? null} bausteine={bausteine.data} onZu={onZu} onVerschickt={onVerschickt} />
       )}
     </Dialog>
   )
 }
 
-function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kunde: Zeile<'kunden'> | null; bausteine: Textbaustein[]; onZu: () => void }) {
+function Entwurf({
+  bezug,
+  kunde,
+  bausteine,
+  onZu,
+  onVerschickt,
+}: {
+  bezug: NachrichtBezug
+  kunde: Zeile<'kunden'> | null
+  bausteine: Textbaustein[]
+  onZu: () => void
+  onVerschickt?: () => void
+}) {
   const { betrieb, mitarbeiter, abo } = useKontext()
   const queryClient = useQueryClient()
   const bereit = useQuery(mailBereitAbfrage)
@@ -97,8 +127,10 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
     ich,
   }
 
+  const vorschlag = bezug.vorschlag?.trim() ? bezug.vorschlag : null
+
   function ausVorlage(id: string): { betreff: string; text: string } {
-    const vorlage = vorlagen.find((v) => v.id === id)
+    const vorlage = id === VORSCHLAG && vorschlag ? { text: vorschlag } : vorlagen.find((v) => v.id === id)
     if (!vorlage) return { betreff: standardBetreff(bezug.anlass, werte), text: standardText(bezug.anlass, werte, !!bezug.datum && bezug.datum >= heuteInDeutschland()) }
     const teile = betreffUndText(vorlage.text)
     return {
@@ -107,8 +139,9 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
     }
   }
 
-  const [vorlageId, setVorlageId] = useState(() => startVorlage(vorlagen, bezug.anlass, bezug.link))
-  const [nachricht, setNachricht] = useState(() => ausVorlage(startVorlage(vorlagen, bezug.anlass, bezug.link)))
+  const start = vorschlag ? VORSCHLAG : startVorlage(vorlagen, bezug.anlass, bezug.link)
+  const [vorlageId, setVorlageId] = useState(start)
+  const [nachricht, setNachricht] = useState(() => ausVorlage(start))
   const [festhalten, setFesthalten] = useState(true)
 
   // Was jetzt noch in Klammern steht und bekannt ist, hat keinen Wert bekommen.
@@ -158,6 +191,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
         return
       }
       toast.success(`E-Mail an ${adresse} gesendet`)
+      onVerschickt?.()
       onZu()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
@@ -167,12 +201,13 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
   // Der Link öffnet sich von selbst; hier kommt nur der Eintrag dazu.
   function geoeffnet(kanal: 'email' | 'whatsapp') {
     if (festhalten) eintragen.mutate(kanal)
+    onVerschickt?.()
     onZu()
   }
 
   return (
     <div className="flex flex-col gap-3.5">
-      {vorlagen.length > 0 ? (
+      {vorlagen.length > 0 || vorschlag ? (
         <Feld label="Vorlage">
           {(id) => (
             <Auswahl
@@ -183,6 +218,7 @@ function Entwurf({ bezug, kunde, bausteine, onZu }: { bezug: NachrichtBezug; kun
                 setNachricht(ausVorlage(e.target.value))
               }}
             >
+              {vorschlag && <option value={VORSCHLAG}>Vorschlag von Polier</option>}
               {vorlagen.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.titel}

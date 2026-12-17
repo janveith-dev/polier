@@ -27,12 +27,14 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEingangsrechnungenRouteImport } from './routes/_app/eingangsrechnungen'
 import { Route as AppEinstellungenRouteImport } from './routes/_app/einstellungen'
 import { Route as AppFahrzeugeRouteImport } from './routes/_app/fahrzeuge'
+import { Route as AppFreigabenRouteImport } from './routes/_app/freigaben'
 import { Route as AppGewaehrleistungRouteImport } from './routes/_app/gewaehrleistung'
 import { Route as AppKatalogRouteImport } from './routes/_app/katalog'
 import { Route as AppKundenlinksRouteImport } from './routes/_app/kundenlinks'
 import { Route as AppMeineWocheRouteImport } from './routes/_app/meine-woche'
 import { Route as AppOnlineTermineRouteImport } from './routes/_app/online-termine'
 import { Route as AppPlanungRouteImport } from './routes/_app/planung'
+import { Route as AppRegelnRouteImport } from './routes/_app/regeln'
 import { Route as AppTagesroutenRouteImport } from './routes/_app/tagesrouten'
 import { Route as AppWartungRouteImport } from './routes/_app/wartung'
 import { Route as AppZeiterfassungRouteImport } from './routes/_app/zeiterfassung'
@@ -160,6 +162,11 @@ const AppFahrzeugeRoute = AppFahrzeugeRouteImport.update({
   path: '/fahrzeuge',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFreigabenRoute = AppFreigabenRouteImport.update({
+  id: '/freigaben',
+  path: '/freigaben',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGewaehrleistungRoute = AppGewaehrleistungRouteImport.update({
   id: '/gewaehrleistung',
   path: '/gewaehrleistung',
@@ -188,6 +195,11 @@ const AppOnlineTermineRoute = AppOnlineTermineRouteImport.update({
 const AppPlanungRoute = AppPlanungRouteImport.update({
   id: '/planung',
   path: '/planung',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRegelnRoute = AppRegelnRouteImport.update({
+  id: '/regeln',
+  path: '/regeln',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTagesroutenRoute = AppTagesroutenRouteImport.update({
@@ -404,12 +416,14 @@ export interface FileRoutesByFullPath {
   '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
   '/fahrzeuge': typeof AppFahrzeugeRoute
+  '/freigaben': typeof AppFreigabenRoute
   '/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/katalog': typeof AppKatalogRoute
   '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
   '/online-termine': typeof AppOnlineTermineRoute
   '/planung': typeof AppPlanungRoute
+  '/regeln': typeof AppRegelnRoute
   '/tagesrouten': typeof AppTagesroutenRoute
   '/wartung': typeof AppWartungRoute
   '/zeiterfassung': typeof AppZeiterfassungRoute
@@ -466,12 +480,14 @@ export interface FileRoutesByTo {
   '/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/einstellungen': typeof AppEinstellungenRoute
   '/fahrzeuge': typeof AppFahrzeugeRoute
+  '/freigaben': typeof AppFreigabenRoute
   '/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/katalog': typeof AppKatalogRoute
   '/kundenlinks': typeof AppKundenlinksRoute
   '/meine-woche': typeof AppMeineWocheRoute
   '/online-termine': typeof AppOnlineTermineRoute
   '/planung': typeof AppPlanungRoute
+  '/regeln': typeof AppRegelnRoute
   '/tagesrouten': typeof AppTagesroutenRoute
   '/wartung': typeof AppWartungRoute
   '/zeiterfassung': typeof AppZeiterfassungRoute
@@ -530,12 +546,14 @@ export interface FileRoutesById {
   '/_app/eingangsrechnungen': typeof AppEingangsrechnungenRoute
   '/_app/einstellungen': typeof AppEinstellungenRoute
   '/_app/fahrzeuge': typeof AppFahrzeugeRoute
+  '/_app/freigaben': typeof AppFreigabenRoute
   '/_app/gewaehrleistung': typeof AppGewaehrleistungRoute
   '/_app/katalog': typeof AppKatalogRoute
   '/_app/kundenlinks': typeof AppKundenlinksRoute
   '/_app/meine-woche': typeof AppMeineWocheRoute
   '/_app/online-termine': typeof AppOnlineTermineRoute
   '/_app/planung': typeof AppPlanungRoute
+  '/_app/regeln': typeof AppRegelnRoute
   '/_app/tagesrouten': typeof AppTagesroutenRoute
   '/_app/wartung': typeof AppWartungRoute
   '/_app/zeiterfassung': typeof AppZeiterfassungRoute
@@ -594,12 +612,14 @@ export interface FileRouteTypes {
     | '/eingangsrechnungen'
     | '/einstellungen'
     | '/fahrzeuge'
+    | '/freigaben'
     | '/gewaehrleistung'
     | '/katalog'
     | '/kundenlinks'
     | '/meine-woche'
     | '/online-termine'
     | '/planung'
+    | '/regeln'
     | '/tagesrouten'
     | '/wartung'
     | '/zeiterfassung'
@@ -656,12 +676,14 @@ export interface FileRouteTypes {
     | '/eingangsrechnungen'
     | '/einstellungen'
     | '/fahrzeuge'
+    | '/freigaben'
     | '/gewaehrleistung'
     | '/katalog'
     | '/kundenlinks'
     | '/meine-woche'
     | '/online-termine'
     | '/planung'
+    | '/regeln'
     | '/tagesrouten'
     | '/wartung'
     | '/zeiterfassung'
@@ -719,12 +741,14 @@ export interface FileRouteTypes {
     | '/_app/eingangsrechnungen'
     | '/_app/einstellungen'
     | '/_app/fahrzeuge'
+    | '/_app/freigaben'
     | '/_app/gewaehrleistung'
     | '/_app/katalog'
     | '/_app/kundenlinks'
     | '/_app/meine-woche'
     | '/_app/online-termine'
     | '/_app/planung'
+    | '/_app/regeln'
     | '/_app/tagesrouten'
     | '/_app/wartung'
     | '/_app/zeiterfassung'
@@ -908,6 +932,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFahrzeugeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/freigaben': {
+      id: '/_app/freigaben'
+      path: '/freigaben'
+      fullPath: '/freigaben'
+      preLoaderRoute: typeof AppFreigabenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/gewaehrleistung': {
       id: '/_app/gewaehrleistung'
       path: '/gewaehrleistung'
@@ -948,6 +979,13 @@ declare module '@tanstack/react-router' {
       path: '/planung'
       fullPath: '/planung'
       preLoaderRoute: typeof AppPlanungRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/regeln': {
+      id: '/_app/regeln'
+      path: '/regeln'
+      fullPath: '/regeln'
+      preLoaderRoute: typeof AppRegelnRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/tagesrouten': {
@@ -1221,12 +1259,14 @@ interface AppRouteChildren {
   AppEingangsrechnungenRoute: typeof AppEingangsrechnungenRoute
   AppEinstellungenRoute: typeof AppEinstellungenRoute
   AppFahrzeugeRoute: typeof AppFahrzeugeRoute
+  AppFreigabenRoute: typeof AppFreigabenRoute
   AppGewaehrleistungRoute: typeof AppGewaehrleistungRoute
   AppKatalogRoute: typeof AppKatalogRoute
   AppKundenlinksRoute: typeof AppKundenlinksRoute
   AppMeineWocheRoute: typeof AppMeineWocheRoute
   AppOnlineTermineRoute: typeof AppOnlineTermineRoute
   AppPlanungRoute: typeof AppPlanungRoute
+  AppRegelnRoute: typeof AppRegelnRoute
   AppTagesroutenRoute: typeof AppTagesroutenRoute
   AppWartungRoute: typeof AppWartungRoute
   AppZeiterfassungRoute: typeof AppZeiterfassungRoute
@@ -1272,12 +1312,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppEingangsrechnungenRoute: AppEingangsrechnungenRoute,
   AppEinstellungenRoute: AppEinstellungenRoute,
   AppFahrzeugeRoute: AppFahrzeugeRoute,
+  AppFreigabenRoute: AppFreigabenRoute,
   AppGewaehrleistungRoute: AppGewaehrleistungRoute,
   AppKatalogRoute: AppKatalogRoute,
   AppKundenlinksRoute: AppKundenlinksRoute,
   AppMeineWocheRoute: AppMeineWocheRoute,
   AppOnlineTermineRoute: AppOnlineTermineRoute,
   AppPlanungRoute: AppPlanungRoute,
+  AppRegelnRoute: AppRegelnRoute,
   AppTagesroutenRoute: AppTagesroutenRoute,
   AppWartungRoute: AppWartungRoute,
   AppZeiterfassungRoute: AppZeiterfassungRoute,
