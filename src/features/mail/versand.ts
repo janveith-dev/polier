@@ -23,6 +23,8 @@ export interface MailEingabe {
   rechnungId?: string | null
   /** Bestellung an einen Lieferanten. Sie hat keinen Verlauf und zeigt ihre Mails selbst. */
   bestellungId?: string | null
+  /** Die XRechnung zur Rechnung in `rechnungId`. Sie geht als Datei mit; die Datenbank prüft, dass sie dazugehört. */
+  erechnung?: string | null
 }
 
 /** Was die Serverfunktion zu einem Versandversuch meldet. */
@@ -77,6 +79,7 @@ export async function mailSenden(client: Client, eingabe: MailEingabe): Promise<
     p_auftrag_id: eingabe.auftragId ?? undefined,
     p_rechnung_id: eingabe.rechnungId ?? undefined,
     p_bestellung_id: eingabe.bestellungId ?? undefined,
+    p_erechnung: eingabe.erechnung || undefined,
   })
   if (error) throw new Error(error.message)
   return { id, ...(await mailUebergeben(client, id)) }

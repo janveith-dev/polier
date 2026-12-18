@@ -131,6 +131,32 @@ export interface MailTeile {
   datum: Date
   /** Eindeutig je Versandversuch, wird zur Message-ID. */
   kennung: string
+  /** Eine Datei, die mitgeht. Polier hängt nur die E-Rechnung an. */
+  anhang?: MailAnhang | null
+}
+
+export interface MailAnhang {
+  name: string
+  /** Etwa application/xml. Was nicht nach einem Medientyp aussieht, geht als unbestimmte Datei raus. */
+  typ: string
+  /** Der Inhalt als Text. Er wird als UTF-8 übertragen. */
+  inhalt: string
+}
+
+/** RFC 2045: Base64 in Zeilen zu 76 Zeichen. */
+export function base64Zeilen(text: string): string {
+  return (base64(kodierer.encode(text)).match(/.{1,76}/g) ?? []).join('\r\n')
+}
+
+/** Der Dateiname, wie er im Kopf des Anhangs steht: nur Zeichen, die dort keine Kodierung brauchen. */
+export function anhangName(name: string): string {
+  return name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 100) || 'anhang'
+}
+
+function anhangTeil(a: MailAnhang): string {
+  const name = anhangName(a.name)
+  const typ = /^[a-z]+\/[a-z0-9.+-]+$/.test(a.typ) ? a.typ : 'application/octet-stream'
+  return [`Content-Type: ${typ}; charset=utf-8;`, ` name="${name}"`, 'Content-Transfer-Encoding: base64', 'Content-Disposition: attachment;', ` filename="${name}"`, '', base64Zeilen(a.inhalt)].join('\r\n')
 }
 
 /** Die fertige Nachricht mit Kopf und Text. Alle Adressen müssen schon ASCII sein. */
@@ -144,8 +170,26 @@ export function mailBauen(m: MailTeile): string {
     kopfzeile('Subject', m.betreff),
     `Message-ID: <${m.kennung.replace(/[^A-Za-z0-9.-]/g, '')}@${domain}>`,
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=utf-8',
-    'Content-Transfer-Encoding: quoted-printable',
   ]
-  return `${kopf.join('\r\n')}\r\n\r\n${quotedPrintable(m.text.replace(/\s+$/, ''))}\r\n`
+  const textKopf = ['Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: quoted-printable']
+  const text = quotedPrintable(m.text.replace(/\s+$/, ''))
+  if (!m.anhang) return `${[...kopf, ...textKopf].join('\r\n')}\r\n\r\n${text}\r\n`
+
+  // Mit Anhang besteht die Mail aus zwei Teilen. Die Trennzeile darf im Text nicht vorkommen.
+  let grenze = `polier-${m.kennung.replace(/[^A-Za-z0-9.-]/g, '').slice(0, 50)}`
+  while (text.includes(`--${grenze}`)) grenze += 'x'
+  return [
+    ...kopf,
+    'Content-Type: multipart/mixed;',
+    ` boundary="${grenze}"`,
+    '',
+    `--${grenze}`,
+    ...textKopf,
+    '',
+    text,
+    `--${grenze}`,
+    anhangTeil(m.anhang),
+    `--${grenze}--`,
+    '',
+  ].join('\r\n')
 }

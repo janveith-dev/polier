@@ -1201,16 +1201,36 @@ isOneToOne: false
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
-                },"mails": {
+                },"mail_anhaenge": {
                   Row: {
-                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"rechnung_id": string | null,"status": string,"text": string,"versuche": number
+                    "betrieb_id": string,"inhalt": string,"mail_id": string,"typ": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text": string,"versuche"?: number
+                    "betrieb_id": string,"inhalt": string,"mail_id": string,"typ": string
                   }
                   Update: {
-                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text"?: string,"versuche"?: number
+                    "betrieb_id"?: string,"inhalt"?: string,"mail_id"?: string,"typ"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mail_anhaenge_mail_id_betrieb_id_fkey"
+      columns: ["mail_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "mails"
+      referencedColumns: ["id","betrieb_id"]
+    }
+                  ]
+                },"mails": {
+                  Row: {
+                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anhang_bytes": number | null,"anhang_name": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"rechnung_id": string | null,"status": string,"text": string,"versuche": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text": string,"versuche"?: number
+                  }
+                  Update: {
+                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text"?: string,"versuche"?: number
                   }
                   Relationships: [
                     {
@@ -2291,7 +2311,7 @@ isOneToOne: false
 { Args: { "p_fehler"?: string,"p_gesendet": boolean,"p_mail_id": string }; Returns: undefined
                            },
 "mail_vormerken":
-{ Args: { "p_an": string,"p_an_name"?: string,"p_anfrage_id"?: string,"p_angebot_id"?: string,"p_anlass"?: string,"p_auftrag_id"?: string,"p_bestellung_id"?: string,"p_betreff": string,"p_kunde_id"?: string,"p_rechnung_id"?: string,"p_text": string }; Returns: string
+{ Args: { "p_an": string,"p_an_name"?: string,"p_anfrage_id"?: string,"p_angebot_id"?: string,"p_anlass"?: string,"p_auftrag_id"?: string,"p_bestellung_id"?: string,"p_betreff": string,"p_erechnung"?: string,"p_kunde_id"?: string,"p_rechnung_id"?: string,"p_text": string }; Returns: string
                            },
 "mein_kontext":
 { Args: Record<PropertyKey, never>; Returns: Json

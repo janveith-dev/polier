@@ -1,7 +1,9 @@
 // Postausgang: Wer darf Mails vormerken, abholen und als gesendet melden.
 // Der Versand selbst (Serverfunktion und Mailserver) steht in tests/funktionen.
 import { beforeAll, describe, expect, it } from 'vitest'
-import { betriebAnlegen, fehlerVon, kollegeAnlegen, kundeAnlegen, sql, type TestBetrieb } from './helfer'
+import { erechnungDaten } from '#/features/rechnungen/abfragen'
+import { xrechnungXml } from '#/features/rechnungen/erechnung'
+import { anon, betriebAnlegen, fehlerVon, kollegeAnlegen, kundeAnlegen, sql, type TestBetrieb } from './helfer'
 
 let kett: TestBetrieb
 let monteur: TestBetrieb
@@ -157,6 +159,7 @@ describe('Abholen und Ergebnis', () => {
       text: mail.p_text,
       absender_name: 'Malermeister Kett & Söhne',
       antwort_an: `buero-${kett.betriebId.slice(0, 8)}@betrieb.example`,
+      anhang: null,
     })
     expect(await zeile(id)).toMatchObject({ status: 'in_arbeit', versuche: 1 })
     expect(fehlerVon(await kett.client.rpc('mail_abholen', { p_mail_id: id }))).toBe('Diese Mail wird gerade gesendet.')
@@ -279,5 +282,128 @@ describe('Lesemodus', () => {
     expect(fehlerVon(await b.client.rpc('mail_abholen', { p_mail_id: wartet }))).toContain('Lesemodus')
     expect((await b.client.rpc('mail_ergebnis', { p_mail_id: unterwegs, p_gesendet: true })).error).toBeNull()
     expect((await zeile(unterwegs)).status).toBe('gesendet')
+  })
+})
+
+describe('E-Rechnung als Anhang', () => {
+  let b: TestBetrieb
+  let kollege: TestBetrieb
+  let anderer: TestBetrieb
+  let rechnungId: string
+  let nummer: string
+  let xml: string
+  let entwurfId: string
+  let fremdeRechnungId: string
+
+  /** Legt eine Rechnung an und schreibt sie fest. */
+  async function rechnung(betrieb: TestBetrieb, festschreiben = true): Promise<{ id: string; nummer: string | null }> {
+    const kunde = (await kundeAnlegen(betrieb.client, { art: 'firma', firma: 'Hausverwaltung Lindenhof GmbH', email: 'rechnung@lindenhof.example' })).id
+    const r = (await betrieb.client.from('rechnungen').insert({ kunde_id: kunde, titel: 'Treppenhaus streichen' }).select('id').single()).data!
+    await betrieb.client.from('rechnung_positionen').insert({ rechnung_id: r.id, sortierung: 1, kurztext: 'Wände & Decken', menge: 120, einheit: 'm²', einzelpreis_cents: 1450 })
+    if (!festschreiben) return { id: r.id, nummer: null }
+    const fest = await betrieb.client.rpc('rechnung_festschreiben', { p_rechnung_id: r.id })
+    if (fest.error) throw fest.error
+    return { id: r.id, nummer: fest.data }
+  }
+
+  /** Die XRechnung, wie die App sie baut. */
+  async function erechnung(betrieb: TestBetrieb, id: string): Promise<string> {
+    const zeile = (await betrieb.client.from('rechnungen').select('*').eq('id', id).single()).data!
+    const positionen = (await betrieb.client.from('rechnung_positionen').select('*').eq('rechnung_id', id).order('sortierung')).data!
+    return xrechnungXml(erechnungDaten(zeile, positionen, 'Kai Kett'))
+  }
+
+  const mitAnhang = (werte: Record<string, unknown>) => b.client.rpc('mail_vormerken', { ...mail, p_betreff: 'Ihre Rechnung', p_anlass: 'rechnung', ...werte })
+  const anzahl = async () => Number((await sql<{ n: string }>('select count(*) as n from public.mails where betrieb_id = $1', [b.betriebId]))[0].n)
+
+  beforeAll(async () => {
+    b = await betriebAnlegen()
+    anderer = await betriebAnlegen()
+    kollege = await kollegeAnlegen(b, 'monteur')
+    for (const x of [b, anderer]) {
+      const r = await x.client.from('betriebe').update({ email: `buero-${x.betriebId.slice(0, 8)}@betrieb.example`, telefon: '0621 4407710' }).eq('id', x.betriebId)
+      if (r.error) throw r.error
+    }
+    const fest = await rechnung(b)
+    rechnungId = fest.id
+    nummer = fest.nummer!
+    xml = await erechnung(b, rechnungId)
+    entwurfId = (await rechnung(b, false)).id
+    fremdeRechnungId = (await rechnung(anderer)).id
+  })
+
+  it('nimmt die E-Rechnung zur eigenen, festgeschriebenen Rechnung und vergibt den Dateinamen selbst', async () => {
+    const { data: id, error } = await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: xml })
+    expect(error).toBeNull()
+    const zeile = (await b.client.from('mails').select('anhang_name, anhang_bytes, rechnung_id').eq('id', id!).single()).data
+    expect(zeile).toEqual({ anhang_name: `${nummer}_xrechnung.xml`, anhang_bytes: Buffer.byteLength(xml, 'utf8'), rechnung_id: rechnungId })
+
+    const abgeholt = (await b.client.rpc('mail_abholen', { p_mail_id: id! })).data as { anhang: { name: string; typ: string; inhalt: string } | null }
+    expect(abgeholt.anhang).toEqual({ name: `${nummer}_xrechnung.xml`, typ: 'application/xml', inhalt: xml })
+
+    expect((await b.client.rpc('mail_ergebnis', { p_mail_id: id!, p_gesendet: true })).error).toBeNull()
+    const verlauf = await sql<{ text: string }>("select text from public.aktivitaeten where rechnung_id = $1 and art = 'email'", [rechnungId])
+    expect(verlauf).toHaveLength(1)
+    expect(verlauf[0].text.split('\n').slice(0, 3)).toEqual([`An ${mail.p_an} · Ihre Rechnung`, `Anhang: ${nummer}_xrechnung.xml`, ''])
+  })
+
+  it('gibt ohne Anhang keinen heraus', async () => {
+    const { data: id } = await mitAnhang({ p_rechnung_id: rechnungId })
+    expect((await b.client.from('mails').select('anhang_name, anhang_bytes').eq('id', id!).single()).data).toEqual({ anhang_name: null, anhang_bytes: null })
+    const abgeholt = (await b.client.rpc('mail_abholen', { p_mail_id: id! })).data as { anhang: unknown }
+    expect(abgeholt.anhang).toBeNull()
+  })
+
+  it('hängt nichts an, was nicht die E-Rechnung zu dieser Rechnung ist', async () => {
+    const vorher = await anzahl()
+    const nurFest = 'Die E-Rechnung lässt sich nur an die Mail zu einer festgeschriebenen Rechnung hängen.'
+    const nichtDie = 'Der Anhang ist nicht die E-Rechnung zu dieser Rechnung.'
+    // ohne Rechnung, zum Entwurf, zur Rechnung eines anderen Betriebs
+    expect(fehlerVon(await mitAnhang({ p_erechnung: xml }))).toBe(nurFest)
+    expect(fehlerVon(await mitAnhang({ p_rechnung_id: entwurfId, p_erechnung: xml }))).toBe(nurFest)
+    expect(fehlerVon(await mitAnhang({ p_rechnung_id: fremdeRechnungId, p_erechnung: await erechnung(anderer, fremdeRechnungId) }))).toBe(nurFest)
+    // die E-Rechnung zu einer anderen Nummer
+    expect(fehlerVon(await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: xml.replaceAll(nummer, 'RE-1999-0001') }))).toBe(nichtDie)
+    // kein XML, kaputtes XML, andere Art von XML, XML mit eigenen Zeichenketten-Definitionen
+    for (const inhalt of [
+      '',
+      `Rechnung ${nummer} als Text`,
+      xml.replace('</rsm:CrossIndustryInvoice>', ''),
+      `<?xml version="1.0"?><html><ram:ID>${nummer}</ram:ID><!-- <rsm:CrossIndustryInvoice --></html>`.replace('<!-- <rsm:CrossIndustryInvoice -->', ''),
+      xml.replace('<rsm:CrossIndustryInvoice', '<!DOCTYPE a [<!ENTITY b "c">]>\n<rsm:CrossIndustryInvoice'),
+    ]) {
+      expect(fehlerVon(await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: inhalt })), inhalt.slice(0, 40)).toBe(nichtDie)
+    }
+    // zu groß
+    expect(fehlerVon(await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: xml.replace('</rsm:CrossIndustryInvoice>', `<!-- ${'x'.repeat(300_000)} --></rsm:CrossIndustryInvoice>`) }))).toBe('Die E-Rechnung ist zu groß für einen Anhang.')
+    expect(await anzahl()).toBe(vorher)
+  })
+
+  it('zeigt den Inhalt des Anhangs über die API niemandem', async () => {
+    expect(Number((await sql<{ n: string }>('select count(*) as n from public.mail_anhaenge where betrieb_id = $1', [b.betriebId]))[0].n)).toBe(1)
+    for (const client of [b.client, kollege.client, anderer.client, anon()]) {
+      const r = await client.from('mail_anhaenge').select('*')
+      expect(r.data ?? []).toEqual([])
+      expect(r.error).not.toBeNull()
+      expect((await client.from('mail_anhaenge').insert({ mail_id: rechnungId, betrieb_id: b.betriebId, typ: 'application/xml', inhalt: '<a/>' })).error).not.toBeNull()
+    }
+  })
+
+  it('gibt den Anhang nur dem Büro des eigenen Betriebs heraus', async () => {
+    const { data: id } = await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: xml })
+    for (const fremder of [kollege, anderer]) {
+      const r = await fremder.client.rpc('mail_abholen', { p_mail_id: id! })
+      expect(r.data).toBeNull()
+      expect(r.error).not.toBeNull()
+    }
+    expect((await anon().rpc('mail_abholen', { p_mail_id: id! })).error).not.toBeNull()
+  })
+
+  it('löscht den Anhang mit der Mail', async () => {
+    const { data: id } = await mitAnhang({ p_rechnung_id: rechnungId, p_erechnung: xml })
+    const da = async () => Number((await sql<{ n: string }>('select count(*) as n from public.mail_anhaenge where mail_id = $1', [id]))[0].n)
+    expect(await da()).toBe(1)
+    await sql('delete from public.mails where id = $1', [id])
+    expect(await da()).toBe(0)
   })
 })

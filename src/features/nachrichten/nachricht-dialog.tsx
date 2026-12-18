@@ -55,6 +55,11 @@ export interface NachrichtBezug {
    * bleiben wählbar.
    */
   vorschlag?: string | null
+  /**
+   * Die XRechnung zur Rechnung in `verlauf.rechnung_id`. Verschickt Polier
+   * selbst, kann sie als Datei mitgehen.
+   */
+  erechnung?: string | null
 }
 
 /** Kennung des vorbereiteten Textes in der Auswahl der Vorlagen. Eigene Vorlagen haben eine UUID. */
@@ -139,10 +144,14 @@ function Entwurf({
     }
   }
 
-  const start = vorschlag ? VORSCHLAG : startVorlage(vorlagen, bezug.anlass, bezug.link)
+  const gehtAuf = (v: Textbaustein) => platzhalterFuellen(v.text, werte).offen.length === 0
+  const start = vorschlag ? VORSCHLAG : startVorlage(vorlagen, bezug.anlass, bezug.link, gehtAuf)
   const [vorlageId, setVorlageId] = useState(start)
   const [nachricht, setNachricht] = useState(() => ausVorlage(start))
   const [festhalten, setFesthalten] = useState(true)
+  // Privatkunden brauchen die E-Rechnung in aller Regel nicht; Firmen und Behörden lesen sie ein.
+  const [anhaengen, setAnhaengen] = useState(kunde?.art !== 'privat')
+  const mitERechnung = polierSendet && !!bezug.erechnung && !!bezug.verlauf?.rechnung_id
 
   // Was jetzt noch in Klammern steht und bekannt ist, hat keinen Wert bekommen.
   const offen = [...new Set([...platzhalterFuellen(nachricht.text, {}).offen, ...platzhalterFuellen(nachricht.betreff, {}).offen])]
@@ -185,12 +194,13 @@ function Entwurf({
         angebotId: bezug.verlauf?.angebot_id,
         auftragId: bezug.verlauf?.auftrag_id,
         rechnungId: bezug.verlauf?.rechnung_id,
+        erechnung: mitERechnung && anhaengen ? bezug.erechnung : null,
       })
       if (ergebnis.status === 'fehlgeschlagen') {
         toast.error(`Nicht gesendet: ${ergebnis.fehler}`)
         return
       }
-      toast.success(`E-Mail an ${adresse} gesendet`)
+      toast.success(mitERechnung && anhaengen ? `E-Mail mit E-Rechnung an ${adresse} gesendet` : `E-Mail an ${adresse} gesendet`)
       onVerschickt?.()
       onZu()
     } catch (e) {
@@ -240,6 +250,7 @@ function Entwurf({
       {offen.length > 0 && (
         <Meldung variante="hinweis">
           Ohne Wert geblieben: {offen.map((p) => `{${p}}`).join(', ')}. Ergänz die Stelle im Text, bevor du abschickst.
+          {polierSendet && ' Solange sie offen ist, verschickt Polier die Nachricht nicht.'}
         </Meldung>
       )}
       <label className="flex items-start gap-2.5">
@@ -252,6 +263,18 @@ function Entwurf({
         </span>
       </label>
 
+      {mitERechnung && (
+        <label className="flex items-start gap-2.5">
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-signal" checked={anhaengen} onChange={(e) => setAnhaengen(e.target.checked)} />
+          <span>
+            <span className="font-semibold">E-Rechnung anhängen</span>
+            <span className="block text-sm text-grau">
+              Die XRechnung geht als Datei mit, wenn du über „Senden“ verschickst. Firmen und Behörden lesen sie in ihre Buchhaltung ein.
+            </span>
+          </span>
+        </label>
+      )}
+
       {polierSendet && !betrieb.email?.trim() && (
         <Meldung variante="hinweis">
           Damit Polier für dich verschickt, fehlt die E-Mail-Adresse deines Betriebs. An sie gehen die Antworten.{' '}
@@ -263,7 +286,7 @@ function Entwurf({
 
       <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {polierSendet && (
-          <Knopf onClick={() => void abschicken()} laedt={senden.isPending} disabled={!mail || leer || nachricht.betreff.trim() === '' || !betrieb.email?.trim()}>
+          <Knopf onClick={() => void abschicken()} laedt={senden.isPending} disabled={!mail || leer || nachricht.betreff.trim() === '' || !betrieb.email?.trim() || offen.length > 0}>
             <Send className="h-4 w-4" />
             Senden
           </Knopf>

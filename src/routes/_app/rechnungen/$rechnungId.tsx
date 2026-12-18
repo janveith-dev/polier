@@ -628,6 +628,8 @@ function RechnungSeite() {
                 datum: zahlbar ? rechnung.faellig_am : null,
                 link: nachricht.link,
                 verlauf: { rechnung_id: rechnungId, auftrag_id: rechnung.auftrag_id },
+                // Nur eine vollständige E-Rechnung geht als Anhang mit.
+                erechnung: xmlDaten && xmlFehlt.length === 0 ? xrechnungXml(xmlDaten) : null,
               }
             : null
         }

@@ -22,6 +22,14 @@ Der Kunde lädt die XRechnung zu seiner Rechnung über seinen Link selbst herunt
 - Fehlt der Rechnung eine Pflichtangabe, zeigt das Portal den Knopf nicht. Der Kunde könnte daran nichts ändern.
 - Ein Unterschied bleibt: Ist beim Betrieb kein Inhaber eingetragen, steht in der App die angemeldete Person als Ansprechpartner, im Portal der Name des Betriebs.
 
+### Als Anhang der Rechnungsmail
+
+Verschickt Polier die Nachricht zu einer festgeschriebenen Rechnung selbst, geht die XRechnung auf Wunsch als Datei mit (`<Rechnungsnummer>_xrechnung.xml`). Der Haken „E-Rechnung anhängen“ ist bei Firmen und Behörden gesetzt, bei Privatkunden nicht. Er erscheint nur, wenn der Rechnung keine Pflichtangabe fehlt, und nur neben „Senden“: Dem Mailprogramm auf dem Gerät kann Polier keine Datei mitgeben.
+
+- Die Datei baut der Browser, dieselbe wie beim Herunterladen. Die Datenbank nimmt sie nur an, wenn die Mail an einer festgeschriebenen Rechnung des eigenen Betriebs hängt, die Datei wohlgeformtes XML ohne DOCTYPE ist, eine CII-Rechnung enthält und genau diese Rechnungsnummer trägt. Mehr prüft sie nicht: Beträge und Positionen im Anhang gleicht sie nicht mit der Rechnung ab. Wer im Büro senden darf, könnte also eine abweichende Datei zur eigenen Rechnung mitschicken; an fremde Rechnungen oder mit anderem Dateityp geht nichts.
+- Der Anhang liegt getrennt vom Postausgang in `mail_anhaenge` und ist über die Schnittstelle weder les- noch schreibbar. Nur die Serverfunktion bekommt ihn beim Abholen der Mail. Im Postausgang und im Verlauf steht der Dateiname.
+- Geprüft bis ins lokale Postfach: Die angekommene Datei ist Zeichen für Zeichen die aus der App. Nicht geprüft: wie Mail-Dienste und die Eingangsportale von Behörden mit dem Anhang umgehen.
+
 ### Stand der Prüfung
 
 - **Geprüft:** Sieben Beispiele (Rechnung mit zwei Steuersätzen und Rabatt, Abschlag, Schlussrechnung, Storno, Kleinunternehmer, § 13b, Behörde mit Leitweg-ID) und eine aus der App heruntergeladene Datei sind gültig gegen das offizielle CII-Schema (D16B). Die Summen sind per Unit-Test gegen den Rechenkern abgesichert.

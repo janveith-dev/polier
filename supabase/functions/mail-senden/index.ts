@@ -94,6 +94,7 @@ interface Abgeholt {
   text: string
   absender_name: string
   antwort_an: string
+  anhang?: { name: string; typ: string; inhalt: string } | null
 }
 
 const ZEIT_MS = 25_000
@@ -116,6 +117,7 @@ async function uebergeben(zugang: Zugang, mail: Abgeholt): Promise<void> {
     text: mail.text,
     datum: new Date(),
     kennung: `${mail.id}.${mail.versuch}`,
+    anhang: mail.anhang && typeof mail.anhang.inhalt === 'string' && mail.anhang.inhalt !== '' ? mail.anhang : null,
   })
 
   let leitung: Deno.Conn

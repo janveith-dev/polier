@@ -1,6 +1,6 @@
 import { domainToUnicode } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { adresseAscii, adresszeile, kodierteWoerter, kopfzeile, mailBauen, quotedPrintable } from './mime'
+import { adresseAscii, adresszeile, anhangName, base64Zeilen, kodierteWoerter, kopfzeile, mailBauen, quotedPrintable } from './mime'
 
 /** Macht aus kodierten Wörtern wieder Text, so wie ein Mailprogramm es täte. */
 function woerterLesen(kopf: string): string {
@@ -185,5 +185,86 @@ describe('Nachricht', () => {
     const text = mail.slice(mail.indexOf('\r\n\r\n') + 4)
     expect(text).toBe('Guten Tag Frau Wagner,\r\n\r\nhier ist Ihr Angebot.\r\n\r\n.\r\nMit Punkt.\r\n')
     expect(mail).not.toMatch(/[^\r]\n/)
+  })
+})
+
+describe('Anhang', () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rsm:CrossIndustryInvoice><ram:ID>RE-2026-0011</ram:ID><ram:Name>Bäckerei Hartmann „Süß“ ${'x'.repeat(400)}</ram:Name></rsm:CrossIndustryInvoice>\n`
+  const teile = {
+    von: 'versand@polier.test',
+    vonName: 'Malermeister Kett',
+    an: 'petra@example.org',
+    anName: 'Petra Wagner',
+    antwortAn: 'buero@malermeister-kett.test',
+    betreff: 'Ihre Rechnung RE-2026-0011',
+    text: 'Guten Tag Frau Wagner,\n\nanbei Ihre Rechnung für die Arbeiten im Flur.\n',
+    datum: new Date('2026-12-17T10:00:00Z'),
+    kennung: '6f1c2b6e-0000-4000-8000-000000000001.2',
+  }
+  const mail = mailBauen({ ...teile, anhang: { name: 'RE-2026-0011_xrechnung.xml', typ: 'application/xml', inhalt: xml } })
+  const grenze = 'polier-6f1c2b6e-0000-4000-8000-000000000001.2'
+
+  /** Zerlegt die Mail so, wie ein Mailprogramm es täte: Kopf, dann die Teile zwischen den Trennzeilen. */
+  function zerlegen(nachricht: string, trenner: string) {
+    const [kopf, ...rest] = nachricht.split('\r\n\r\n')
+    const koerper = rest.join('\r\n\r\n')
+    const stuecke = koerper.split(`--${trenner}`)
+    return { kopf: kopf.split('\r\n'), vorspann: stuecke[0], teile: stuecke.slice(1, -1).map((t) => t.replace(/^\r\n/, '').replace(/\r\n$/, '')), ende: stuecke.at(-1) }
+  }
+
+  it('bleibt ohne Anhang eine einfache Textmail', () => {
+    const ohne = mailBauen(teile)
+    expect(ohne).toContain('\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nGuten Tag')
+    expect(ohne).not.toContain('multipart')
+    expect(mailBauen({ ...teile, anhang: null })).toBe(ohne)
+  })
+
+  it('besteht mit Anhang aus zwei Teilen: dem Text und der Datei', () => {
+    const z = zerlegen(mail, grenze)
+    expect(z.kopf.slice(-3)).toEqual(['MIME-Version: 1.0', 'Content-Type: multipart/mixed;', ` boundary="${grenze}"`])
+    expect(z.vorspann).toBe('')
+    expect(z.ende).toBe('--\r\n')
+    expect(z.teile).toHaveLength(2)
+
+    const [textKopf, text] = z.teile[0].split('\r\n\r\n')
+    expect(textKopf.split('\r\n')).toEqual(['Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: quoted-printable'])
+    expect(qpLesen(z.teile[0].slice(textKopf.length + 4))).toBe('Guten Tag Frau Wagner,\r\n\r\nanbei Ihre Rechnung für die Arbeiten im Flur.')
+    expect(text).toContain('Guten Tag Frau Wagner,')
+
+    const [dateiKopf, datei] = z.teile[1].split('\r\n\r\n')
+    expect(dateiKopf.split('\r\n')).toEqual([
+      'Content-Type: application/xml; charset=utf-8;',
+      ' name="RE-2026-0011_xrechnung.xml"',
+      'Content-Transfer-Encoding: base64',
+      'Content-Disposition: attachment;',
+      ' filename="RE-2026-0011_xrechnung.xml"',
+    ])
+    expect(Buffer.from(datei, 'base64').toString('utf8')).toBe(xml)
+  })
+
+  it('hält jede Zeile der Datei bei höchstens 76 Zeichen und lässt nur CRLF zu', () => {
+    const zeilen = base64Zeilen(xml).split('\r\n')
+    expect(zeilen.length).toBeGreaterThan(5)
+    for (const zeile of zeilen) expect(zeile).toMatch(/^[A-Za-z0-9+/=]{1,76}$/)
+    expect(zeilen.slice(0, -1).every((zeile) => zeile.length === 76)).toBe(true)
+    expect(mail).not.toMatch(/[^\r]\n/)
+    expect(mail.split('\r\n').every((zeile) => zeile.length <= 78)).toBe(true)
+  })
+
+  it('weicht aus, wenn die Trennzeile im Text steht', () => {
+    const tueckisch = mailBauen({ ...teile, text: `Vorsicht:\n--${grenze}\nund weiter`, anhang: { name: 'a.xml', typ: 'application/xml', inhalt: '<a/>' } })
+    expect(tueckisch).toContain(`boundary="${grenze}x"`)
+    const z = zerlegen(tueckisch, `${grenze}x`)
+    expect(z.teile).toHaveLength(2)
+    expect(qpLesen(z.teile[0].split('\r\n\r\n').slice(1).join('\r\n\r\n'))).toBe(`Vorsicht:\r\n--${grenze}\r\nund weiter`)
+  })
+
+  it('lässt über Namen und Typ der Datei nichts in den Kopf', () => {
+    expect(anhangName('RE 2026/0011 "böse"\r\nBcc: x@y.z.xml')).toBe('RE_2026_0011_b_se_Bcc_x_y.z.xml')
+    expect(anhangName('')).toBe('anhang')
+    expect(anhangName('a'.repeat(300))).toHaveLength(100)
+    const m = mailBauen({ ...teile, anhang: { name: 'x"\r\nBcc: boese@example.org', typ: 'text/html\r\nBcc: boese@example.org', inhalt: '<a/>' } })
+    expect(m).not.toMatch(/^Bcc:/m)
+    expect(m).toContain('Content-Type: application/octet-stream; charset=utf-8;\r\n name="x_Bcc_boese_example.org"')
   })
 })

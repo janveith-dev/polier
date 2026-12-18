@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { MailX, RotateCw } from 'lucide-react'
+import { MailX, Paperclip, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, KartenKopf, Laden, Leer, Meldung } from '#/components/ui/bausteine'
 import { Dialog, DialogAktionen } from '#/components/ui/dialog'
@@ -81,6 +81,7 @@ export function PostausgangReiter() {
                       <span className="block truncate text-sm text-grau">
                         An {mail.an_name ? `${mail.an_name} · ` : ''}
                         {mail.an}
+                        {mail.anhang_name && ' · mit Anhang'}
                       </span>
                       {mail.fehler && <span className="block text-sm text-fehler">{mail.fehler}</span>}
                     </span>
@@ -118,7 +119,13 @@ export function PostausgangReiter() {
                 Für diese Mail kam keine Rückmeldung. Sie kann angekommen sein. Frag im Zweifel beim Kunden nach, bevor du sie noch einmal schickst.
               </Meldung>
             )}
-            <pre className="mt-3 max-h-[45vh] overflow-auto whitespace-pre-wrap rounded-knopf border border-linie bg-beton p-3 font-sans text-sm">{offen.text}</pre>
+            <pre className="mt-3 max-h-[45vh] overflow-auto whitespace-pre-wrap wrap-anywhere rounded-knopf border border-linie bg-beton p-3 font-sans text-sm">{offen.text}</pre>
+            {offen.anhang_name && (
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-grau">
+                <Paperclip className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 break-all">Anhang: {offen.anhang_name}</span>
+              </p>
+            )}
             <DialogAktionen>
               <Knopf variante="sekundaer" onClick={() => setOffen(null)}>
                 Schließen

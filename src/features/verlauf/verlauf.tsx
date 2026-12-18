@@ -88,7 +88,7 @@ export function Verlauf({ bezug, weitere }: { bezug: Bezug; weitere?: Bezug }) {
                   <a.icon className="h-3.5 w-3.5 text-grau" strokeWidth={1.7} />
                 </span>
                 <div className="min-w-0">
-                  <p className="whitespace-pre-wrap break-words">{e.text}</p>
+                  <p className="whitespace-pre-wrap wrap-anywhere">{e.text}</p>
                   <p className="text-sm text-grau">
                     {a.label} · {datumZeit(e.erstellt_am)}
                     {e.mitarbeiter && ` · ${e.mitarbeiter.vorname} ${e.mitarbeiter.nachname}`}

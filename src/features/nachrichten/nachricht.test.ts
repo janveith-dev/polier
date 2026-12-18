@@ -218,6 +218,21 @@ describe('startVorlage', () => {
     expect(startVorlage(vorlagen, 'projekt', 'https://polier.example/portal/abc')).toBe('')
     expect(startVorlage(vorlagen, 'projekt', ' ')).toBe('a')
   })
+
+  it('zieht eine Vorlage vor, die ganz aufgeht', () => {
+    expect(startVorlage(vorlagen, 'angebot', null, (v) => v.id === 'b')).toBe('b')
+    expect(startVorlage(vorlagen, 'rechnung', 'https://polier.example/portal/abc', (v) => v.id === 'b')).toBe('b')
+  })
+
+  it('bleibt bei der ersten Vorlage, wenn keine ganz aufgeht und es keinen fertigen Text gibt', () => {
+    expect(startVorlage(vorlagen, 'angebot', 'https://polier.example/portal/abc', () => false)).toBe('a')
+    expect(startVorlage(vorlagen, 'rechnung', null, () => false)).toBe('a')
+    expect(startVorlage([], 'rechnung', null, () => false)).toBe('')
+  })
+
+  it('nimmt zur Rechnung mit Link den fertigen Text, wenn jede Vorlage eine Lücke hätte', () => {
+    expect(startVorlage(vorlagen, 'rechnung', 'https://polier.example/portal/abc', () => false)).toBe('')
+  })
 })
 
 describe('standardBetreff für Links', () => {

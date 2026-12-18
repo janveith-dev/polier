@@ -123,12 +123,24 @@ export type NachrichtAnlass = 'anfrage' | 'angebot' | 'rechnung' | 'wartung' | '
 const LINK_ANLASS: readonly (NachrichtAnlass | null)[] = ['bewertung', 'bericht', 'projekt']
 
 /**
- * Mit welcher Vorlage der Entwurf beginnt: mit der ersten passenden. Geht es
- * nur um einen Link, beginnt er ohne Vorlage, denn der fertige Text enthält
- * den Link schon und eine allgemeine Vorlage nicht.
+ * Mit welcher Vorlage der Entwurf beginnt: mit der ersten passenden, die ganz
+ * aufgeht. Eine Vorlage mit Lücke (die Zahlungserinnerung bei einer bezahlten
+ * Rechnung ohne Frist) ist selten die gemeinte. Geht es nur um einen Link,
+ * beginnt der Entwurf ohne Vorlage, denn der fertige Text enthält den Link
+ * schon und eine allgemeine Vorlage nicht.
  */
-export function startVorlage<T extends { id: string }>(vorlagen: readonly T[], anlass: NachrichtAnlass | null, link: string | null | undefined): string {
-  if (link?.trim() && LINK_ANLASS.includes(anlass)) return ''
+export function startVorlage<T extends { id: string }>(
+  vorlagen: readonly T[],
+  anlass: NachrichtAnlass | null,
+  link: string | null | undefined,
+  gehtAuf: (vorlage: T) => boolean = () => true,
+): string {
+  const mitLink = !!link?.trim()
+  if (mitLink && LINK_ANLASS.includes(anlass)) return ''
+  const ganz = vorlagen.find(gehtAuf)
+  if (ganz) return ganz.id
+  // Zur Rechnung mit Link gibt es einen fertigen Text; der ist besser als eine Vorlage mit Lücke.
+  if (mitLink && anlass === 'rechnung') return ''
   return vorlagen[0]?.id ?? ''
 }
 
