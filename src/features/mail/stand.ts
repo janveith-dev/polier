@@ -53,6 +53,7 @@ export function automatikHinweis(mail: MailStandEingabe, jetzt: Date = new Date(
   const stand = mailStand(mail, jetzt)
   // Meldungen gehen an den Betrieb selbst, alles andere an seine Kunden.
   const ansBuero = (mail.anlass ?? '').startsWith('buero_')
+  const zurWartung = mail.anlass === 'wartung_erinnerung'
   if (stand === 'verfallen') {
     if (ansBuero) {
       return 'Polier hat diese Meldung nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, die Adresse deines Betriebs hat sich geändert oder die Meldungen wurden ausgeschaltet.'
@@ -61,11 +62,16 @@ export function automatikHinweis(mail: MailStandEingabe, jetzt: Date = new Date(
     if ((mail.anlass ?? '').startsWith('termin_plan_')) {
       return 'Polier hat diese Erinnerung nicht verschickt: Bis zum Versand war der Termin gelöscht, verschoben oder vorbei, die Erinnerung ausgeschaltet oder die Adresse des Kunden geändert.'
     }
+    // Erinnerungen an die fällige Wartung: ein Versuch je Fälligkeit, der Rest liegt beim Büro.
+    if (zurWartung) {
+      return 'Polier hat diese Erinnerung nicht verschickt: Bis zum Versand hat sich etwas geändert (Wartung erledigt, geplant oder verschoben, Vertrag beendet oder ausgenommen, Regel umgestellt, Adresse des Kunden geändert), oder der Versand kam einen Tag lang nicht durch. Was noch anzukündigen ist, liegt unter Freigaben.'
+    }
     return 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
   }
   const aufgegeben = mail.versuche >= HOECHSTE_VERSUCHE
   if (stand === 'fehlgeschlagen') {
     if (!aufgegeben) return 'Polier versucht es in ein paar Minuten noch einmal.'
+    if (zurWartung) return 'Polier versucht es nicht noch einmal. Die Ankündigung liegt unter Freigaben.'
     return ansBuero ? 'Polier versucht es nicht noch einmal. Prüf die E-Mail-Adresse deines Betriebs in den Einstellungen.' : 'Polier versucht es nicht noch einmal. Ruf den Kunden im Zweifel an.'
   }
   if (stand === 'unklar') return aufgegeben ? 'Für diese Mail kam keine Rückmeldung. Sie kann angekommen sein, Polier versucht es nicht noch einmal.' : 'Für diese Mail kam keine Rückmeldung. Polier versucht es in ein paar Minuten noch einmal.'

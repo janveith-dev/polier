@@ -12,9 +12,11 @@ async function vertraegeLaden() {
     await supabase
       .from('wartungsvertraege')
       .select(
-        '*, kunden(id, anzeigename, ort), objekte(bezeichnung, strasse, plz, ort), anlagen(bezeichnung, seriennummer), termine(id, beginn, ende, notiz, termin_mitarbeiter(mitarbeiter_id)), wartungen(termin_id)',
+        // Die Mails sieht nur das Büro; für alle anderen bleibt die Liste leer.
+        '*, kunden(id, anzeigename, ort), objekte(bezeichnung, strasse, plz, ort), anlagen(bezeichnung, seriennummer), termine(id, beginn, ende, notiz, termin_mitarbeiter(mitarbeiter_id)), wartungen(termin_id), mails(status, gesendet_am, stichtag)',
       )
       .gte('termine.beginn', ab)
+      .eq('mails.anlass', 'wartung_erinnerung')
       .not('wartungen.termin_id', 'is', null)
       .order('naechste_faelligkeit'),
   )

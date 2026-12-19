@@ -488,8 +488,9 @@ describe('Erinnerung', () => {
     expect(await mailsZu(ohneAdresse.id)).toEqual([])
     expect((await mailsZu(ohneErinnerung.id)).map((m) => m.anlass)).toEqual(['termin_bestaetigung'])
 
-    // Mit 48 Stunden Vorlauf ist der weite Termin dran.
-    await kett.client.from('buchungsseiten').update({ erinnerung_stunden: 48 }).eq('betrieb_id', kett.betriebId)
+    // Mit 72 Stunden Vorlauf ist der weite Termin dran. 48 reichen nicht sicher: Der nächste freie Termin
+    // nach 30 Stunden liegt je nach Uhrzeit des Laufs knapp dahinter, weil andere Tests davor schon gebucht haben.
+    await kett.client.from('buchungsseiten').update({ erinnerung_stunden: 72 }).eq('betrieb_id', kett.betriebId)
     try {
       await sql('select intern.termin_erinnerungen_vormerken()')
       expect((await mailsZu(weit.id)).map((m) => m.anlass)).toEqual(['termin_bestaetigung', 'termin_erinnerung'])

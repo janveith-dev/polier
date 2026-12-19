@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { geplanterTermin, terminZurWartung, zeitraumAus } from './planung'
+import { erinnerungStand, geplanterTermin, terminZurWartung, zeitraumAus } from './planung'
 
 const t = (id: string, tag: string, von = '08:00', bis = '10:00') => ({ id, beginn: new Date(`${tag}T${von}:00`).toISOString(), ende: new Date(`${tag}T${bis}:00`).toISOString() })
 
@@ -64,5 +64,21 @@ describe('zeitraumAus', () => {
     expect(zeitraumAus('2026-12-14', '10:00', '10:00')).toBeNull()
     expect(zeitraumAus('2026-12-14', '11:00', '10:00')).toBeNull()
     expect(zeitraumAus('14.12.2026', '08:00', '10:00')).toBeNull()
+  })
+})
+
+describe('erinnerungStand', () => {
+  const m = (status: string, stichtag: string, gesendet_am: string | null = null) => ({ status, stichtag, gesendet_am })
+
+  it('zeigt, was zu dieser Fälligkeit hinausging oder noch unterwegs ist', () => {
+    expect(erinnerungStand([m('gesendet', '2027-01-15', '2027-01-02T09:05:00Z')], '2027-01-15')).toEqual({ art: 'gesendet', am: '2027-01-02T09:05:00Z' })
+    expect(erinnerungStand([m('wartet', '2027-01-15')], '2027-01-15')).toEqual({ art: 'unterwegs' })
+    expect(erinnerungStand([m('in_arbeit', '2027-01-15')], '2027-01-15')).toEqual({ art: 'unterwegs' })
+  })
+
+  it('schweigt zu Mails einer früheren Fälligkeit und zu allem, was nicht hinausging', () => {
+    expect(erinnerungStand([m('gesendet', '2026-01-15', '2026-01-02T09:05:00Z')], '2027-01-15')).toBeNull()
+    expect(erinnerungStand([m('verfallen', '2027-01-15'), m('fehlgeschlagen', '2027-01-15')], '2027-01-15')).toBeNull()
+    expect(erinnerungStand([], '2027-01-15')).toBeNull()
   })
 })

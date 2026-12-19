@@ -69,6 +69,12 @@ describe('Automatische Mails', () => {
     expect(automatikHinweis(erinnerung('verfallen', 0), jetzt)).toMatch(/Erinnerung nicht verschickt.*gelöscht.*ausgeschaltet.*Adresse des Kunden/)
     expect(automatikHinweis(erinnerung('verfallen', 0), jetzt)).not.toMatch(/abgesagt/)
     expect(automatikHinweis(erinnerung('fehlgeschlagen', 3), jetzt)).toMatch(/Ruf den Kunden/)
+    // Bei der Wartung gibt es einen Versuch je Fälligkeit; was nicht hinausgeht, liegt wieder beim Büro.
+    const wartung = (status: string, versuche: number) => ({ ...auto(status, versuche, vor(5)), anlass: 'wartung_erinnerung' })
+    expect(automatikHinweis(wartung('verfallen', 0), jetzt)).toMatch(/Erinnerung nicht verschickt.*Regel umgestellt.*unter Freigaben/)
+    expect(automatikHinweis(wartung('fehlgeschlagen', 3), jetzt)).toMatch(/nicht noch einmal.*unter Freigaben/)
+    expect(automatikHinweis(wartung('fehlgeschlagen', 1), jetzt)).toMatch(/noch einmal\.$/)
+    expect(automatikHinweis(wartung('wartet', 0), jetzt)).toMatch(/von selbst/)
   })
 
   it('haben zu gesendeten und laufenden Mails nichts hinzuzufügen', () => {

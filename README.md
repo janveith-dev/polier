@@ -16,7 +16,7 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 | Einkauf | Lieferanten, Bestellungen mit Wareneingang auch in Teilen, Lager mit Mindestmenge, Bestellvorschlag aus dem angenommenen Angebot |
 | Kaufmännisch | Rechnung, Abschlag, Teil- und Schlussrechnung, Gutschrift, Storno, Festschreibung mit fortlaufender Nummer, Skonto, Sicherheitseinbehalt, Lohnanteil nach § 35a, Zahlungen, drei Mahnstufen mit Schreiben, XRechnung, DATEV-Buchungsstapel. Offene Posten nach Alter, Kontoauszug als CSV einlesen und Zahlungen zuordnen. Eingangsrechnungen mit Beleg |
 | Kosten | Kostensatz je Stunde, Nachkalkulation je Auftrag mit Soll und Ist je Kostenart, Auswertung in vier Ansichten: Aufträge mit Deckungsbeitrag, Marge und Betriebskosten, Verlauf je Monat, Umsatz je Kunde, Stunden je Mitarbeiter; CSV-Export je Ansicht |
-| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp (mit Mail-Zugang verschickt Polier die E-Mail selbst), Bewertungen, Online-Termine mit Terminarten. Regeln und Freigaben: Fünf feste Regeln legen dir vor, wann eine Nachricht fällig ist (Anfrage, Angebot, offene Rechnung, Bewertung, Wartung), verschickt wird erst nach deinem Ja |
+| Service | Wartungsverträge mit Fälligkeitsautomatik und Termin in der Plantafel, Anlagen, Gewährleistung mit Fristen aus der Abnahme und von Hand, Nachfassen mit Wiedervorlagen zu Angebot, Rechnung und Wartung, Nachrichten aus Vorlagen für E-Mail und WhatsApp (mit Mail-Zugang verschickt Polier die E-Mail selbst), Bewertungen, Online-Termine mit Terminarten. Regeln und Freigaben: Fünf feste Regeln legen dir vor, wann eine Nachricht fällig ist (Anfrage, Angebot, offene Rechnung, Bewertung, Wartung), verschickt wird erst nach deinem Ja. Nur die Wartung kündigt Polier auf Wunsch von selbst an, mit festem Text |
 | Übersicht | Dashboard als Startseite für alle Rollen mit den Ansichten Baustelle, Büro und Inhaber, Zeitraum Monat, Quartal, Jahr und Kacheln zum Ein- und Ausblenden. Suche über alles (⌘K) |
 | Öffentlich | Landing, Funktionsseite, Seite für Maler und Preisseite, auf dem Server gerendert. Die App lässt sich auf dem Handy installieren |
 
@@ -24,10 +24,10 @@ Software fürs Handwerk von BidCraft: von der Anfrage bis zur Rechnung. Dieser S
 
 Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der Bauplan in fünf Wellen stehen in [docs/umfang.md](docs/umfang.md). Die größten Lücken:
 
-- **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild und Regeln in Klartext: nicht gebaut. Die Landing bewirbt ihn deshalb nicht. Regeln gibt es als feste Auswahl mit Vorschlag und Freigabe; von selbst verschickt Polier nichts.
+- **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild und Regeln in Klartext: nicht gebaut. Die Landing bewirbt ihn deshalb nicht. Regeln gibt es als feste Auswahl mit Vorschlag und Freigabe; von selbst schreibt Polier nur bei der Regel „Wartung ankündigen", wenn du es dort einschaltest.
 - **Ganze Bereiche**: Posteingang, Visualisierung.
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
-- **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen, das Angebot, die Links zu Bewertung, Abschlussbericht und Projektseite und die Bestellung an den Lieferanten selbst, die Rechnungsmail auf Wunsch mit der XRechnung als Anhang; ohne Zugang öffnet sich wie bisher das Mailprogramm. Zu Online-Terminen schreibt Polier dem Kunden auf Wunsch von selbst: Bestätigung, Erinnerung und Absage. Dem Betrieb meldet Polier auf Wunsch, wenn ein Kunde online bucht oder absagt. An Termine aus der Plantafel erinnert Polier den Kunden, wenn du es am Termin einschaltest (1, 2 oder 3 Tage vorher). Es fehlen: andere Mails ohne Anstoß (Wartungserinnerung, Testende), PDF-Anhänge, Rückläufer. Polier empfängt keine Mails.
+- **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen, das Angebot, die Links zu Bewertung, Abschlussbericht und Projektseite und die Bestellung an den Lieferanten selbst, die Rechnungsmail auf Wunsch mit der XRechnung als Anhang; ohne Zugang öffnet sich wie bisher das Mailprogramm. Zu Online-Terminen schreibt Polier dem Kunden auf Wunsch von selbst: Bestätigung, Erinnerung und Absage. Dem Betrieb meldet Polier auf Wunsch, wenn ein Kunde online bucht oder absagt. An Termine aus der Plantafel erinnert Polier den Kunden, wenn du es am Termin einschaltest (1, 2 oder 3 Tage vorher). An die fällige Wartung erinnert Polier den Kunden, wenn du die Regel „Wartung ankündigen" auf „Von selbst schreiben" stellst; einzelne Verträge lassen sich ausnehmen. Es fehlen: Mails zum Testende, PDF-Anhänge, Rückläufer. Polier empfängt keine Mails.
 - **Bank und Buchhaltung**: kein automatischer Bankabruf, keine Übertragung an Lexware Office. Kontoauszug als CSV, DATEV-Export und XRechnung stehen. Eingangsrechnungen werden von Hand erfasst, Belege liest noch niemand aus.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
 - **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Der Anschluss für Laser-Entfernungsmesser fehlt.
@@ -77,7 +77,7 @@ pnpm funktionen
 
 startet die Serverfunktionen (bisher `mail-senden`). Ihre Mails landen im Mailpit der lokalen Supabase unter http://127.0.0.1:54324; ins Internet geht nichts. Ohne diesen Befehl bietet die App kein „Senden" an und öffnet stattdessen das Mailprogramm.
 
-Die Mails zu Online-Terminen (Bestätigung, Erinnerung, Absage) und die Erinnerung an Termine aus der Plantafel verschickt die Datenbank über diese Funktion. Dafür braucht sie drei Angaben, die nicht im Repository stehen. Lokal:
+Die Mails zu Online-Terminen (Bestätigung, Erinnerung, Absage), die Erinnerung an Termine aus der Plantafel und die Erinnerung an die fällige Wartung verschickt die Datenbank über diese Funktion. Dafür braucht sie drei Angaben, die nicht im Repository stehen. Lokal:
 
 ```bash
 set -a; . ./.env; set +a
@@ -90,7 +90,7 @@ on conflict (name) do update set wert = excluded.wert;
 SQL
 ```
 
-Danach lassen sich unter Online-Termine, Einstellungen die Schalter „Kunden bekommen E-Mails zu ihrem Termin" und „Neue Online-Termine und Absagen per E-Mail melden" setzen, und im Termin-Dialog der Plantafel lässt sich „Erinnerung an den Kunden" wählen. `supabase db reset` leert die Tabelle wieder.
+Danach lassen sich unter Online-Termine, Einstellungen die Schalter „Kunden bekommen E-Mails zu ihrem Termin" und „Neue Online-Termine und Absagen per E-Mail melden" setzen, im Termin-Dialog der Plantafel lässt sich „Erinnerung an den Kunden" wählen, und unter Regeln lässt sich „Wartung ankündigen" auf „Von selbst schreiben" stellen. `supabase db reset` leert die Tabelle wieder.
 
 Die App läuft auf http://localhost:3000. `pnpm db:demo` legt den Betrieb „Malermeister Kett" an und nennt am Ende die drei Konten (Inhaber, Büro, Monteur) samt Passwort und einen Portal-Link.
 

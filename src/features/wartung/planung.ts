@@ -41,6 +41,20 @@ export function terminZurWartung<T extends WartungsTermin>(termine: readonly T[]
   )
 }
 
+export interface WartungsMail {
+  status: string
+  gesendet_am: string | null
+  stichtag: string | null
+}
+
+/** Was Polier dem Kunden zu dieser Fälligkeit von selbst geschrieben hat: verschickt, unterwegs oder nichts. */
+export function erinnerungStand(mails: readonly WartungsMail[], faellig: string): { art: 'gesendet'; am: string } | { art: 'unterwegs' } | null {
+  const zurFaelligkeit = mails.filter((m) => m.stichtag === faellig)
+  const gesendet = zurFaelligkeit.find((m) => m.status === 'gesendet' && m.gesendet_am)
+  if (gesendet?.gesendet_am) return { art: 'gesendet', am: gesendet.gesendet_am }
+  return zurFaelligkeit.some((m) => m.status === 'wartet' || m.status === 'in_arbeit') ? { art: 'unterwegs' } : null
+}
+
 /** Beginn und Ende aus Tag und Uhrzeiten in Ortszeit; null, wenn etwas fehlt oder das Ende nicht nach dem Beginn liegt. */
 export function zeitraumAus(tag: string, von: string, bis: string): { beginn: string; ende: string } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tag) || !/^\d{2}:\d{2}$/.test(von) || !/^\d{2}:\d{2}$/.test(bis)) return null

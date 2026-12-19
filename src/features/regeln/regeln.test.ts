@@ -104,6 +104,12 @@ describe('regelStand und tageLesen', () => {
     expect(regelStand('zahlung_erinnern', { modus: 'unbekannt', tage: 10 })).toEqual({ modus: 'aus', tage: 10 })
   })
 
+  it('kennt „automatisch“ nur dort, wo Polier von selbst schreiben kann', () => {
+    expect(regelStand('wartung_ankuendigen', { modus: 'automatisch', tage: 14 })).toEqual({ modus: 'automatisch', tage: 14 })
+    expect(regelStand('zahlung_erinnern', { modus: 'automatisch', tage: 3 })).toEqual({ modus: 'aus', tage: 3 })
+    expect(REGEL_ARTEN.filter((art) => REGELN[art].automatisch)).toEqual(['wartung_ankuendigen'])
+  })
+
   it('nimmt nur ganze Tage von 0 bis 365', () => {
     expect(tageLesen(' 7 ')).toBe(7)
     expect(tageLesen('0')).toBe(0)

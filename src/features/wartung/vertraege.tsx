@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { addMonths } from 'date-fns'
-import { CalendarCheck, CalendarPlus, CheckCheck, History, ListChecks, MoreHorizontal, Pencil, Plus, Send, Trash2, Wrench } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, CheckCheck, History, ListChecks, Mail, MoreHorizontal, Pencil, Plus, Send, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Karte, Laden, Leer, Meldung, Menue, MenuePunkt, MenueTrenner, Tabelle, Td, Th, ZeilenLink } from '#/components/ui/bausteine'
 import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
@@ -34,7 +34,7 @@ import {
 } from './abfragen'
 import { AnlageDialog } from './anlagen'
 import { WartungPlanenDialog } from './planen'
-import { terminZurWartung } from './planung'
+import { erinnerungStand, terminZurWartung } from './planung'
 
 // --- Wartung erledigt --------------------------------------------------------
 
@@ -158,6 +158,7 @@ function VertragDialog({ offen, onOffen, vertrag }: { offen: boolean; onOffen: (
   const [preis, setPreis] = useState<number | null>(vertrag?.preis_cents ?? null)
   const [notiz, setNotiz] = useState(vertrag?.notiz ?? '')
   const [aktiv, setAktiv] = useState(vertrag?.aktiv ?? true)
+  const [erinnerung, setErinnerung] = useState(vertrag?.erinnerung_per_mail ?? true)
   const [fehler, setFehler] = useState<string | null>(null)
   const [neueAnlage, setNeueAnlage] = useState(false)
 
@@ -190,6 +191,7 @@ function VertragDialog({ offen, onOffen, vertrag }: { offen: boolean; onOffen: (
           preis_cents: preis ?? 0,
           notiz: notiz.trim() === '' ? null : notiz.trim(),
           aktiv,
+          erinnerung_per_mail: erinnerung,
         },
       },
       {
@@ -275,10 +277,19 @@ function VertragDialog({ offen, onOffen, vertrag }: { offen: boolean; onOffen: (
             {(id) => <Textfeld id={id} value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="Zugang, Ansprechpartner, Besonderheiten …" />}
           </Feld>
           <label className="flex items-start gap-2.5 py-1 sm:col-span-2">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-signal" checked={aktiv} onChange={(e) => setAktiv(e.target.checked)} />
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-signal" checked={aktiv} onChange={(e) => setAktiv(e.target.checked)} />
             <span>
               <span className="font-semibold">Vertrag läuft</span>
               <span className="block text-sm text-grau">Beendete Verträge erinnern nicht mehr an Fälligkeiten.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2.5 py-1 sm:col-span-2">
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-signal" checked={erinnerung} onChange={(e) => setErinnerung(e.target.checked)} />
+            <span>
+              <span className="font-semibold">Kunden per E-Mail erinnern</span>
+              <span className="block text-sm text-grau">
+                Gilt, wenn die Regel „Wartung ankündigen“ auf „Von selbst schreiben“ steht. In der Mail stehen die Bezeichnung und die Fälligkeit, nicht die Notiz.
+              </span>
             </span>
           </label>
         </div>
@@ -313,6 +324,24 @@ function TerminZeile({ vertrag, className }: { vertrag: Vertrag; className?: str
       <span>
         Termin <span className="zahl">{datum(termin.beginn)}</span>, <span className="zahl">{uhrzeit(termin.beginn)}</span> Uhr
       </span>
+    </span>
+  )
+}
+
+/** Hat Polier den Kunden zur anstehenden Fälligkeit von selbst erinnert, zeigt die Zeile, wann. */
+function ErinnerungZeile({ vertrag, className }: { vertrag: Vertrag; className?: string }) {
+  const stand = erinnerungStand(vertrag.mails, vertrag.naechste_faelligkeit)
+  if (!stand) return null
+  return (
+    <span className={cn('flex items-center gap-1.5 text-sm text-grau', className)}>
+      <Mail className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+      {stand.art === 'gesendet' ? (
+        <span>
+          Per E-Mail erinnert am <span className="zahl">{datum(stand.am)}</span>
+        </span>
+      ) : (
+        <span>Erinnerung per E-Mail geht hinaus</span>
+      )}
     </span>
   )
 }
@@ -447,6 +476,7 @@ export function VertraegeReiter() {
                           {v.aktiv ? <Badge variante={ampel.variante}>{ampel.text}</Badge> : <Badge>Beendet</Badge>}
                           {v.aktiv && ampel.stufe !== 2 && <span className="zahl ml-2 text-sm text-grau">{datum(v.naechste_faelligkeit)}</span>}
                           {v.aktiv && <TerminZeile vertrag={v} className="mt-1" />}
+                          {v.aktiv && <ErinnerungZeile vertrag={v} className="mt-1" />}
                         </Td>
                         <Td>
                           <span className="font-semibold">{v.bezeichnung}</span>
@@ -484,6 +514,7 @@ export function VertraegeReiter() {
                       {v.aktiv && ampel.stufe !== 2 && <span className="zahl text-sm text-grau">{datum(v.naechste_faelligkeit)}</span>}
                     </div>
                     {v.aktiv && <TerminZeile vertrag={v} className="mt-1" />}
+                    {v.aktiv && <ErinnerungZeile vertrag={v} className="mt-1" />}
                     <p className="mt-1.5 font-semibold">{v.bezeichnung}</p>
                     <p className="text-sm text-grau">
                       {[v.kunden?.anzeigename, v.objekte?.bezeichnung ?? v.kunden?.ort, v.anlagen?.bezeichnung].filter(Boolean).join(' · ')}

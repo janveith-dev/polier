@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Badge, Karte, Laden, Meldung, Seitenkopf } from '#/components/ui/bausteine'
 import { Eingabe } from '#/components/ui/eingabe'
 import { KnopfLink } from '#/components/ui/knopf'
+import { useTerminMails } from '#/features/buchung/abfragen'
 import { freigabenAbfrage, regelnAbfrage, useRegelSpeichern } from '#/features/regeln/abfragen'
 import { REGELN, REGEL_ARTEN, regelStand, tageLesen, type RegelArt, type RegelModus } from '#/features/regeln/regeln'
 import { nurBuero, useKontext } from '#/lib/kontext'
@@ -26,7 +27,7 @@ function Regeln() {
     <>
       <Seitenkopf
         titel="Regeln"
-        untertitel="Wann Polier dir etwas vorlegt. Verschickt wird erst, wenn du zustimmst."
+        untertitel="Wann Polier dir etwas vorlegt. Von selbst schreibt Polier nur, wo du es einschaltest."
         aktionen={
           <KnopfLink to="/freigaben" variante="sekundaer">
             <CircleCheckBig className="h-4 w-4" />
@@ -59,8 +60,13 @@ function Regeln() {
 function RegelZeile({ art, stand, offen, schreibbar }: { art: RegelArt; stand: { modus: RegelModus; tage: number }; offen: number; schreibbar: boolean }) {
   const info = REGELN[art]
   const speichern = useRegelSpeichern()
-  // Während des Speicherns zeigt der Haken schon den neuen Stand, danach den gespeicherten.
-  const an = (speichern.isPending ? speichern.variables.modus : stand.modus) === 'vorschlag'
+  const mails = useTerminMails()
+  // Während des Speicherns zeigen die Haken schon den neuen Stand, danach den gespeicherten.
+  const modus = speichern.isPending ? speichern.variables.modus : stand.modus
+  const an = modus !== 'aus'
+  const selbst = modus === 'automatisch'
+  // Einschalten lässt sich „von selbst“ nur, wenn Polier hier auch verschicken kann. Ausschalten geht immer.
+  const selbstMoeglich = mails.moeglich && !mails.adresseFehlt
   const [tage, setTage] = useState(String(stand.tage))
   // Ändert sich der gespeicherte Abstand (auch durch einen Kollegen), zieht das Feld nach.
   const [basis, setBasis] = useState(stand.tage)
@@ -91,6 +97,10 @@ function RegelZeile({ art, stand, offen, schreibbar }: { art: RegelArt; stand: {
     sichern(neu ? 'vorschlag' : 'aus', gelesen ?? stand.tage, neu ? `„${info.titel}“ ist eingeschaltet` : `„${info.titel}“ ist aus`)
   }
 
+  function selbstSchalten(neu: boolean) {
+    sichern(neu ? 'automatisch' : 'vorschlag', gelesen ?? stand.tage, neu ? 'Polier schreibt jetzt von selbst' : 'Polier legt dir die Ankündigung wieder vor')
+  }
+
   // Der Abstand wird beim Verlassen des Felds gespeichert, und nur, wenn er sich geändert hat.
   function abstandSichern() {
     if (gelesen === null) {
@@ -98,7 +108,7 @@ function RegelZeile({ art, stand, offen, schreibbar }: { art: RegelArt; stand: {
       toast.error('Der Abstand ist eine ganze Zahl von 0 bis 365 Tagen.')
       return
     }
-    if (gelesen !== stand.tage) sichern(an ? 'vorschlag' : 'aus', gelesen, `Abstand gespeichert: ${gelesen === 1 ? '1 Tag' : `${gelesen} Tage`}`)
+    if (gelesen !== stand.tage) sichern(modus, gelesen, `Abstand gespeichert: ${gelesen === 1 ? '1 Tag' : `${gelesen} Tage`}`)
   }
 
   return (
@@ -106,10 +116,37 @@ function RegelZeile({ art, stand, offen, schreibbar }: { art: RegelArt; stand: {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3>{info.titel}</h3>
-          {an ? <Badge variante="erfolg">Schlägt vor</Badge> : <Badge>Aus</Badge>}
+          {selbst ? <Badge variante="erfolg">Schreibt von selbst</Badge> : an ? <Badge variante="erfolg">Schlägt vor</Badge> : <Badge>Aus</Badge>}
           {offen > 0 && <Badge variante="hinweis">{offen} offen</Badge>}
         </div>
         <p className="mt-1 max-w-2xl text-grau">{info.beschreibung}</p>
+        {info.automatisch && (
+          <div className="mt-3 max-w-2xl">
+            <label className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5 shrink-0 accent-signal"
+                checked={selbst}
+                disabled={!schreibbar || (!selbst && !selbstMoeglich)}
+                onChange={(e) => selbstSchalten(e.target.checked)}
+              />
+              <span>
+                <span className="font-semibold">{info.automatisch.schalter}</span>
+                <span className="block text-sm text-grau">{info.automatisch.beschreibung}</span>
+              </span>
+            </label>
+            {!mails.laedt && !mails.moeglich && (
+              <Meldung variante="hinweis" className="mt-3">
+                Polier verschickt hier noch nicht von selbst. Bis dahin bleibt es beim Vorschlag.
+              </Meldung>
+            )}
+            {mails.moeglich && mails.adresseFehlt && (
+              <Meldung variante="hinweis" className="mt-3">
+                Es fehlt die E-Mail-Adresse deines Betriebs (Einstellungen, Betrieb). Ohne sie verschickt Polier nichts, weil Antworten sonst ins Leere gingen.
+              </Meldung>
+            )}
+          </div>
+        )}
       </div>
       <div className="flex shrink-0 flex-wrap items-end gap-x-5 gap-y-3">
         <div>

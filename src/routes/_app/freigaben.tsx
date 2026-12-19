@@ -137,7 +137,7 @@ function Freigaben() {
     <>
       <Seitenkopf
         titel="Freigaben"
-        untertitel="Was deine Regeln vorschlagen. Polier verschickt nichts, bevor du zustimmst."
+        untertitel="Was deine Regeln vorschlagen. Was hier liegt, geht erst hinaus, wenn du zustimmst."
         aktionen={
           <KnopfLink to="/regeln" variante="sekundaer">
             <SlidersHorizontal className="h-4 w-4" />

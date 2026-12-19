@@ -5,7 +5,7 @@
 import type { NachrichtAnlass } from '#/features/nachrichten/nachricht'
 
 export type RegelArt = 'zahlung_erinnern' | 'angebot_nachfassen' | 'anfrage_beantworten' | 'bewertung_anfragen' | 'wartung_ankuendigen'
-export type RegelModus = 'aus' | 'vorschlag'
+export type RegelModus = 'aus' | 'vorschlag' | 'automatisch'
 
 export interface RegelInfo {
   titel: string
@@ -19,6 +19,11 @@ export interface RegelInfo {
   /** Beschriftung des Knopfs, der den Vorschlag annimmt. */
   annehmen: string
   anlass: NachrichtAnlass
+  /**
+   * Nur bei Regeln, die Polier auch ohne Zutun ausführen kann: wie der Schalter
+   * heißt und was dann gilt. Die Datenbank lässt „automatisch“ nur dort zu.
+   */
+  automatisch?: { schalter: string; beschreibung: string }
 }
 
 /** In der Reihenfolge, in der die Regeln auf der Seite stehen. */
@@ -69,6 +74,11 @@ export const REGELN: Record<RegelArt, RegelInfo> = {
     vorschlag: 'Wartung ankündigen',
     annehmen: 'Nachricht ansehen',
     anlass: 'wartung',
+    automatisch: {
+      schalter: 'Von selbst schreiben',
+      beschreibung:
+        'Polier schreibt dem Kunden selbst, tagsüber und mit festem Text: Bezeichnung des Vertrags, Fälligkeit und wie er zu einem Termin kommt. Wo das nicht geht, etwa ohne E-Mail-Adresse, liegt dir die Ankündigung am Tag danach wie gewohnt vor.',
+    },
   },
 }
 
@@ -143,7 +153,8 @@ export function vorschlagGrund(art: RegelArt, stichtag: string, heute: string): 
 /** Was sich an einer Regel einstellen lässt, mit den Vorgaben für eine Regel, die es noch nicht gibt. */
 export function regelStand(art: RegelArt, gespeichert: { modus: string; tage: number } | undefined): { modus: RegelModus; tage: number } {
   if (!gespeichert) return { modus: 'aus', tage: REGELN[art].standardTage }
-  return { modus: gespeichert.modus === 'vorschlag' ? 'vorschlag' : 'aus', tage: gespeichert.tage }
+  const modus: RegelModus = gespeichert.modus === 'vorschlag' ? 'vorschlag' : gespeichert.modus === 'automatisch' && REGELN[art].automatisch ? 'automatisch' : 'aus'
+  return { modus, tage: gespeichert.tage }
 }
 
 /** Der Abstand aus dem Eingabefeld: ganze Tage von 0 bis 365, sonst null. */

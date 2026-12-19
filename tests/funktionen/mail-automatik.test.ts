@@ -233,4 +233,57 @@ describe('mail-senden, automatisch', () => {
     expect(await postfach(an)).toHaveLength(1)
     expect(await erinnerungen()).toHaveLength(1)
   })
+
+  it('erinnert den Kunden an die fällige Wartung', async () => {
+    const an = adresse().toLowerCase()
+    const kunde = await kundeAnlegen(kett.client, { email: an })
+    const regel = (modus: 'automatisch' | 'vorschlag') => kett.client.from('regeln').upsert({ art: 'wartung_ankuendigen', tage: 14, modus } as never, { onConflict: 'betrieb_id,art' })
+    expect((await regel('automatisch')).error).toBeNull()
+    // Mit einer Terminart für Wartungen steht der Link zur Buchungsseite in der Mail.
+    expect((await kett.client.from('terminarten').insert({ bezeichnung: 'Wartung', art: 'wartung', dauer_minuten: 60, puffer_minuten: 0, mitarbeiter_id: kett.mitarbeiterId })).error).toBeNull()
+    const [tage] = await sql<{ beginn: string; faellig: string }>("select ((now() at time zone 'Europe/Berlin')::date - 355)::text as beginn, ((now() at time zone 'Europe/Berlin')::date + 10)::text as faellig")
+    const { data: vertrag, error } = await kett.client
+      .from('wartungsvertraege')
+      .insert({ kunde_id: kunde.id, bezeichnung: 'Wartung Gastherme', intervall_monate: 12, beginn: tage.beginn, naechste_faelligkeit: tage.faellig, notiz: 'Schlüssel liegt beim Nachbarn' })
+      .select('id')
+      .single()
+    expect(error).toBeNull()
+    const erinnerungen = () => sql<{ status: string; versuche: number }>('select status, versuche from public.mails where wartungsvertrag_id = $1 order by erstellt_am', [vertrag!.id])
+
+    try {
+      // Vorgemerkt wird nur tagsüber. Der Test läuft auch nachts, deshalb bekommt der Zeitplan hier seine Uhrzeit gesagt.
+      await sql("select intern.wartung_erinnerungen_vormerken((((now() at time zone 'Europe/Berlin')::date + time '10:00') at time zone 'Europe/Berlin'))")
+      await sql('select intern.automatik_lauf()')
+      const mails = await warten(an, 1)
+      expect(mails).toHaveLength(1)
+      const [mail] = mails
+      expect(mail.From).toEqual({ Name: 'Malermeister Kett & Söhne', Address: 'versand@polier.test' })
+      expect(mail.To).toEqual([{ Name: '', Address: an }])
+      expect(mail.ReplyTo).toEqual([{ Name: 'Malermeister Kett & Söhne', Address: 'buero@malermeister-kett.example' }])
+      expect(mail.Subject).toMatch(/^Ihre Wartung ist am \d\d\.\d\d\.\d{4} fällig$/)
+      const text = mail.Text.replace(/\r\n/g, '\n')
+      expect(text).toContain('bei Ihnen steht die nächste Wartung durch Malermeister Kett & Söhne an:')
+      expect(text).toMatch(/Wartung Gastherme\nfällig am (Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d\d\.\d\d\.\d{4}\n/)
+      expect(text).toContain(`Einen Termin können Sie gleich online buchen:\n${APP}/termin/${seite.slug}\n`)
+      expect(text).toContain('rufen Sie an: 0621 4407710.')
+      // Was das Büro für sich an den Vertrag schreibt, geht nicht hinaus.
+      expect(text).not.toMatch(/Schlüssel|Nachbar/)
+      expect(mail.Attachments).toEqual([])
+
+      await expect.poll(erinnerungen, { timeout: 10_000 }).toEqual([{ status: 'gesendet', versuche: 1 }])
+      const { data: verlauf } = await kett.client.from('aktivitaeten').select('text').eq('kunde_id', kunde.id).eq('art', 'email')
+      expect(verlauf).toHaveLength(1)
+      expect(verlauf![0].text.startsWith(`Automatisch an ${an} · Ihre Wartung ist am`)).toBe(true)
+
+      // Zu einer Fälligkeit schreibt Polier ein einziges Mal.
+      await sql("select intern.wartung_erinnerungen_vormerken((((now() at time zone 'Europe/Berlin')::date + time '11:00') at time zone 'Europe/Berlin'))")
+      await sql('select intern.automatik_lauf()')
+      await new Promise((r) => setTimeout(r, 1500))
+      expect(await postfach(an)).toHaveLength(1)
+      expect(await erinnerungen()).toHaveLength(1)
+    } finally {
+      // Andere Tests rechnen damit, dass diese Regel nur vorschlägt.
+      await regel('vorschlag')
+    }
+  })
 })
