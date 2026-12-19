@@ -539,8 +539,12 @@ describe('Meldung ans Büro', () => {
 
   const naechste = async () => ((await anon().rpc('mail_lauf_abholen', { p_lauf: await lauf() })).data as Record<string, unknown> | null) ?? null
 
+  // Je Lauf eine eigene Adresse: Die Grenze je Adresse zählt frühere Läufe mit, auch wenn deren Betriebe gelöscht sind.
+  const BRANDT = `Info.${eindeutig('B')}@Elektro-Brandt.example`
+  const brandtAn = BRANDT.toLowerCase()
+
   beforeAll(async () => {
-    const angelegt = await betriebMitMeldung('Info@Elektro-Brandt.example')
+    const angelegt = await betriebMitMeldung(BRANDT)
     brandt = angelegt.betrieb
     nurBuero = angelegt.s
   })
@@ -553,12 +557,12 @@ describe('Meldung ans Büro', () => {
     expect(m).toMatchObject({
       anlass: 'buero_buchung',
       // klein geschrieben, damit die Grenze je Adresse nicht an der Schreibweise hängt
-      an: 'info@elektro-brandt.example',
+      an: brandtAn,
       status: 'wartet',
       versuche: 0,
       automatisch: true,
       absender_name: 'Polier',
-      antwort_an: 'info@elektro-brandt.example',
+      antwort_an: brandtAn,
       // Die Meldung gehört nicht in den Verlauf der Anfrage.
       anfrage_id: null,
     })
@@ -634,7 +638,7 @@ describe('Meldung ans Büro', () => {
     const mails = await mailsZu(vomKunden.id)
     expect(mails.map((m) => m.anlass)).toEqual(['buero_buchung', 'buero_absage'])
     const absage = mails[1]
-    expect(absage).toMatchObject({ an: 'info@elektro-brandt.example', absender_name: 'Polier', automatisch: true, anfrage_id: null })
+    expect(absage).toMatchObject({ an: brandtAn, absender_name: 'Polier', automatisch: true, anfrage_id: null })
     expect(absage.betreff).toMatch(/^Online-Termin am \d\d\.\d\d\.\d{4} um \d\d:\d\d Uhr abgesagt$/)
     expect(absage.text).toContain('ein Kunde hat seinen Online-Termin abgesagt:\n\nBesichtigung vor Ort\n')
     expect(absage.text).toContain(`Der Termin ist aus der Plantafel gelöscht, die Zeit ist wieder frei. Die Buchung findest du in Polier:\n${APP}/online-termine`)
@@ -711,12 +715,12 @@ describe('Meldung ans Büro', () => {
       expect((await anon().rpc('mail_lauf_abholen', { p_lauf: kennung })).data).toEqual({
         id: m.id,
         versuch: 1,
-        an: 'info@elektro-brandt.example',
+        an: brandtAn,
         an_name: null,
         betreff: m.betreff,
         text: m.text,
         absender_name: 'Polier',
-        antwort_an: 'info@elektro-brandt.example',
+        antwort_an: brandtAn,
         anhang: null,
       })
       expect((await anon().rpc('mail_lauf_ergebnis', { p_lauf: kennung, p_mail_id: m.id, p_gesendet: true })).error).toBeNull()

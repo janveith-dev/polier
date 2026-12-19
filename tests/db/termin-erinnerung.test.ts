@@ -306,7 +306,7 @@ describe('Grenzen', () => {
     await vormerken()
     expect(await mailsZu(t.id)).toEqual([])
     // Am nächsten Tag ist wieder Platz.
-    await sql("update public.mails set erstellt_am = now() - interval '25 hours' where an = $1", [an])
+    await sql("update intern.mail_zaehler set erstellt_am = now() - interval '25 hours' where an_hash = intern.adresse_hash($1)", [an])
     await vormerken()
     expect(await mailsZu(t.id)).toHaveLength(1)
   })
