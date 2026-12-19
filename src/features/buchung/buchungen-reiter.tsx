@@ -7,7 +7,8 @@ import { Bestaetigen } from '#/components/ui/dialog'
 import { Knopf } from '#/components/ui/knopf'
 import { datum } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
-import { useBuchungAbsagen, type Buchung } from './abfragen'
+import { useBuchungAbsagen, useTerminMails, type Buchung } from './abfragen'
+import { absageHinweis } from './absage'
 import { berlinTag, berlinUhr } from './zeiten'
 
 function Zeit({ b }: { b: Buchung }) {
@@ -22,6 +23,7 @@ export function BuchungenReiter({ buchungen }: { buchungen: Buchung[] }) {
   const { abo } = useKontext()
   const schreibbar = abo.schreibbar
   const absagen = useBuchungAbsagen()
+  const mails = useTerminMails()
   const [zuAbsagen, setZuAbsagen] = useState<Buchung | null>(null)
 
   const { kommend, vorbei } = useMemo(() => {
@@ -152,7 +154,7 @@ export function BuchungenReiter({ buchungen }: { buchungen: Buchung[] }) {
         offen={zuAbsagen !== null}
         onOffen={(offen) => !offen && setZuAbsagen(null)}
         titel="Termin absagen?"
-        text={`Der Termin von ${zuAbsagen?.name} wird aus der Plantafel gelöscht und wieder buchbar. Der Kunde bekommt keine Nachricht von Polier, sag ihm bitte selbst Bescheid.`}
+        text={`Der Termin von ${zuAbsagen?.name} wird aus der Plantafel gelöscht und wieder buchbar. ${absageHinweis(mails.an, zuAbsagen)}`}
         aktion="Absagen"
         gefahr
         laedt={absagen.isPending}

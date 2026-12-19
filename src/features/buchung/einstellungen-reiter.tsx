@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Karte, KartenKopf, Meldung } from '#/components/ui/bausteine'
@@ -6,7 +7,7 @@ import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { kopieren } from '#/lib/kopieren'
 import { useKontext } from '#/lib/kontext'
-import { buchungsAdresse, useBuchungsseiteSpeichern, type Buchungsseite, type Terminart } from './abfragen'
+import { buchungsAdresse, useBuchungsseiteSpeichern, useTerminMails, type Buchungsseite, type Terminart } from './abfragen'
 import { WochenplanEditor } from './wochenplan-editor'
 import { kurznameGueltig, planLeer, wochenplanLesen, wochenplanPruefen, wochenplanSpeichern } from './wochenplan'
 
@@ -37,8 +38,9 @@ export function AdresseZeile({ slug }: { slug: string }) {
 }
 
 export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungsseite; terminarten: Terminart[] }) {
-  const { abo } = useKontext()
+  const { abo, betrieb } = useKontext()
   const speichern = useBuchungsseiteSpeichern()
+  const mails = useTerminMails()
   const gesperrt = !abo.schreibbar
   const [slug, setSlug] = useState(seite.slug)
   const [aktiv, setAktiv] = useState(seite.aktiv)
@@ -46,6 +48,8 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
   const [vorlauf, setVorlauf] = useState(String(seite.vorlauf_stunden))
   const [horizont, setHorizont] = useState(String(seite.horizont_tage))
   const [raster, setRaster] = useState(String(seite.raster_minuten))
+  const [mailsAn, setMailsAn] = useState(seite.mails_an)
+  const [erinnerung, setErinnerung] = useState(String(seite.erinnerung_stunden))
   const [plan, setPlan] = useState(() => wochenplanLesen(seite.zeiten))
   const [fehler, setFehler] = useState<Record<string, string>>({})
   const [meldung, setMeldung] = useState<string | null>(null)
@@ -75,6 +79,8 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
           vorlauf_stunden: v!,
           horizont_tage: h!,
           raster_minuten: Number(raster),
+          mails_an: mailsAn,
+          erinnerung_stunden: Number(erinnerung),
           zeiten: wochenplanSpeichern(plan),
         },
       })
@@ -131,6 +137,62 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
               </Auswahl>
             )}
           </Feld>
+        </div>
+      </Karte>
+
+      <Karte>
+        <KartenKopf titel="E-Mails an den Kunden" />
+        <div className="flex flex-col gap-4 p-5">
+          <p className="text-grau">
+            Polier schreibt dem Kunden von selbst: die Bestätigung gleich nach der Buchung, eine Erinnerung vor dem Termin und eine Absage, wenn der Termin abgesagt oder aus der Plantafel gelöscht wird. Die Texte
+            sind fest und in Sie-Form. Als Absender steht {betrieb.name}.
+          </p>
+          {!mails.laedt && !mails.moeglich && (
+            <Meldung variante="hinweis">Polier verschickt hier noch nicht von selbst. Bis dahin bekommt der Kunde nach der Buchung nur den Link auf der Seite, und du sagst ihm bei einer Absage selbst Bescheid.</Meldung>
+          )}
+          {mails.moeglich && mails.adresseFehlt && (
+            <Meldung variante="hinweis">
+              Es fehlt die E-Mail-Adresse deines Betriebs. Ohne sie verschickt Polier nichts, weil Antworten sonst ins Leere gingen.{' '}
+              <Link to="/einstellungen" search={{ reiter: 'betrieb' }} className="font-semibold underline">
+                Adresse eintragen
+              </Link>
+            </Meldung>
+          )}
+          <label className="flex items-start gap-2.5 py-1">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-signal"
+              checked={mailsAn}
+              // Ausschalten geht immer, neu einschalten nur, wenn Polier auch verschicken kann.
+              disabled={gesperrt || (!seite.mails_an && !mails.moeglich)}
+              onChange={(e) => setMailsAn(e.target.checked)}
+            />
+            <span>
+              <span className="font-semibold">Kunden bekommen E-Mails zu ihrem Termin</span>
+              <span className="block text-sm text-grau">
+                Nur wer beim Buchen eine E-Mail-Adresse angibt.{!mails.adresseFehlt && ` Antworten kommen an ${betrieb.email?.trim()}.`}
+              </span>
+            </span>
+          </label>
+          <Feld label="Erinnerung" hinweis="Wer erst später bucht, bekommt nur die Bestätigung." className="max-w-md">
+            {(id) => (
+              <Auswahl id={id} value={erinnerung} disabled={gesperrt || !mailsAn} onChange={(e) => setErinnerung(e.target.value)}>
+                <option value="24">24 Stunden vorher</option>
+                <option value="48">48 Stunden vorher</option>
+                <option value="72">3 Tage vorher</option>
+                <option value="0">Keine Erinnerung</option>
+              </Auswahl>
+            )}
+          </Feld>
+          {mailsAn && mails.moeglich && (
+            <p className="text-sm text-grau">
+              Was Polier verschickt hat, steht unter{' '}
+              <Link to="/einstellungen" search={{ reiter: 'mails' }} className="font-semibold underline">
+                Einstellungen, Postausgang
+              </Link>
+              . Am Tag gehen höchstens {abo.status === 'test' ? '20' : '200'} automatische E-Mails hinaus{abo.status === 'test' ? ', solange du testest' : ''}.
+            </p>
+          )}
         </div>
       </Karte>
 

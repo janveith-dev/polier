@@ -10,13 +10,25 @@ export const mailBereitAbfrage = queryOptions({
   retry: false,
 })
 
+/**
+ * Ob diese Installation Mails von selbst verschicken kann, etwa die
+ * Bestätigung zu einem Online-Termin. Dazu müssen in der Datenbank die Adresse
+ * der App und die der Serverfunktion stehen.
+ */
+export const mailAutomatikAbfrage = queryOptions({
+  queryKey: ['mail', 'automatik'],
+  queryFn: async () => daten(await supabase.rpc('mail_automatik_bereit')) === true,
+  staleTime: 10 * 60_000,
+  retry: false,
+})
+
 export const postausgangAbfrage = queryOptions({
   queryKey: ['mail', 'postausgang'],
   queryFn: async () =>
     daten(
       await supabase
         .from('mails')
-        .select('id, an, an_name, betreff, text, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, anhang_name, mitarbeiter(vorname, nachname)')
+        .select('id, an, an_name, betreff, text, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, anhang_name, automatisch, mitarbeiter(vorname, nachname)')
         .order('erstellt_am', { ascending: false })
         .limit(100),
     ),

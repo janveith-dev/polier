@@ -725,14 +725,14 @@ isOneToOne: false
                   ]
                 },"buchungen": {
                   Row: {
-                    "anfrage_id": string | null,"beginn": string,"betrieb_id": string,"bezeichnung": string,"email": string | null,"ende": string,"erstellt_am": string,"id": string,"nachricht": string | null,"name": string,"ort": string | null,"plz": string | null,"status": string,"storniert_am": string | null,"strasse": string | null,"telefon": string | null,"termin_id": string | null,"terminart_id": string | null,"token": string
+                    "anfrage_id": string | null,"beginn": string,"betrieb_id": string,"bezeichnung": string,"email": string | null,"ende": string,"erstellt_am": string,"id": string,"nachricht": string | null,"name": string,"ort": string | null,"plz": string | null,"status": string,"storniert_am": string | null,"storniert_von": string | null,"strasse": string | null,"telefon": string | null,"termin_id": string | null,"terminart_id": string | null,"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anfrage_id"?: string | null,"beginn": string,"betrieb_id": string,"bezeichnung": string,"email"?: string | null,"ende": string,"erstellt_am"?: string,"id"?: string,"nachricht"?: string | null,"name": string,"ort"?: string | null,"plz"?: string | null,"status"?: string,"storniert_am"?: string | null,"strasse"?: string | null,"telefon"?: string | null,"termin_id"?: string | null,"terminart_id"?: string | null,"token": string
+                    "anfrage_id"?: string | null,"beginn": string,"betrieb_id": string,"bezeichnung": string,"email"?: string | null,"ende": string,"erstellt_am"?: string,"id"?: string,"nachricht"?: string | null,"name": string,"ort"?: string | null,"plz"?: string | null,"status"?: string,"storniert_am"?: string | null,"storniert_von"?: string | null,"strasse"?: string | null,"telefon"?: string | null,"termin_id"?: string | null,"terminart_id"?: string | null,"token": string
                   }
                   Update: {
-                    "anfrage_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"bezeichnung"?: string,"email"?: string | null,"ende"?: string,"erstellt_am"?: string,"id"?: string,"nachricht"?: string | null,"name"?: string,"ort"?: string | null,"plz"?: string | null,"status"?: string,"storniert_am"?: string | null,"strasse"?: string | null,"telefon"?: string | null,"termin_id"?: string | null,"terminart_id"?: string | null,"token"?: string
+                    "anfrage_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"bezeichnung"?: string,"email"?: string | null,"ende"?: string,"erstellt_am"?: string,"id"?: string,"nachricht"?: string | null,"name"?: string,"ort"?: string | null,"plz"?: string | null,"status"?: string,"storniert_am"?: string | null,"storniert_von"?: string | null,"strasse"?: string | null,"telefon"?: string | null,"termin_id"?: string | null,"terminart_id"?: string | null,"token"?: string
                   }
                   Relationships: [
                     {
@@ -763,14 +763,14 @@ isOneToOne: false
                   ]
                 },"buchungsseiten": {
                   Row: {
-                    "aktiv": boolean,"aktualisiert_am": string,"begruessung": string | null,"betrieb_id": string,"erstellt_am": string,"horizont_tage": number,"raster_minuten": number,"slug": string,"vorlauf_stunden": number,"zeiten": NonNullable<Json>
+                    "aktiv": boolean,"aktualisiert_am": string,"begruessung": string | null,"betrieb_id": string,"erinnerung_stunden": number,"erstellt_am": string,"horizont_tage": number,"mails_an": boolean,"raster_minuten": number,"slug": string,"vorlauf_stunden": number,"zeiten": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"horizont_tage"?: number,"raster_minuten"?: number,"slug": string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug": string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
                   }
                   Update: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erstellt_am"?: string,"horizont_tage"?: number,"raster_minuten"?: number,"slug"?: string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug"?: string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -1223,14 +1223,14 @@ isOneToOne: false
                   ]
                 },"mails": {
                   Row: {
-                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anhang_bytes": number | null,"anhang_name": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"rechnung_id": string | null,"status": string,"text": string,"versuche": number
+                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anhang_bytes": number | null,"anhang_name": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"automatisch": boolean,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"buchung_id": string | null,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"lauf_id": string | null,"rechnung_id": string | null,"status": string,"termin_beginn": string | null,"text": string,"verfaellt_am": string | null,"versuche": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text": string,"versuche"?: number
+                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"text": string,"verfaellt_am"?: string | null,"versuche"?: number
                   }
                   Update: {
-                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"text"?: string,"versuche"?: number
+                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"text"?: string,"verfaellt_am"?: string | null,"versuche"?: number
                   }
                   Relationships: [
                     {
@@ -1263,6 +1263,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "betriebe"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mails_buchung_fk"
+      columns: ["buchung_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "buchungen"
+      referencedColumns: ["id","betrieb_id"]
     },{
       foreignKeyName: "mails_erstellt_von_betrieb_id_fkey"
       columns: ["erstellt_von","betrieb_id"]
@@ -2307,8 +2313,17 @@ isOneToOne: false
 "mail_abholen":
 { Args: { "p_mail_id": string }; Returns: Json
                            },
+"mail_automatik_bereit":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "mail_ergebnis":
 { Args: { "p_fehler"?: string,"p_gesendet": boolean,"p_mail_id": string }; Returns: undefined
+                           },
+"mail_lauf_abholen":
+{ Args: { "p_lauf": string }; Returns: Json
+                           },
+"mail_lauf_ergebnis":
+{ Args: { "p_art"?: string,"p_fehler"?: string,"p_gesendet": boolean,"p_lauf": string,"p_mail_id": string }; Returns: undefined
                            },
 "mail_vormerken":
 { Args: { "p_an": string,"p_an_name"?: string,"p_anfrage_id"?: string,"p_angebot_id"?: string,"p_anlass"?: string,"p_auftrag_id"?: string,"p_bestellung_id"?: string,"p_betreff": string,"p_erechnung"?: string,"p_kunde_id"?: string,"p_rechnung_id"?: string,"p_text": string }; Returns: string

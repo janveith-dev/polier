@@ -9,6 +9,8 @@ import { Bestaetigen, Dialog, DialogAktionen } from '#/components/ui/dialog'
 import { Auswahl, Eingabe, Feld, Textfeld } from '#/components/ui/eingabe'
 import { Knopf } from '#/components/ui/knopf'
 import { auftraegeAuswahlAbfrage } from '#/features/auftraege/auswahl'
+import { buchungZuTerminAbfrage, useTerminMails } from '#/features/buchung/abfragen'
+import { absageHinweis } from '#/features/buchung/absage'
 import { fahrzeugeAbfrage } from '#/features/fahrzeuge/abfragen'
 import { name, type Mitarbeiter } from '#/features/mitarbeiter/abfragen'
 import { cn } from '#/lib/cn'
@@ -98,6 +100,9 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
   const { data: fahrzeuge = [] } = useQuery(fahrzeugeAbfrage)
   const speichern = useTerminSpeichern()
   const loeschen = useTerminLoeschen()
+  // Hängt eine Online-Buchung am Termin, sagt das Löschen sie ab.
+  const { data: buchung = null } = useQuery({ ...buchungZuTerminAbfrage(termin?.id ?? ''), enabled: Boolean(termin) })
+  const terminMails = useTerminMails()
   const [werte, setWerte] = useState<Werte>(() => startwerte(termin, vorgabe))
   const [fehler, setFehler] = useState<string | null>(null)
   const [rueckfrage, setRueckfrage] = useState(false)
@@ -416,7 +421,7 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
         offen={rueckfrage}
         onOffen={setRueckfrage}
         titel="Termin löschen?"
-        text={`„${termin?.titel}“ verschwindet von der Plantafel, auch bei allen zugeteilten Kollegen.`}
+        text={`„${termin?.titel}“ verschwindet von der Plantafel, auch bei allen zugeteilten Kollegen.${buchung ? ` Der Termin wurde online gebucht, die Buchung ist damit abgesagt. ${absageHinweis(terminMails.an, buchung)}` : ''}`}
         aktion="Löschen"
         gefahr
         laedt={loeschen.isPending}

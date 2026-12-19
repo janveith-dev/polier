@@ -27,7 +27,7 @@ Maßstab ist das Polier, das in Produktion läuft. Der Abgleich je Modul und der
 - **Der Polier (KI-Assistent)** mit Tagesbriefing, Angebotsassistent, Blitzangebot aus Text und Bild und Regeln in Klartext: nicht gebaut. Die Landing bewirbt ihn deshalb nicht. Regeln gibt es als feste Auswahl mit Vorschlag und Freigabe; von selbst verschickt Polier nichts.
 - **Ganze Bereiche**: Posteingang, Visualisierung.
 - **Stripe**: Der Test läuft lokal, der Lesemodus greift. Checkout, Webhook und Platzabrechnung fehlen, `abos` wird noch von niemandem auf „aktiv" gesetzt. Online-Zahlung im Kundenportal fehlt ebenfalls.
-- **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen, das Angebot, die Links zu Bewertung, Abschlussbericht und Projektseite und die Bestellung an den Lieferanten selbst, die Rechnungsmail auf Wunsch mit der XRechnung als Anhang; ohne Zugang öffnet sich wie bisher das Mailprogramm. Es fehlen: Mails ohne Anstoß (Terminbestätigung, Erinnerungen, Testende), PDF-Anhänge, Rückläufer. Polier empfängt keine Mails.
+- **E-Mail**: Der Versand ist gebaut und lokal bis ins Postfach geprüft, läuft aber erst mit hinterlegtem Mail-Zugang (siehe unten). Dann verschickt Polier Nachrichten aus Vorlagen, das Angebot, die Links zu Bewertung, Abschlussbericht und Projektseite und die Bestellung an den Lieferanten selbst, die Rechnungsmail auf Wunsch mit der XRechnung als Anhang; ohne Zugang öffnet sich wie bisher das Mailprogramm. Zu Online-Terminen schreibt Polier dem Kunden auf Wunsch von selbst: Bestätigung, Erinnerung und Absage. Es fehlen: andere Mails ohne Anstoß (Wartungserinnerung, Testende), PDF-Anhänge, Rückläufer. Polier empfängt keine Mails.
 - **Bank und Buchhaltung**: kein automatischer Bankabruf, keine Übertragung an Lexware Office. Kontoauszug als CSV, DATEV-Export und XRechnung stehen. Eingangsrechnungen werden von Hand erfasst, Belege liest noch niemand aus.
 - **ZUGFeRD-PDF**: Es gibt XRechnung als XML und den Druck als PDF über den Browser, aber kein PDF mit eingebettetem XML.
 - **Aufmaß** kennt nur rechteckige Räume. L-Formen, Schrägen und Nischen gehen über Zuschläge in m², nicht über eigene Geometrie. Der Anschluss für Laser-Entfernungsmesser fehlt.
@@ -77,6 +77,21 @@ pnpm funktionen
 
 startet die Serverfunktionen (bisher `mail-senden`). Ihre Mails landen im Mailpit der lokalen Supabase unter http://127.0.0.1:54324; ins Internet geht nichts. Ohne diesen Befehl bietet die App kein „Senden" an und öffnet stattdessen das Mailprogramm.
 
+Die Mails zu Online-Terminen (Bestätigung, Erinnerung, Absage) verschickt die Datenbank über diese Funktion. Dafür braucht sie drei Angaben, die nicht im Repository stehen. Lokal:
+
+```bash
+set -a; . ./.env; set +a
+psql "$SUPABASE_DB_URL" -v schluessel="$VITE_SUPABASE_ANON_KEY" <<'SQL'
+insert into intern.einstellungen (name, wert) values
+  ('app_url', 'http://localhost:3000'),
+  ('versand_url', 'http://kong:8000/functions/v1/mail-senden'),
+  ('versand_schluessel', :'schluessel')
+on conflict (name) do update set wert = excluded.wert;
+SQL
+```
+
+Danach lässt sich unter Online-Termine, Einstellungen der Schalter „Kunden bekommen E-Mails zu ihrem Termin" setzen. `supabase db reset` leert die Tabelle wieder.
+
 Die App läuft auf http://localhost:3000. `pnpm db:demo` legt den Betrieb „Malermeister Kett" an und nennt am Ende die drei Konten (Inhaber, Büro, Monteur) samt Passwort und einen Portal-Link.
 
 ## Gehostetes Supabase-Projekt
@@ -100,6 +115,7 @@ Was nicht in den Migrationen steckt und im Supabase-Dashboard eingestellt wird:
 - **Authentication, Passwörter**: Mindestlänge 10 wie lokal.
 - **Edge Functions**: `supabase functions deploy mail-senden` bringt die Serverfunktion ins Projekt.
 - **Edge Functions, Secrets** für den Mailversand: `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` (465 oder 2525; 25 und 587 sind dort gesperrt), `MAIL_SMTP_SICHERHEIT` (`tls` bei 465, sonst `starttls`), `MAIL_SMTP_NUTZER`, `MAIL_SMTP_PASSWORT`, `MAIL_ABSENDER` (Adresse, deren Domain beim Mail-Dienst freigegeben ist). Solange `MAIL_SMTP_HOST` oder `MAIL_ABSENDER` fehlt, meldet die Funktion „nicht bereit" und die App bietet kein „Senden" an.
+- **Mails zu Online-Terminen**: dieselben drei Zeilen in `intern.einstellungen` wie lokal, im SQL-Editor: `app_url` ist die öffentliche Adresse der App, `versand_url` die Adresse der Funktion `mail-senden` im Projekt, `versand_schluessel` der öffentliche Schlüssel des Projekts (kein geheimer). Solange `app_url` oder `versand_url` fehlt, verschickt Polier nichts von selbst.
 - **Edge Functions, Secrets**: `ANTHROPIC_API_KEY` für den Assistenten, sobald es ihn gibt.
 
 `pnpm db:demo` verweigert alles außer der lokalen Datenbank: Die Demo-Konten haben ein bekanntes Passwort.

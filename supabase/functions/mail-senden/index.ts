@@ -4,15 +4,20 @@
 // Token des Mitarbeiters, der senden will; ob er darf, entscheidet die
 // Datenbank in mail_abholen. Die Funktion kennt nur den Zugang zum Mailserver.
 //
+// Automatische Mails stößt die Datenbank selbst an. Sie gibt dem Aufruf eine
+// Kennung mit, die wenige Minuten gilt; nur mit ihr rückt mail_lauf_abholen
+// die wartenden Mails heraus, eine nach der anderen.
+//
 //   GET   sagt, ob der Versand eingerichtet ist
 //   POST  { mail_id } holt die Mail ab, übergibt sie und meldet das Ergebnis
+//   POST  { lauf }    verschickt, was an automatischen Mails wartet
 //
 // Einstellungen (Secrets der Funktion):
 //   MAIL_SMTP_HOST, MAIL_SMTP_PORT (465), MAIL_SMTP_SICHERHEIT (tls | starttls | keine),
 //   MAIL_SMTP_NUTZER, MAIL_SMTP_PASSWORT, MAIL_ABSENDER (Adresse), MAIL_HELO (sonst Domain des Absenders)
 
 import { adresseAscii, mailBauen } from './mime.ts'
-import { fehlertext, smtpSenden, SmtpFehler } from './smtp.ts'
+import { fehlerArt, fehlertext, smtpSenden, SmtpFehler } from './smtp.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -169,6 +174,54 @@ async function uebergeben(zugang: Zugang, mail: Abgeholt): Promise<void> {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const LAUF = /^[0-9a-f]{64}$/
+
+/** Ein Lauf holt höchstens so viele Mails und fängt nach dieser Zeit keine neue mehr an. */
+const LAUF_MAILS = 25
+const LAUF_MS = 30_000
+
+/** Verschickt, was die Datenbank diesem Lauf herausgibt. */
+async function laufen(zugang: Zugang, lauf: string, apikey: string): Promise<Response> {
+  // Ohne Anmeldung: Was der Lauf darf, hängt allein an seiner Kennung.
+  const kopf = { authorization: `Bearer ${apikey}`, apikey }
+  const beginn = Date.now()
+  let gesendet = 0
+  let gescheitert = 0
+  for (let n = 0; n < LAUF_MAILS && Date.now() - beginn < LAUF_MS; n++) {
+    let mail: Abgeholt | null
+    try {
+      mail = (await rpc('mail_lauf_abholen', { p_lauf: lauf }, kopf)) as Abgeholt | null
+    } catch (e) {
+      if (n === 0 && e instanceof Abgelehnt) return antwort({ fehler: e.message }, e.status)
+      break
+    }
+    if (!mail) break
+
+    try {
+      await uebergeben(zugang, mail)
+    } catch (e) {
+      const art = e instanceof Unversendbar ? 'endgueltig' : fehlerArt(e)
+      const grund = e instanceof Unversendbar ? e.message : fehlertext(e)
+      console.error(`mail-senden: ${mail.id} (automatisch) gescheitert, ${art}, ${e instanceof SmtpFehler ? `${e.schritt} ${e.code ?? ''} ${e.message}` : e instanceof Unversendbar ? 'Adresse' : 'unbekannt'}`)
+      await rpc('mail_lauf_ergebnis', { p_lauf: lauf, p_mail_id: mail.id, p_gesendet: false, p_fehler: grund, p_art: art }, kopf).catch(() => undefined)
+      gescheitert += 1
+      // Ist der Versand selbst gestört, trifft es die nächste Mail genauso.
+      if (art === 'stoerung') break
+      continue
+    }
+
+    let festgehalten = false
+    for (let versuch = 0; versuch < 2 && !festgehalten; versuch++) {
+      festgehalten = await rpc('mail_lauf_ergebnis', { p_lauf: lauf, p_mail_id: mail.id, p_gesendet: true }, kopf).then(
+        () => true,
+        () => false,
+      )
+    }
+    if (!festgehalten) console.error(`mail-senden: ${mail.id} (automatisch) gesendet, Ergebnis nicht festgehalten`)
+    gesendet += 1
+  }
+  return antwort({ gesendet, gescheitert })
+}
 
 Deno.serve(async (anfrage) => {
   if (anfrage.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
@@ -176,17 +229,26 @@ Deno.serve(async (anfrage) => {
   if (anfrage.method === 'GET') return antwort({ bereit: zugang !== null })
   if (anfrage.method !== 'POST') return antwort({ fehler: 'Nicht vorgesehen.' }, 405)
 
-  const authorization = anfrage.headers.get('authorization')
+  let eingabe: { mail_id?: unknown; lauf?: unknown }
+  try {
+    eingabe = ((await anfrage.json()) ?? {}) as { mail_id?: unknown; lauf?: unknown }
+  } catch {
+    eingabe = {}
+  }
   const apikey = anfrage.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+
+  if (eingabe.lauf !== undefined) {
+    if (typeof eingabe.lauf !== 'string' || !LAUF.test(eingabe.lauf)) return antwort({ fehler: 'Dieser Lauf ist nicht gültig.' }, 400)
+    if (!apikey) return antwort({ fehler: 'Es fehlt der Schlüssel der API.' }, 401)
+    if (!zugang) return antwort({ fehler: 'Der Mailversand ist noch nicht eingerichtet.' }, 503)
+    return laufen(zugang, eingabe.lauf, apikey)
+  }
+
+  const authorization = anfrage.headers.get('authorization')
   if (!authorization || !apikey) return antwort({ fehler: 'Bitte melde dich an.' }, 401)
   if (!zugang) return antwort({ fehler: 'Der Mailversand ist noch nicht eingerichtet.' }, 503)
 
-  let mailId: unknown
-  try {
-    mailId = ((await anfrage.json()) as { mail_id?: unknown }).mail_id
-  } catch {
-    mailId = null
-  }
+  const mailId = eingabe.mail_id
   if (typeof mailId !== 'string' || !UUID.test(mailId)) return antwort({ fehler: 'Es fehlt die Angabe, welche Mail gemeint ist.' }, 400)
 
   const kopf = { authorization, apikey }

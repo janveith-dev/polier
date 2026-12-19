@@ -36,6 +36,8 @@ describe('Kundenseiten', () => {
       order by 1`)
     expect(funktionen.map((z) => z.proname)).toEqual([
       'buchung_anlegen', 'buchung_ansicht', 'buchung_seite', 'buchung_stornieren', 'buchung_zeiten',
+      // nur mit der Kennung eines Laufs, siehe mail-automatik.test.ts
+      'mail_lauf_abholen', 'mail_lauf_ergebnis',
       'portal_angebot_entscheiden', 'portal_ansicht', 'portal_bewertung_abgeben', 'portal_bewertung_google',
     ])
     for (const tabelle of ['bewertungen', 'abschlussberichte', 'buchungen', 'buchungsseiten', 'terminarten'] as const) {

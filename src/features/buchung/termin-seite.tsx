@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, Check, Clock, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Meldung } from '#/components/ui/bausteine'
@@ -9,7 +9,7 @@ import { cn } from '#/lib/cn'
 import { kopieren } from '#/lib/kopieren'
 import { supabase } from '#/lib/supabase'
 import { Hinweisseite, Rahmen } from '#/features/portal/rahmen'
-import { buchungSeiteAbfrage, type BetriebKontakt, type BuchungSeite } from './oeffentlich'
+import { buchungAnsichtAbfrage, buchungSeiteAbfrage, type BetriebKontakt, type BuchungSeite } from './oeffentlich'
 import { TerminWahl } from './termin-wahl'
 import { berlinTagLang, berlinUhr, terminText } from './zeiten'
 
@@ -287,7 +287,11 @@ function Kontakt({
         <Feld label="Name" pflicht fehler={fehler.name} className="sm:col-span-2">
           {(id) => <Eingabe id={id} autoComplete="name" value={werte.name} maxLength={120} onChange={(e) => setze('name', e.target.value)} />}
         </Feld>
-        <Feld label="E-Mail" fehler={fehler.email?.trim() ? fehler.email : undefined} hinweis="E-Mail oder Telefon genügt.">
+        <Feld
+          label="E-Mail"
+          fehler={fehler.email?.trim() ? fehler.email : undefined}
+          hinweis={seite.mail_bestaetigung ? 'An diese Adresse schicken wir Ihnen die Bestätigung. E-Mail oder Telefon genügt.' : 'E-Mail oder Telefon genügt.'}
+        >
           {(id) => <Eingabe id={id} type="email" autoComplete="email" value={werte.email} maxLength={200} onChange={(e) => setze('email', e.target.value)} />}
         </Feld>
         <Feld label="Telefon" fehler={fehler.telefon?.trim() ? fehler.telefon : undefined}>
@@ -332,6 +336,9 @@ function Kontakt({
 function Fertig({ betrieb, artName, beginn, dauer, token }: { betrieb: BetriebKontakt; artName: string; beginn: string; dauer: number; token: string | null }) {
   const ende = new Date(new Date(beginn).getTime() + dauer * 60_000).toISOString()
   const link = token ? `${window.location.origin}/buchung/${token}` : null
+  // Nur wenn wirklich eine Bestätigung vorgemerkt ist, steht das auch da.
+  const ansicht = useQuery({ ...buchungAnsichtAbfrage(token ?? ''), enabled: token !== null })
+  const perMail = ansicht.data?.bestaetigung_per_mail === true
   return (
     <div className="text-center">
       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-erfolg-tint">
@@ -350,7 +357,11 @@ function Fertig({ betrieb, artName, beginn, dauer, token }: { betrieb: BetriebKo
       </div>
       {link ? (
         <div className="mt-5">
-          <p className="text-grau">Bewahren Sie diesen Link auf. Darüber sehen Sie Ihren Termin und können ihn absagen.</p>
+          <p className="text-grau">
+            {perMail
+              ? 'Die Bestätigung ist per E-Mail an Sie unterwegs. Sie enthält diesen Link, über den Sie Ihren Termin sehen und absagen können.'
+              : 'Bewahren Sie diesen Link auf. Darüber sehen Sie Ihren Termin und können ihn absagen.'}
+          </p>
           <p className="mx-auto mt-2 max-w-md break-all rounded-knopf border border-linie bg-white px-3 py-2 text-[14px]">{link}</p>
           <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
             <Knopf

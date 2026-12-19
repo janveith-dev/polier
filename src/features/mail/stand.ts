@@ -5,9 +5,11 @@ export interface MailStandEingabe {
   status: string
   versuche: number
   abgeholt_am: string | null
+  /** Von Polier selbst verschickt, etwa die Bestätigung zu einem Online-Termin. */
+  automatisch?: boolean
 }
 
-export type MailStand = 'wartet' | 'unterwegs' | 'unklar' | 'gesendet' | 'fehlgeschlagen'
+export type MailStand = 'wartet' | 'unterwegs' | 'unklar' | 'gesendet' | 'fehlgeschlagen' | 'verfallen'
 
 const FRIST_MS = 2 * 60_000
 export const HOECHSTE_VERSUCHE = 3
@@ -19,6 +21,7 @@ export const HOECHSTE_VERSUCHE = 3
 export function mailStand(mail: MailStandEingabe, jetzt: Date = new Date()): MailStand {
   if (mail.status === 'gesendet') return 'gesendet'
   if (mail.status === 'fehlgeschlagen') return 'fehlgeschlagen'
+  if (mail.status === 'verfallen') return 'verfallen'
   if (mail.status === 'in_arbeit') {
     const seit = mail.abgeholt_am ? jetzt.getTime() - new Date(mail.abgeholt_am).getTime() : Number.POSITIVE_INFINITY
     return seit > FRIST_MS ? 'unklar' : 'unterwegs'
@@ -26,8 +29,9 @@ export function mailStand(mail: MailStandEingabe, jetzt: Date = new Date()): Mai
   return 'wartet'
 }
 
-/** Ob sich die Mail (noch einmal) auf den Weg schicken lässt. */
+/** Ob sich die Mail (noch einmal) von Hand auf den Weg schicken lässt. Um automatische kümmert sich Polier selbst. */
 export function nochmalMoeglich(mail: MailStandEingabe, jetzt: Date = new Date()): boolean {
+  if (mail.automatisch) return false
   const stand = mailStand(mail, jetzt)
   return (stand === 'wartet' || stand === 'fehlgeschlagen' || stand === 'unklar') && mail.versuche < HOECHSTE_VERSUCHE
 }
@@ -38,4 +42,17 @@ export const MAIL_STAND: Record<MailStand, { label: string; variante: 'neutral' 
   unklar: { label: 'Ungeklärt', variante: 'hinweis' },
   gesendet: { label: 'Gesendet', variante: 'erfolg' },
   fehlgeschlagen: { label: 'Nicht gesendet', variante: 'fehler' },
+  verfallen: { label: 'Entfallen', variante: 'neutral' },
+}
+
+/** Was Polier mit einer automatischen Mail noch vorhat, in einem Satz für das Büro. Null, wenn es nichts zu sagen gibt. */
+export function automatikHinweis(mail: MailStandEingabe, jetzt: Date = new Date()): string | null {
+  if (!mail.automatisch) return null
+  const stand = mailStand(mail, jetzt)
+  if (stand === 'verfallen') return 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
+  const aufgegeben = mail.versuche >= HOECHSTE_VERSUCHE
+  if (stand === 'fehlgeschlagen') return aufgegeben ? 'Polier versucht es nicht noch einmal. Ruf den Kunden im Zweifel an.' : 'Polier versucht es in ein paar Minuten noch einmal.'
+  if (stand === 'unklar') return aufgegeben ? 'Für diese Mail kam keine Rückmeldung. Sie kann angekommen sein, Polier versucht es nicht noch einmal.' : 'Für diese Mail kam keine Rückmeldung. Polier versucht es in ein paar Minuten noch einmal.'
+  if (stand === 'wartet') return 'Polier verschickt diese Mail in den nächsten Minuten von selbst.'
+  return null
 }

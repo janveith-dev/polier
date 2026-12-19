@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fehlertext, punkteVerdoppeln, smtpSenden, SmtpFehler, type Leitung, type SmtpAuftrag } from './smtp'
+import { fehlerArt, fehlertext, punkteVerdoppeln, smtpSenden, SmtpFehler, type Leitung, type SmtpAuftrag } from './smtp'
 
 /**
  * Ein Mailserver aus dem Drehbuch: Er grüßt und antwortet auf jede Zeile des
@@ -215,6 +215,30 @@ describe('Fehlertexte', () => {
 
   it('hat auch für Unbekanntes einen Satz', () => {
     expect(fehlertext(new Error('ECONNRESET'))).toBe('Der Mailserver war nicht erreichbar.')
+  })
+})
+
+describe('Wie es nach einem Fehler weitergeht', () => {
+  it('gibt eine Adresse auf, die der Mailserver endgültig ablehnt', () => {
+    expect(fehlerArt(new SmtpFehler('empfaenger', 550, 'No such user'))).toBe('endgueltig')
+    expect(fehlerArt(new SmtpFehler('inhalt', 554, 'Spam'))).toBe('endgueltig')
+  })
+
+  it('versucht es noch einmal, wenn der Mailserver nur vertröstet', () => {
+    expect(fehlerArt(new SmtpFehler('empfaenger', 450, 'Greylisted'))).toBe('versuch')
+    expect(fehlerArt(new SmtpFehler('inhalt', 451, 'busy'))).toBe('versuch')
+    expect(fehlerArt(new SmtpFehler('inhalt', null, 'abgebrochen'))).toBe('versuch')
+  })
+
+  it('zählt den Versuch nicht, wenn der Versand selbst gestört ist', () => {
+    expect(fehlerArt(new SmtpFehler('verbindung', null, 'Der Mailserver war nicht erreichbar.'))).toBe('stoerung')
+    expect(fehlerArt(new SmtpFehler('anmeldung', 535, 'Authentication failed'))).toBe('stoerung')
+    expect(fehlerArt(new SmtpFehler('absender', 550, 'Sender rejected'))).toBe('stoerung')
+  })
+
+  it('wiederholt Unbekanntes nicht endlos', () => {
+    expect(fehlerArt(new Error('irgendwas'))).toBe('versuch')
+    expect(fehlerArt('text')).toBe('versuch')
   })
 })
 

@@ -165,3 +165,15 @@ export function fehlertext(fehler: unknown): string {
   }
   return kurz(fehler.code >= 500 ? 'Der Mailserver hat die Nachricht abgelehnt.' : 'Der Mailserver nimmt gerade nichts an. Versuch es später noch einmal.')
 }
+
+/**
+ * Wie es mit einer gescheiterten automatischen Mail weitergeht: „endgueltig“
+ * kommt nie an, bei „stoerung“ liegt es am Versand selbst und der Versuch
+ * zählt nicht, sonst folgt ein weiterer Versuch. Unbekanntes zählt als
+ * Versuch, damit nichts endlos wiederholt wird.
+ */
+export function fehlerArt(fehler: unknown): 'versuch' | 'endgueltig' | 'stoerung' {
+  if (!(fehler instanceof SmtpFehler)) return 'versuch'
+  if (fehler.schritt === 'empfaenger' || fehler.schritt === 'inhalt') return fehler.code !== null && fehler.code >= 500 ? 'endgueltig' : 'versuch'
+  return 'stoerung'
+}

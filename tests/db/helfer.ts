@@ -35,6 +35,8 @@ const optionen = { auth: { persistSession: false, autoRefreshToken: false } }
 
 export const admin: Client = createClient<Database>(URL_, SERVICE, optionen)
 export const anon = (): Client => createClient<Database>(URL_, ANON, optionen)
+/** Der öffentliche Schlüssel der lokalen API. */
+export const ANON_SCHLUESSEL: string = ANON
 
 let zaehler = 0
 export function eindeutig(praefix = 't'): string {
@@ -137,4 +139,58 @@ export async function sql<T extends pg.QueryResultRow = pg.QueryResultRow>(text:
 export function fehlerVon(antwort: { error: { message: string } | null }): string {
   if (!antwort.error) throw new Error('Erwarteter Fehler blieb aus.')
   return antwort.error.message
+}
+
+type Einstellung = 'app_url' | 'versand_url' | 'versand_schluessel'
+
+/**
+ * Setzt Einstellungen der Installation (null entfernt eine) und gibt eine
+ * Funktion zurück, die den alten Stand wiederherstellt. Die Einstellungen
+ * gelten für die ganze Datenbank: Tests, die sie ändern, laufen nacheinander.
+ */
+export async function einstellungenSetzen(werte: Partial<Record<Einstellung, string | null>>): Promise<() => Promise<void>> {
+  const namen = Object.keys(werte) as Einstellung[]
+  const vorher = await sql<{ name: Einstellung; wert: string }>('select name, wert from intern.einstellungen where name = any($1)', [namen])
+  const schreiben = async (stand: Partial<Record<Einstellung, string | null>>) => {
+    for (const name of namen) {
+      const wert = stand[name] ?? null
+      if (wert === null) await sql('delete from intern.einstellungen where name = $1', [name])
+      else await sql('insert into intern.einstellungen (name, wert) values ($1, $2) on conflict (name) do update set wert = excluded.wert', [name, wert])
+    }
+  }
+  await schreiben(werte)
+  return () => schreiben(Object.fromEntries(vorher.map((z) => [z.name, z.wert])))
+}
+
+/** Eine eingeschaltete Buchungsseite, rund um die Uhr buchbar, mit einer Terminart von einer Stunde. */
+export async function buchungsseiteAnlegen(
+  betrieb: TestBetrieb,
+  felder: Partial<Database['public']['Tables']['buchungsseiten']['Insert']> = {},
+): Promise<{ slug: string; artId: string }> {
+  const slug = eindeutig('seite').toLowerCase()
+  const zeiten = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((t) => [String(t), [['00:00', '23:59']]]))
+  const seite = await betrieb.client.from('buchungsseiten').insert({ slug, zeiten, vorlauf_stunden: 0, horizont_tage: 30, raster_minuten: 60, aktiv: true, ...felder })
+  if (seite.error) throw seite.error
+  const art = await betrieb.client
+    .from('terminarten')
+    .insert({ bezeichnung: 'Besichtigung vor Ort', dauer_minuten: 60, puffer_minuten: 0, mitarbeiter_id: betrieb.mitarbeiterId })
+    .select('id')
+    .single()
+  if (art.error) throw art.error
+  return { slug, artId: art.data.id }
+}
+
+/** Der erste freie Termin der Seite, der frühestens in so vielen Stunden beginnt. */
+export async function freierTermin(slug: string, artId: string, abStunden: number): Promise<string> {
+  const [tage] = await sql<{ von: string; bis: string }>(
+    `select ((now() + make_interval(hours => $1)) at time zone 'Europe/Berlin')::date::text as von,
+            ((now() + make_interval(hours => $1)) at time zone 'Europe/Berlin')::date + 3 as bis`,
+    [abStunden],
+  )
+  const { data, error } = await anon().rpc('buchung_zeiten', { p_slug: slug, p_terminart_id: artId, p_von: tage.von, p_bis: tage.bis })
+  if (error) throw error
+  const grenze = Date.now() + abStunden * 3_600_000
+  const frei = (data ?? []).map((z) => z.beginn).find((beginn) => new Date(beginn).getTime() >= grenze)
+  if (!frei) throw new Error('Kein freier Termin gefunden.')
+  return frei
 }

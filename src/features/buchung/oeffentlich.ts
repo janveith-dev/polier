@@ -19,6 +19,8 @@ export interface BuchungSeite {
   betrieb: BetriebKontakt
   begruessung: string | null
   horizont_tage: number
+  /** Der Betrieb lässt Polier die Bestätigung per E-Mail schicken. */
+  mail_bestaetigung: boolean
   terminarten: { id: string; bezeichnung: string; beschreibung: string | null; dauer_minuten: number }[]
 }
 
@@ -55,6 +57,8 @@ export interface BuchungAnsicht {
   name: string
   adresse: string | null
   stornierbar: boolean
+  /** Zu dieser Buchung ist eine Bestätigung per E-Mail unterwegs oder angekommen. */
+  bestaetigung_per_mail: boolean
   slug: string | null
   betrieb: BetriebKontakt
 }

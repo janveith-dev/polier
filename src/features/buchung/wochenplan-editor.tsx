@@ -14,7 +14,7 @@ export function WochenplanEditor({ plan, onPlan, gesperrt }: { plan: Wochenplan;
           <div className="flex min-w-0 flex-col gap-2">
             {plan[nr].length === 0 && <p className="pt-2 text-grau">Keine Termine</p>}
             {plan[nr].map((f, i) => (
-              <div key={i} className="grid max-w-md grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
+              <div key={i} className="grid max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2">
                 <Eingabe
                   type="time"
                   step={900}

@@ -9,7 +9,7 @@ import { Knopf } from '#/components/ui/knopf'
 import { datumZeit } from '#/lib/format'
 import { useKontext } from '#/lib/kontext'
 import { mailBereitAbfrage, postausgangAbfrage, useMailNochmal, type PostausgangMail } from './abfragen'
-import { HOECHSTE_VERSUCHE, MAIL_STAND, mailStand, nochmalMoeglich } from './stand'
+import { automatikHinweis, HOECHSTE_VERSUCHE, MAIL_STAND, mailStand, nochmalMoeglich } from './stand'
 
 /** Was Polier verschickt hat, was hängt und was gescheitert ist. */
 export function PostausgangReiter() {
@@ -82,6 +82,7 @@ export function PostausgangReiter() {
                         An {mail.an_name ? `${mail.an_name} · ` : ''}
                         {mail.an}
                         {mail.anhang_name && ' · mit Anhang'}
+                        {mail.automatisch && ' · automatisch'}
                       </span>
                       {mail.fehler && <span className="block text-sm text-fehler">{mail.fehler}</span>}
                     </span>
@@ -108,15 +109,21 @@ export function PostausgangReiter() {
                   von {offen.mitarbeiter.vorname} {offen.mitarbeiter.nachname}
                 </span>
               )}
+              {offen.automatisch && <span>automatisch von Polier</span>}
             </div>
             {offen.fehler && (
               <Meldung variante="fehler" className="mt-3">
                 {offen.fehler}
               </Meldung>
             )}
-            {mailStand(offen) === 'unklar' && (
+            {mailStand(offen) === 'unklar' && !offen.automatisch && (
               <Meldung variante="hinweis" className="mt-3">
                 Für diese Mail kam keine Rückmeldung. Sie kann angekommen sein. Frag im Zweifel beim Kunden nach, bevor du sie noch einmal schickst.
+              </Meldung>
+            )}
+            {automatikHinweis(offen) && (
+              <Meldung variante="hinweis" className="mt-3">
+                {automatikHinweis(offen)}
               </Meldung>
             )}
             <pre className="mt-3 max-h-[45vh] overflow-auto whitespace-pre-wrap wrap-anywhere rounded-knopf border border-linie bg-beton p-3 font-sans text-sm">{offen.text}</pre>
@@ -137,7 +144,7 @@ export function PostausgangReiter() {
                 </Knopf>
               )}
             </DialogAktionen>
-            {!nochmalMoeglich(offen) && offen.status === 'fehlgeschlagen' && offen.versuche >= HOECHSTE_VERSUCHE && (
+            {!offen.automatisch && !nochmalMoeglich(offen) && offen.status === 'fehlgeschlagen' && offen.versuche >= HOECHSTE_VERSUCHE && (
               <p className="mt-2 text-sm text-grau">Der Versand ist dreimal gescheitert. Schreib die Nachricht neu, am besten mit geprüfter Adresse.</p>
             )}
           </>
