@@ -3,7 +3,7 @@
 // Supabase (pnpm db:start) und die Serverfunktionen (pnpm funktionen).
 import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { anon, ANON_SCHLUESSEL, betriebAnlegen, buchungsseiteAnlegen, eindeutig, einstellungenSetzen, freierTermin, sql, URL_, type TestBetrieb } from '../db/helfer'
+import { anon, ANON_SCHLUESSEL, betriebAnlegen, buchungsseiteAnlegen, eindeutig, einstellungenSetzen, freierTermin, kundeAnlegen, sql, URL_, type TestBetrieb } from '../db/helfer'
 
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
 const APP = 'http://localhost:3000'
@@ -185,5 +185,52 @@ describe('mail-senden, automatisch', () => {
     await expect
       .poll(async () => (await stand(id)).map((m) => `${m.anlass} ${m.status}`).sort(), { timeout: 10_000 })
       .toEqual(['buero_absage gesendet', 'buero_buchung gesendet', 'termin_absage gesendet', 'termin_bestaetigung gesendet'])
+  })
+
+  it('erinnert an einen Termin, den das Büro in der Plantafel angelegt hat', async () => {
+    const an = adresse().toLowerCase()
+    const kunde = await kundeAnlegen(kett.client, { email: an })
+    const beginn = new Date(Date.now() + 5 * 3_600_000)
+    const { data: termin, error } = await kett.client
+      .from('termine')
+      .insert({
+        titel: 'Wohnzimmer streichen',
+        notiz: 'Schlüssel beim Nachbarn',
+        ort: 'Hinterhaus',
+        kunde_id: kunde.id,
+        beginn: beginn.toISOString(),
+        ende: new Date(beginn.getTime() + 3_600_000).toISOString(),
+        erinnerung_stunden: 24,
+      })
+      .select('id')
+      .single()
+    expect(error).toBeNull()
+    const erinnerungen = () => sql<{ status: string; versuche: number }>('select status, versuche from public.mails where termin_id = $1 order by erstellt_am', [termin!.id])
+
+    await sql('select intern.automatik_lauf()')
+    const mails = await warten(an, 1)
+    expect(mails).toHaveLength(1)
+    const [mail] = mails
+    expect(mail.From).toEqual({ Name: 'Malermeister Kett & Söhne', Address: 'versand@polier.test' })
+    expect(mail.To).toEqual([{ Name: '', Address: an }])
+    expect(mail.ReplyTo).toEqual([{ Name: 'Malermeister Kett & Söhne', Address: 'buero@malermeister-kett.example' }])
+    expect(mail.Subject).toMatch(/^Erinnerung: Ihr Termin am \d\d\.\d\d\.\d{4} um \d\d:\d\d Uhr$/)
+    const text = mail.Text.replace(/\r\n/g, '\n')
+    expect(text).toContain('wir erinnern Sie an Ihren Termin mit Malermeister Kett & Söhne:')
+    expect(text).toContain('rufen Sie an: 0621 4407710.')
+    // Was das Büro für sich an den Termin schreibt, geht nicht hinaus.
+    expect(text).not.toMatch(/Wohnzimmer|Schlüssel|Hinterhaus/)
+    expect(mail.Attachments).toEqual([])
+
+    await expect.poll(erinnerungen, { timeout: 10_000 }).toEqual([{ status: 'gesendet', versuche: 1 }])
+    const { data: verlauf } = await kett.client.from('aktivitaeten').select('text').eq('kunde_id', kunde.id).eq('art', 'email')
+    expect(verlauf).toHaveLength(1)
+    expect(verlauf![0].text.startsWith(`Automatisch an ${an} · Erinnerung: Ihr Termin am`)).toBe(true)
+
+    // Ein zweiter Takt schickt nichts doppelt.
+    await sql('select intern.automatik_lauf()')
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(await postfach(an)).toHaveLength(1)
+    expect(await erinnerungen()).toHaveLength(1)
   })
 })

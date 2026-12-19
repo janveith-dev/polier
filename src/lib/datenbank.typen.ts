@@ -1223,14 +1223,14 @@ isOneToOne: false
                   ]
                 },"mails": {
                   Row: {
-                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anhang_bytes": number | null,"anhang_name": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"automatisch": boolean,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"buchung_id": string | null,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"lauf_id": string | null,"rechnung_id": string | null,"status": string,"termin_beginn": string | null,"text": string,"verfaellt_am": string | null,"versuche": number
+                    "abgeholt_am": string | null,"absender_name": string,"an": string,"an_name": string | null,"anfrage_id": string | null,"angebot_id": string | null,"anhang_bytes": number | null,"anhang_name": string | null,"anlass": string | null,"antwort_an": string,"auftrag_id": string | null,"automatisch": boolean,"bestellung_id": string | null,"betreff": string,"betrieb_id": string,"buchung_id": string | null,"erstellt_am": string,"erstellt_von": string | null,"fehler": string | null,"gesendet_am": string | null,"id": string,"kunde_id": string | null,"lauf_id": string | null,"rechnung_id": string | null,"status": string,"termin_beginn": string | null,"termin_id": string | null,"text": string,"verfaellt_am": string | null,"versuche": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"text": string,"verfaellt_am"?: string | null,"versuche"?: number
+                    "abgeholt_am"?: string | null,"absender_name": string,"an": string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an": string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff": string,"betrieb_id": string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"termin_id"?: string | null,"text": string,"verfaellt_am"?: string | null,"versuche"?: number
                   }
                   Update: {
-                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"text"?: string,"verfaellt_am"?: string | null,"versuche"?: number
+                    "abgeholt_am"?: string | null,"absender_name"?: string,"an"?: string,"an_name"?: string | null,"anfrage_id"?: string | null,"angebot_id"?: string | null,"anhang_bytes"?: number | null,"anhang_name"?: string | null,"anlass"?: string | null,"antwort_an"?: string,"auftrag_id"?: string | null,"automatisch"?: boolean,"bestellung_id"?: string | null,"betreff"?: string,"betrieb_id"?: string,"buchung_id"?: string | null,"erstellt_am"?: string,"erstellt_von"?: string | null,"fehler"?: string | null,"gesendet_am"?: string | null,"id"?: string,"kunde_id"?: string | null,"lauf_id"?: string | null,"rechnung_id"?: string | null,"status"?: string,"termin_beginn"?: string | null,"termin_id"?: string | null,"text"?: string,"verfaellt_am"?: string | null,"versuche"?: number
                   }
                   Relationships: [
                     {
@@ -1286,6 +1286,12 @@ isOneToOne: false
       columns: ["rechnung_id","betrieb_id"]
 isOneToOne: false
       referencedRelation: "rechnungen"
+      referencedColumns: ["id","betrieb_id"]
+    },{
+      foreignKeyName: "mails_termin_fk"
+      columns: ["termin_id","betrieb_id"]
+isOneToOne: false
+      referencedRelation: "termine"
       referencedColumns: ["id","betrieb_id"]
     }
                   ]
@@ -1921,14 +1927,14 @@ isOneToOne: false
                   ]
                 },"termine": {
                   Row: {
-                    "aktualisiert_am": string,"anfrage_id": string | null,"art": Database["public"]['Enums']["termin_art"],"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string,"erstellt_am": string,"fahrzeug_id": string | null,"ganztaegig": boolean,"id": string,"kunde_id": string | null,"notiz": string | null,"ort": string | null,"titel": string,"wartungsvertrag_id": string | null
+                    "aktualisiert_am": string,"anfrage_id": string | null,"art": Database["public"]['Enums']["termin_art"],"auftrag_id": string | null,"beginn": string,"betrieb_id": string,"ende": string,"erinnerung_stunden": number | null,"erstellt_am": string,"fahrzeug_id": string | null,"ganztaegig": boolean,"id": string,"kunde_id": string | null,"notiz": string | null,"ort": string | null,"titel": string,"wartungsvertrag_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn": string,"betrieb_id"?: string,"ende": string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel": string,"wartungsvertrag_id"?: string | null
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn": string,"betrieb_id"?: string,"ende": string,"erinnerung_stunden"?: number | null,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel": string,"wartungsvertrag_id"?: string | null
                   }
                   Update: {
-                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel"?: string,"wartungsvertrag_id"?: string | null
+                    "aktualisiert_am"?: string,"anfrage_id"?: string | null,"art"?: Database["public"]['Enums']["termin_art"],"auftrag_id"?: string | null,"beginn"?: string,"betrieb_id"?: string,"ende"?: string,"erinnerung_stunden"?: number | null,"erstellt_am"?: string,"fahrzeug_id"?: string | null,"ganztaegig"?: boolean,"id"?: string,"kunde_id"?: string | null,"notiz"?: string | null,"ort"?: string | null,"titel"?: string,"wartungsvertrag_id"?: string | null
                   }
                   Relationships: [
                     {

@@ -59,6 +59,42 @@ export const fahrzeugBelegungAbfrage = (fahrzeugId: string, beginn: string, ende
     },
   })
 
+/**
+ * Die Adressen, an die eine Erinnerung zu einem Termin gehen kann: die des
+ * Kunden und die der Anfrage, zu der der Termin gehört.
+ */
+export const erinnerungsQuellenAbfrage = (kundeId: string | null, anfrageId: string | null) =>
+  queryOptions({
+    queryKey: ['kunden', 'erinnerung-an', kundeId ?? '', anfrageId ?? ''],
+    queryFn: async () => {
+      const kunde = kundeId ? await supabase.from('kunden').select('email').eq('id', kundeId).maybeSingle() : null
+      if (kunde?.error) throw new Error(kunde.error.message)
+      const anfrage = anfrageId ? await supabase.from('anfragen').select('kontakt_email, kunden(email)').eq('id', anfrageId).maybeSingle() : null
+      if (anfrage?.error) throw new Error(anfrage.error.message)
+      return {
+        kunde: kunde?.data?.email ?? null,
+        anfrageKunde: anfrage?.data?.kunden?.email ?? null,
+        anfrageKontakt: anfrage?.data?.kontakt_email ?? null,
+      }
+    },
+  })
+
+/** Erinnerungen, die Polier zu einem Termin schon in den Postausgang gelegt hat, die neueste zuerst (Büro). */
+export const terminErinnerungenAbfrage = (terminId: string) =>
+  queryOptions({
+    queryKey: ['mail', 'postausgang', 'termin', terminId],
+    queryFn: async () =>
+      daten(
+        await supabase
+          .from('mails')
+          .select('id, an, status, gesendet_am, termin_beginn')
+          .eq('termin_id', terminId)
+          .eq('anlass', 'termin_plan_erinnerung')
+          .order('erstellt_am', { ascending: false })
+          .limit(5),
+      ),
+  })
+
 export interface TerminEingabe {
   id?: string
   werte: Neu<'termine'>

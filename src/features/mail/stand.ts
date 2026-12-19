@@ -7,7 +7,7 @@ export interface MailStandEingabe {
   abgeholt_am: string | null
   /** Von Polier selbst verschickt, etwa die Bestätigung zu einem Online-Termin. */
   automatisch?: boolean
-  /** Wozu die Mail gehört. Meldungen ans Büro beginnen mit „buero_“. */
+  /** Wozu die Mail gehört. Meldungen ans Büro beginnen mit „buero_“, Erinnerungen aus der Plantafel mit „termin_plan_“. */
   anlass?: string | null
 }
 
@@ -54,9 +54,14 @@ export function automatikHinweis(mail: MailStandEingabe, jetzt: Date = new Date(
   // Meldungen gehen an den Betrieb selbst, alles andere an seine Kunden.
   const ansBuero = (mail.anlass ?? '').startsWith('buero_')
   if (stand === 'verfallen') {
-    return ansBuero
-      ? 'Polier hat diese Meldung nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, die Adresse deines Betriebs hat sich geändert oder die Meldungen wurden ausgeschaltet.'
-      : 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
+    if (ansBuero) {
+      return 'Polier hat diese Meldung nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, die Adresse deines Betriebs hat sich geändert oder die Meldungen wurden ausgeschaltet.'
+    }
+    // Erinnerungen an Termine, die das Büro in der Plantafel angelegt hat.
+    if ((mail.anlass ?? '').startsWith('termin_plan_')) {
+      return 'Polier hat diese Erinnerung nicht verschickt: Bis zum Versand war der Termin gelöscht, verschoben oder vorbei, die Erinnerung ausgeschaltet oder die Adresse des Kunden geändert.'
+    }
+    return 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
   }
   const aufgegeben = mail.versuche >= HOECHSTE_VERSUCHE
   if (stand === 'fehlgeschlagen') {

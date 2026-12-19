@@ -64,6 +64,13 @@ describe('Automatische Mails', () => {
     expect(automatikHinweis({ ...auto('fehlgeschlagen', 3, vor(5)), anlass: 'termin_bestaetigung' }, jetzt)).toMatch(/Ruf den Kunden/)
   })
 
+  it('nennen bei Erinnerungen aus der Plantafel die Gründe, die es dort gibt', () => {
+    const erinnerung = (status: string, versuche: number) => ({ ...auto(status, versuche, vor(5)), anlass: 'termin_plan_erinnerung' })
+    expect(automatikHinweis(erinnerung('verfallen', 0), jetzt)).toMatch(/Erinnerung nicht verschickt.*gelöscht.*ausgeschaltet.*Adresse des Kunden/)
+    expect(automatikHinweis(erinnerung('verfallen', 0), jetzt)).not.toMatch(/abgesagt/)
+    expect(automatikHinweis(erinnerung('fehlgeschlagen', 3), jetzt)).toMatch(/Ruf den Kunden/)
+  })
+
   it('haben zu gesendeten und laufenden Mails nichts hinzuzufügen', () => {
     expect(automatikHinweis(auto('gesendet', 1, vor(5)), jetzt)).toBeNull()
     expect(automatikHinweis(auto('in_arbeit', 1, vor(5)), jetzt)).toBeNull()

@@ -18,7 +18,18 @@ import { anschrift, datum, datumZeit, initialen, isoDatum, lokalDatumZeit } from
 import { TERMIN_ARTEN, istAbwesenheit } from '#/lib/status'
 import type { Enums } from '#/lib/supabase'
 import { istFrei } from './abwesenheit'
-import { einsatzort, fahrzeugBelegungAbfrage, kartenLink, kundeVon, useTerminLoeschen, useTerminSpeichern, type PlanTermin } from './abfragen'
+import {
+  einsatzort,
+  erinnerungsQuellenAbfrage,
+  fahrzeugBelegungAbfrage,
+  kartenLink,
+  kundeVon,
+  terminErinnerungenAbfrage,
+  useTerminLoeschen,
+  useTerminSpeichern,
+  type PlanTermin,
+} from './abfragen'
+import { ERINNERUNGEN, adresseTaugt, erinnerungLabel, erinnerungsAdresse, erinnerungsPlan } from './erinnerung'
 
 export interface TerminVorgabe {
   tag: Date
@@ -40,6 +51,8 @@ interface Werte {
   fahrzeug_id: string
   ort: string
   notiz: string
+  /** Stunden vor dem Termin, zu denen der Kunde eine Erinnerung bekommt. Leer: keine. */
+  erinnerung: string
 }
 
 function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | undefined): Werte {
@@ -57,6 +70,7 @@ function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | und
       fahrzeug_id: termin.fahrzeug_id ?? '',
       ort: termin.ort ?? '',
       notiz: termin.notiz ?? '',
+      erinnerung: termin.erinnerung_stunden ? String(termin.erinnerung_stunden) : '',
     }
   }
   const tag = isoDatum(vorgabe?.tag ?? new Date())
@@ -75,6 +89,7 @@ function startwerte(termin: PlanTermin | undefined, vorgabe: TerminVorgabe | und
     fahrzeug_id: '',
     ort: '',
     notiz: '',
+    erinnerung: '',
   }
 }
 
@@ -131,6 +146,26 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
   // Wer zugeteilt ist, bleibt wählbar, auch wenn er inzwischen inaktiv ist.
   const waehlbar = mitarbeiter.filter((m) => m.aktiv || werte.mitarbeiterIds.includes(m.id))
 
+  // Der Kunde kommt vom Auftrag. Fällt der Auftrag weg, fällt auch der daraus
+  // abgeleitete Kunde weg; ein Kundenbezug ohne Auftrag bleibt stehen.
+  // Urlaub und Krankheit hängen an keinem Auftrag, keinem Kunden und keinem Fahrzeug.
+  const auftrag = frei ? undefined : auftraege.find((a) => a.id === werte.auftrag_id)
+  let kundeId = termin?.kunde_id ?? null
+  if (auftrag) kundeId = auftrag.kunde_id
+  else if (!werte.auftrag_id && termin?.auftrag_id) kundeId = null
+  if (frei) kundeId = null
+
+  // Erinnerung an den Kunden: nicht bei Abwesenheiten, und bei online gebuchten
+  // Terminen regelt sie die Buchungsseite.
+  const erinnerbar = !abwesend && !buchung
+  const anfrageId = termin?.anfrage_id ?? null
+  const { data: quellen } = useQuery({ ...erinnerungsQuellenAbfrage(kundeId, anfrageId), enabled: erinnerbar && (kundeId !== null || anfrageId !== null) })
+  const { data: erinnerungen = [] } = useQuery({ ...terminErinnerungenAbfrage(termin?.id ?? ''), enabled: Boolean(termin) && erinnerbar })
+  const empfaenger = kundeId === null && anfrageId === null ? null : quellen ? erinnerungsAdresse(quellen) : undefined
+  // Für die Erinnerung zählt nur der Beginn. Verschickt ist sie, wenn es zu genau dieser Zeit schon eine gab.
+  const beginnGueltig = !Number.isNaN(von.getTime())
+  const verschickt = beginnGueltig ? erinnerungen.find((m) => m.status === 'gesendet' && new Date(m.termin_beginn ?? '').getTime() === von.getTime()) : undefined
+
   function auftragGewaehlt(id: string) {
     const auftrag = auftraege.find((a) => a.id === id)
     setWerte((alt) => ({
@@ -169,6 +204,28 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
     }))
   }
 
+  /** Was mit der Erinnerung geschieht, in ein bis zwei Sätzen unter dem Feld. */
+  function erinnerungsHinweis(): string | undefined {
+    if (terminMails.laedt) return undefined
+    if (!terminMails.moeglich) return 'Polier verschickt hier noch nicht von selbst. Bis dahin geht keine Erinnerung hinaus.'
+    if (terminMails.adresseFehlt) return 'Es fehlt die E-Mail-Adresse deines Betriebs (Einstellungen, Betrieb). Ohne sie verschickt Polier nichts, weil Antworten sonst ins Leere gingen.'
+    const stunden = Number(werte.erinnerung)
+    if (!stunden) return 'Polier schreibt dem Kunden vor dem Termin von selbst. In der Mail stehen Tag und Uhrzeit, nicht aber Titel, Ort und Notiz.'
+    if (empfaenger === undefined) return undefined
+    if (empfaenger === null) {
+      return kundeId === null && anfrageId === null
+        ? 'Der Termin hat keinen Kunden. Wähl einen Auftrag, sonst geht keine Erinnerung hinaus.'
+        : 'Beim Kunden ist keine E-Mail-Adresse hinterlegt. Ohne sie geht keine Erinnerung hinaus.'
+    }
+    if (!adresseTaugt(empfaenger)) return `„${empfaenger}“ ist keine gültige E-Mail-Adresse. So geht keine Erinnerung hinaus.`
+    if (!beginnGueltig) return undefined
+    if (verschickt) return `Verschickt am ${datumZeit(verschickt.gesendet_am)} an ${verschickt.an}.`
+    const plan = erinnerungsPlan(von, werte.ganztaegig, stunden)
+    if (plan.art === 'zu_spaet') return 'Dafür ist es zu spät: Später als eine Stunde vor dem Termin verschickt Polier keine Erinnerung mehr.'
+    const wann = plan.art === 'gleich' ? 'in den nächsten Minuten' : `am ${datumZeit(plan.zeit)}`
+    return `Geht ${wann} an ${empfaenger}. In der Mail stehen Tag und Uhrzeit, nicht aber Titel, Ort und Notiz.`
+  }
+
   async function senden(e: FormEvent) {
     e.preventDefault()
     setFehler(null)
@@ -186,14 +243,8 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
       setFehler('Das Ende liegt vor dem Beginn.')
       return
     }
-    // Der Kunde kommt vom Auftrag. Fällt der Auftrag weg, fällt auch der daraus
-    // abgeleitete Kunde weg; ein Kundenbezug ohne Auftrag bleibt stehen.
-    const auftrag = frei ? undefined : auftraege.find((a) => a.id === werte.auftrag_id)
-    let kundeId = termin?.kunde_id ?? null
-    if (auftrag) kundeId = auftrag.kunde_id
-    else if (!werte.auftrag_id && termin?.auftrag_id) kundeId = null
-    // Urlaub und Krankheit hängen an keinem Auftrag, keinem Kunden und keinem Fahrzeug.
-    if (frei) kundeId = null
+    // An einem online gebuchten Termin bleibt stehen, was dort steht: Das Feld ist dann nicht zu sehen.
+    const erinnerung = abwesend ? null : buchung ? (termin?.erinnerung_stunden ?? null) : Number(werte.erinnerung) || null
     try {
       await speichern.mutateAsync({
         id: termin?.id,
@@ -208,6 +259,7 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
           fahrzeug_id: frei ? null : werte.fahrzeug_id || null,
           ort: frei ? null : werte.ort.trim() || null,
           notiz: werte.notiz.trim() || null,
+          erinnerung_stunden: erinnerung,
         },
         mitarbeiterIds: werte.mitarbeiterIds,
       })
@@ -395,6 +447,24 @@ function TerminFormular({ termin, vorgabe, mitarbeiter, onFertig }: { termin?: P
             <Textfeld id={id} rows={2} value={werte.notiz} placeholder={abwesend ? 'z. B. Vertretung, wieder da ab …' : 'Schlüssel, Material, Zugang …'} onChange={(e) => setze('notiz', e.target.value)} />
           )}
         </Feld>
+
+        {erinnerbar && (
+          <Feld label="Erinnerung an den Kunden" className="sm:col-span-2" hinweis={erinnerungsHinweis()}>
+            {(id) => (
+              <Auswahl id={id} value={werte.erinnerung} disabled={werte.erinnerung === '' && !terminMails.laedt && (!terminMails.moeglich || terminMails.adresseFehlt)} onChange={(e) => setze('erinnerung', e.target.value)}>
+                <option value="">Keine</option>
+                {ERINNERUNGEN.map((e) => (
+                  <option key={e.stunden} value={e.stunden}>
+                    {e.label} per E-Mail
+                  </option>
+                ))}
+              </Auswahl>
+            )}
+          </Feld>
+        )}
+        {!abwesend && buchung && (
+          <p className="text-sm text-grau sm:col-span-2">Der Termin wurde online gebucht. Ob der Kunde vorher eine Erinnerung bekommt, stellst du bei den Online-Terminen ein.</p>
+        )}
       </div>
 
       {fehler && (
@@ -492,6 +562,7 @@ export function TerminAnsicht({ termin, onOffen, mitarbeiter }: { termin: PlanTe
               <span className="whitespace-pre-wrap">{termin.notiz}</span>
             </Angabe>
           )}
+          {erinnerungLabel(termin.erinnerung_stunden) && <Angabe label="Erinnerung an den Kunden">{erinnerungLabel(termin.erinnerung_stunden)} per E-Mail</Angabe>}
           {termin.auftraege && (
             <Link
               to="/auftraege/$auftragId"
