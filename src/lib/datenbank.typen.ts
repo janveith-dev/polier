@@ -763,14 +763,14 @@ isOneToOne: false
                   ]
                 },"buchungsseiten": {
                   Row: {
-                    "aktiv": boolean,"aktualisiert_am": string,"begruessung": string | null,"betrieb_id": string,"erinnerung_stunden": number,"erstellt_am": string,"horizont_tage": number,"mails_an": boolean,"raster_minuten": number,"slug": string,"vorlauf_stunden": number,"zeiten": NonNullable<Json>
+                    "aktiv": boolean,"aktualisiert_am": string,"begruessung": string | null,"betrieb_id": string,"buero_mails_an": boolean,"erinnerung_stunden": number,"erstellt_am": string,"horizont_tage": number,"mails_an": boolean,"raster_minuten": number,"slug": string,"vorlauf_stunden": number,"zeiten": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug": string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"buero_mails_an"?: boolean,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug": string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
                   }
                   Update: {
-                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug"?: string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
+                    "aktiv"?: boolean,"aktualisiert_am"?: string,"begruessung"?: string | null,"betrieb_id"?: string,"buero_mails_an"?: boolean,"erinnerung_stunden"?: number,"erstellt_am"?: string,"horizont_tage"?: number,"mails_an"?: boolean,"raster_minuten"?: number,"slug"?: string,"vorlauf_stunden"?: number,"zeiten"?: NonNullable<Json>
                   }
                   Relationships: [
                     {

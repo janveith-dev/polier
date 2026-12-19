@@ -7,6 +7,8 @@ export interface MailStandEingabe {
   abgeholt_am: string | null
   /** Von Polier selbst verschickt, etwa die Bestätigung zu einem Online-Termin. */
   automatisch?: boolean
+  /** Wozu die Mail gehört. Meldungen ans Büro beginnen mit „buero_“. */
+  anlass?: string | null
 }
 
 export type MailStand = 'wartet' | 'unterwegs' | 'unklar' | 'gesendet' | 'fehlgeschlagen' | 'verfallen'
@@ -49,9 +51,18 @@ export const MAIL_STAND: Record<MailStand, { label: string; variante: 'neutral' 
 export function automatikHinweis(mail: MailStandEingabe, jetzt: Date = new Date()): string | null {
   if (!mail.automatisch) return null
   const stand = mailStand(mail, jetzt)
-  if (stand === 'verfallen') return 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
+  // Meldungen gehen an den Betrieb selbst, alles andere an seine Kunden.
+  const ansBuero = (mail.anlass ?? '').startsWith('buero_')
+  if (stand === 'verfallen') {
+    return ansBuero
+      ? 'Polier hat diese Meldung nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, die Adresse deines Betriebs hat sich geändert oder die Meldungen wurden ausgeschaltet.'
+      : 'Polier hat diese Mail nicht verschickt: Bis zum Versand war der Termin abgesagt, verschoben oder vorbei, oder die E-Mails an Kunden wurden ausgeschaltet.'
+  }
   const aufgegeben = mail.versuche >= HOECHSTE_VERSUCHE
-  if (stand === 'fehlgeschlagen') return aufgegeben ? 'Polier versucht es nicht noch einmal. Ruf den Kunden im Zweifel an.' : 'Polier versucht es in ein paar Minuten noch einmal.'
+  if (stand === 'fehlgeschlagen') {
+    if (!aufgegeben) return 'Polier versucht es in ein paar Minuten noch einmal.'
+    return ansBuero ? 'Polier versucht es nicht noch einmal. Prüf die E-Mail-Adresse deines Betriebs in den Einstellungen.' : 'Polier versucht es nicht noch einmal. Ruf den Kunden im Zweifel an.'
+  }
   if (stand === 'unklar') return aufgegeben ? 'Für diese Mail kam keine Rückmeldung. Sie kann angekommen sein, Polier versucht es nicht noch einmal.' : 'Für diese Mail kam keine Rückmeldung. Polier versucht es in ein paar Minuten noch einmal.'
   if (stand === 'wartet') return 'Polier verschickt diese Mail in den nächsten Minuten von selbst.'
   return null

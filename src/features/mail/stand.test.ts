@@ -56,6 +56,14 @@ describe('Automatische Mails', () => {
     expect(automatikHinweis(auto('in_arbeit', 3, vor(300)), jetzt)).toMatch(/nicht noch einmal/)
   })
 
+  it('sprechen bei Meldungen ans Büro nicht vom Kunden', () => {
+    const meldung = (status: string, versuche: number) => ({ ...auto(status, versuche, vor(5)), anlass: 'buero_buchung' })
+    expect(automatikHinweis(meldung('verfallen', 0), jetzt)).toMatch(/Meldung nicht verschickt.*Adresse deines Betriebs/)
+    expect(automatikHinweis(meldung('fehlgeschlagen', 3), jetzt)).toMatch(/Prüf die E-Mail-Adresse deines Betriebs/)
+    expect(automatikHinweis(meldung('fehlgeschlagen', 1), jetzt)).toMatch(/noch einmal\.$/)
+    expect(automatikHinweis({ ...auto('fehlgeschlagen', 3, vor(5)), anlass: 'termin_bestaetigung' }, jetzt)).toMatch(/Ruf den Kunden/)
+  })
+
   it('haben zu gesendeten und laufenden Mails nichts hinzuzufügen', () => {
     expect(automatikHinweis(auto('gesendet', 1, vor(5)), jetzt)).toBeNull()
     expect(automatikHinweis(auto('in_arbeit', 1, vor(5)), jetzt)).toBeNull()

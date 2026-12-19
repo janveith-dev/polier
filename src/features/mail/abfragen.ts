@@ -28,7 +28,7 @@ export const postausgangAbfrage = queryOptions({
     daten(
       await supabase
         .from('mails')
-        .select('id, an, an_name, betreff, text, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, anhang_name, automatisch, mitarbeiter(vorname, nachname)')
+        .select('id, anlass, an, an_name, betreff, text, status, fehler, versuche, erstellt_am, abgeholt_am, gesendet_am, anhang_name, automatisch, mitarbeiter(vorname, nachname)')
         .order('erstellt_am', { ascending: false })
         .limit(100),
     ),

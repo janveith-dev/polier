@@ -50,6 +50,7 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
   const [raster, setRaster] = useState(String(seite.raster_minuten))
   const [mailsAn, setMailsAn] = useState(seite.mails_an)
   const [erinnerung, setErinnerung] = useState(String(seite.erinnerung_stunden))
+  const [bueroAn, setBueroAn] = useState(seite.buero_mails_an)
   const [plan, setPlan] = useState(() => wochenplanLesen(seite.zeiten))
   const [fehler, setFehler] = useState<Record<string, string>>({})
   const [meldung, setMeldung] = useState<string | null>(null)
@@ -81,6 +82,7 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
           raster_minuten: Number(raster),
           mails_an: mailsAn,
           erinnerung_stunden: Number(erinnerung),
+          buero_mails_an: bueroAn,
           zeiten: wochenplanSpeichern(plan),
         },
       })
@@ -190,9 +192,44 @@ export function EinstellungenReiter({ seite, terminarten }: { seite: Buchungssei
               <Link to="/einstellungen" search={{ reiter: 'mails' }} className="font-semibold underline">
                 Einstellungen, Postausgang
               </Link>
-              . Am Tag gehen höchstens {abo.status === 'test' ? '20' : '200'} automatische E-Mails hinaus{abo.status === 'test' ? ', solange du testest' : ''}.
+              . Am Tag gehen höchstens {abo.status === 'test' ? '20' : '200'} automatische E-Mails an Kunden hinaus{abo.status === 'test' ? ', solange du testest' : ''}.
             </p>
           )}
+        </div>
+      </Karte>
+
+      <Karte>
+        <KartenKopf titel="E-Mail ans Büro" />
+        <div className="flex flex-col gap-4 p-5">
+          <p className="text-grau">
+            Polier meldet sich per E-Mail, wenn ein Kunde online bucht oder seinen Termin über den Link absagt. In der Mail stehen Terminart und Zeit. Wer gebucht hat, siehst du in Polier.
+          </p>
+          {!mails.laedt && !mails.moeglich && <Meldung variante="hinweis">Polier verschickt hier noch nicht von selbst. Bis dahin siehst du neue Buchungen und Absagen nur in Polier.</Meldung>}
+          {mails.moeglich && mails.adresseFehlt && (
+            <Meldung variante="hinweis">
+              Es fehlt die E-Mail-Adresse deines Betriebs. An sie gehen die Meldungen.{' '}
+              <Link to="/einstellungen" search={{ reiter: 'betrieb' }} className="font-semibold underline">
+                Adresse eintragen
+              </Link>
+            </Meldung>
+          )}
+          <label className="flex items-start gap-2.5 py-1">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-signal"
+              checked={bueroAn}
+              // Ausschalten geht immer, neu einschalten nur, wenn Polier auch verschicken kann.
+              disabled={gesperrt || (!seite.buero_mails_an && !mails.moeglich)}
+              onChange={(e) => setBueroAn(e.target.checked)}
+            />
+            <span>
+              <span className="font-semibold">Neue Online-Termine und Absagen per E-Mail melden</span>
+              <span className="block text-sm text-grau">
+                {!mails.adresseFehlt && `Die Meldungen gehen an ${betrieb.email?.trim()}. `}
+                Am Tag sind es höchstens {abo.status === 'test' ? '10, solange du testest' : '30'}.
+              </span>
+            </span>
+          </label>
         </div>
       </Karte>
 

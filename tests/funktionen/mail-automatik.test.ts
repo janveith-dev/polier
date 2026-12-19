@@ -150,4 +150,40 @@ describe('mail-senden, automatisch', () => {
     expect(mails).toHaveLength(1)
     await expect.poll(async () => (await stand(b.id)).map((m) => `${m.anlass} ${m.status}`), { timeout: 10_000 }).toEqual(['termin_bestaetigung verfallen', 'termin_absage gesendet'])
   })
+
+  it('meldet dem Büro die Buchung und die Absage des Kunden', async () => {
+    const buero = `${eindeutig('buero')}@example.org`.toLowerCase()
+    const brandt = await betriebAnlegen('Elektro Brandt')
+    await brandt.client.from('betriebe').update({ email: buero }).eq('id', brandt.betriebId)
+    const s = await buchungsseiteAnlegen(brandt, { mails_an: true, buero_mails_an: true })
+    const an = adresse()
+    const beginn = await freierTermin(s.slug, s.artId, 30)
+    const { data: token, error } = await anon().rpc('buchung_anlegen', { p_slug: s.slug, p_terminart_id: s.artId, p_beginn: beginn, p_name: 'Jana Roth', p_email: an, p_nachricht: 'Bitte klingeln bei Roth.' })
+    expect(error).toBeNull()
+    const [{ id }] = await sql<{ id: string }>('select id from public.buchungen where token = $1', [token])
+
+    const meldungen = await warten(buero, 1)
+    expect(meldungen).toHaveLength(1)
+    const [meldung] = meldungen
+    // Absender ist Polier, nicht der Betrieb: Er schreibt sich nicht selbst.
+    expect(meldung.From).toEqual({ Name: 'Polier', Address: 'versand@polier.test' })
+    expect(meldung.To).toEqual([{ Name: '', Address: buero }])
+    expect(meldung.ReplyTo).toEqual([{ Name: 'Polier', Address: buero }])
+    expect(meldung.Subject).toMatch(/^Neuer Online-Termin am \d\d\.\d\d\.\d{4} um \d\d:\d\d Uhr$/)
+    const text = meldung.Text.replace(/\r\n/g, '\n')
+    expect(text).toContain('ein Kunde hat online einen Termin gebucht:\n\nBesichtigung vor Ort\n')
+    expect(text).toContain(`Wer gebucht hat, siehst du in Polier:\n${APP}/online-termine`)
+    expect(text).not.toMatch(/Jana|klingeln|example\.org/)
+    // Der Kunde bekommt daneben seine Bestätigung.
+    expect((await warten(an, 1)).map((m) => m.Subject)).toEqual([expect.stringMatching(/^Ihr Termin am /)])
+    await expect.poll(async () => (await stand(id)).map((m) => `${m.anlass} ${m.status}`).sort(), { timeout: 10_000 }).toEqual(['buero_buchung gesendet', 'termin_bestaetigung gesendet'])
+
+    expect((await anon().rpc('buchung_stornieren', { p_token: token! })).error).toBeNull()
+    const danach = await warten(buero, 2)
+    expect(danach.map((m) => m.Subject).filter((betreff) => betreff.endsWith('Uhr abgesagt'))).toHaveLength(1)
+    expect(danach.find((m) => m.Subject.endsWith('Uhr abgesagt'))!.Text.replace(/\r\n/g, '\n')).toContain('ein Kunde hat seinen Online-Termin abgesagt:')
+    await expect
+      .poll(async () => (await stand(id)).map((m) => `${m.anlass} ${m.status}`).sort(), { timeout: 10_000 })
+      .toEqual(['buero_absage gesendet', 'buero_buchung gesendet', 'termin_absage gesendet', 'termin_bestaetigung gesendet'])
+  })
 })

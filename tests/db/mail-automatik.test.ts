@@ -515,3 +515,249 @@ describe('Erinnerung', () => {
     await leeren()
   })
 })
+
+describe('Meldung ans Büro', () => {
+  let brandt: TestBetrieb
+  /** Nur die Meldung ans Büro ist an. */
+  let nurBuero: { slug: string; artId: string }
+
+  /** Ein Betrieb, der zahlt und Meldungen bekommt; auf Wunsch auch mit Mails an Kunden. */
+  async function betriebMitMeldung(email: string, felder: { mails_an?: boolean } = {}) {
+    const betrieb = await betriebAnlegen()
+    await betrieb.client.from('betriebe').update({ email }).eq('id', betrieb.betriebId)
+    await sql("update public.abos set status = 'aktiv' where betrieb_id = $1", [betrieb.betriebId])
+    return { betrieb, s: await buchungsseiteAnlegen(betrieb, { buero_mails_an: true, ...felder }) }
+  }
+
+  const fuellen = (betriebId: string, anlass: string, an: string | null, zahl: number) =>
+    sql(
+      `insert into public.mails (betrieb_id, anlass, an, betreff, text, absender_name, antwort_an, automatisch, verfaellt_am, status)
+       select $1, $2, coalesce($3, 'fuell-' || n || '-' || gen_random_uuid() || '@example.org'), 'Füllmail', 'Text', 'Polier', 'buero@betrieb.example', true, now() + interval '1 hour', 'gesendet'
+       from generate_series(1, $4::int) n`,
+      [betriebId, anlass, an, zahl],
+    )
+
+  const naechste = async () => ((await anon().rpc('mail_lauf_abholen', { p_lauf: await lauf() })).data as Record<string, unknown> | null) ?? null
+
+  beforeAll(async () => {
+    const angelegt = await betriebMitMeldung('Info@Elektro-Brandt.example')
+    brandt = angelegt.betrieb
+    nurBuero = angelegt.s
+  })
+
+  it('meldet die Buchung mit festem Text an die Adresse des Betriebs', async () => {
+    const b = await buchen(nurBuero)
+    const mails = await mailsZu(b.id)
+    expect(mails).toHaveLength(1)
+    const [m] = mails
+    expect(m).toMatchObject({
+      anlass: 'buero_buchung',
+      // klein geschrieben, damit die Grenze je Adresse nicht an der Schreibweise hängt
+      an: 'info@elektro-brandt.example',
+      status: 'wartet',
+      versuche: 0,
+      automatisch: true,
+      absender_name: 'Polier',
+      antwort_an: 'info@elektro-brandt.example',
+      // Die Meldung gehört nicht in den Verlauf der Anfrage.
+      anfrage_id: null,
+    })
+    expect(b.anfrage_id).not.toBeNull()
+    expect(new Date(m.termin_beginn).toISOString()).toBe(new Date(b.beginn).toISOString())
+    expect(m.verfaellt_am.getTime()).toBeGreaterThan(Date.now())
+    expect(m.verfaellt_am.getTime()).toBeLessThanOrEqual(Date.now() + 12 * 3_600_000 + 5_000)
+
+    const [zeit] = await sql<{ tag: string; uhr: string; bis: string; wochentag: number }>(
+      `select to_char($1::timestamptz at time zone 'Europe/Berlin', 'DD.MM.YYYY') as tag,
+              to_char($1::timestamptz at time zone 'Europe/Berlin', 'HH24:MI') as uhr,
+              to_char(($1::timestamptz + interval '1 hour') at time zone 'Europe/Berlin', 'HH24:MI') as bis,
+              extract(isodow from $1::timestamptz at time zone 'Europe/Berlin')::int as wochentag`,
+      [b.beginn],
+    )
+    const wochentag = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][zeit.wochentag - 1]
+    expect(m.betreff).toBe(`Neuer Online-Termin am ${zeit.tag} um ${zeit.uhr} Uhr`)
+    expect(m.text).toBe(
+      [
+        'Hallo,',
+        '',
+        'ein Kunde hat online einen Termin gebucht:',
+        '',
+        'Besichtigung vor Ort',
+        `${wochentag}, ${zeit.tag}, ${zeit.uhr} bis ${zeit.bis} Uhr`,
+        '',
+        'Der Termin steht in der Plantafel. Wer gebucht hat, siehst du in Polier:',
+        `${APP}/online-termine`,
+        '',
+        'Polier schickt dir diese Meldung von selbst. Abschalten kannst du sie bei den Online-Terminen unter Einstellungen.',
+      ].join('\n'),
+    )
+    // Nichts von dem, was der Besucher eingetippt hat, steht in der Mail: auch nicht seine Adresse.
+    expect(`${m.betreff}\n${m.text}`).not.toMatch(/Gewinnspiel|Schleichwerbeweg|Spamhausen|boese\.example|example\.org/)
+    // Dem Kunden schreibt dieser Betrieb nicht.
+    expect(((await anon().rpc('buchung_ansicht', { p_token: b.token })).data as Record<string, unknown>).bestaetigung_per_mail).toBe(false)
+
+    // Auch wer nur eine Telefonnummer angibt, wird gemeldet.
+    const nurTelefon = await buchen(nurBuero, { email: null })
+    expect((await mailsZu(nurTelefon.id)).map((x) => x.anlass)).toEqual(['buero_buchung'])
+  })
+
+  it('meldet nichts ohne Schalter, ohne taugliche Adresse und im Lesemodus', async () => {
+    // Der Betrieb aus den Tests oben schreibt nur seinen Kunden.
+    const b = await buchen(seite)
+    expect((await mailsZu(b.id)).map((m) => m.anlass)).toEqual(['termin_bestaetigung'])
+
+    // Für Antworten reicht diese Adresse, als Empfänger nimmt sie kein Mailserver.
+    const schraeg = await betriebMitMeldung('büro@schräg.example', { mails_an: true })
+    const c = await buchen(schraeg.s)
+    expect((await mailsZu(c.id)).map((m) => m.anlass)).toEqual(['termin_bestaetigung'])
+
+    const abgelaufen = await betriebMitMeldung('buero@abgelaufen.example')
+    await sql("update public.abos set status = 'test', test_endet_am = now() + interval '1 hour' where betrieb_id = $1", [abgelaufen.betrieb.betriebId])
+    const d = await buchen(abgelaufen.s)
+    expect((await mailsZu(d.id)).map((m) => m.anlass)).toEqual(['buero_buchung'])
+    // Im Lesemodus meldet Polier auch die Absage nicht mehr.
+    await sql("update public.abos set test_endet_am = now() - interval '1 day' where betrieb_id = $1", [abgelaufen.betrieb.betriebId])
+    expect((await anon().rpc('buchung_stornieren', { p_token: d.token })).error).toBeNull()
+    expect((await mailsZu(d.id)).map((m) => m.anlass)).toEqual(['buero_buchung'])
+  })
+
+  it('lässt nur das Büro schalten und Meldungen nicht von Hand anlegen', async () => {
+    const versuch = await monteur.client.from('buchungsseiten').update({ buero_mails_an: true }).eq('betrieb_id', kett.betriebId).select('betrieb_id')
+    expect(versuch.data ?? []).toEqual([])
+    expect((await sql<{ an: boolean }>('select buero_mails_an as an from public.buchungsseiten where betrieb_id = $1', [kett.betriebId]))[0].an).toBe(false)
+    expect(fehlerVon(await brandt.client.rpc('mail_vormerken', { p_an: 'x@example.org', p_betreff: 'Neuer Online-Termin', p_text: 'Text', p_anlass: 'buero_buchung' }))).toMatch(/mails_automatisch_anlass/)
+  })
+
+  it('meldet die Absage durch den Kunden, nicht die durch das Büro', async () => {
+    const vomKunden = await buchen(nurBuero)
+    expect((await anon().rpc('buchung_stornieren', { p_token: vomKunden.token })).error).toBeNull()
+    const mails = await mailsZu(vomKunden.id)
+    expect(mails.map((m) => m.anlass)).toEqual(['buero_buchung', 'buero_absage'])
+    const absage = mails[1]
+    expect(absage).toMatchObject({ an: 'info@elektro-brandt.example', absender_name: 'Polier', automatisch: true, anfrage_id: null })
+    expect(absage.betreff).toMatch(/^Online-Termin am \d\d\.\d\d\.\d{4} um \d\d:\d\d Uhr abgesagt$/)
+    expect(absage.text).toContain('ein Kunde hat seinen Online-Termin abgesagt:\n\nBesichtigung vor Ort\n')
+    expect(absage.text).toContain(`Der Termin ist aus der Plantafel gelöscht, die Zeit ist wieder frei. Die Buchung findest du in Polier:\n${APP}/online-termine`)
+    expect(absage.text).not.toMatch(/Gewinnspiel|boese\.example|example\.org/)
+
+    const perKnopf = await buchen(nurBuero)
+    expect((await brandt.client.rpc('buchung_absagen', { p_buchung_id: perKnopf.id })).error).toBeNull()
+    const geloescht = await buchen(nurBuero)
+    expect((await brandt.client.from('termine').delete().eq('id', geloescht.termin_id).select('id')).data).toHaveLength(1)
+    for (const b of [perKnopf, geloescht]) expect((await mailsZu(b.id)).map((m) => m.anlass)).toEqual(['buero_buchung'])
+  })
+
+  it('stößt den Versand je Buchung nur einmal an, auch wenn Bestätigung und Meldung entstehen', async () => {
+    const beide = await betriebMitMeldung('buero@beide.example', { mails_an: true })
+    const [{ vorher }] = await sql<{ vorher: Date }>('select clock_timestamp() as vorher')
+    const b = await buchen(beide.s)
+    expect((await mailsZu(b.id)).map((m) => m.anlass).sort()).toEqual(['buero_buchung', 'termin_bestaetigung'])
+    const [{ laeufe }] = await sql<{ laeufe: number }>('select count(*)::int as laeufe from intern.mail_laeufe where erstellt_am >= $1', [vorher])
+    expect(laeufe).toBe(1)
+    // Sagt der Kunde ab, gehen wieder zwei Mails hinaus, mit einem Anstoß.
+    const [{ dazwischen }] = await sql<{ dazwischen: Date }>('select clock_timestamp() as dazwischen')
+    expect((await anon().rpc('buchung_stornieren', { p_token: b.token })).error).toBeNull()
+    expect((await mailsZu(b.id)).map((m) => m.anlass).sort()).toEqual(['buero_absage', 'buero_buchung', 'termin_absage', 'termin_bestaetigung'])
+    expect((await sql<{ laeufe: number }>('select count(*)::int as laeufe from intern.mail_laeufe where erstellt_am >= $1', [dazwischen]))[0].laeufe).toBe(1)
+  })
+
+  it('zählt getrennt von den Mails an Kunden', async () => {
+    // Der Inhaber probiert seine Seite mit der eigenen Adresse aus: Bestätigung und Meldung gehen an dieselbe Adresse.
+    const eigene = `${eindeutig('inhaber')}@example.org`
+    const selbst = await betriebMitMeldung(eigene, { mails_an: true })
+    const erste = await buchen(selbst.s, { email: eigene })
+    expect((await mailsZu(erste.id)).map((m) => m.anlass).sort()).toEqual(['buero_buchung', 'termin_bestaetigung'])
+
+    // Hat die Adresse als Kunde schon sechs Mails bekommen, kommt die Meldung trotzdem.
+    const anderer = await betriebAnlegen()
+    await fuellen(anderer.betriebId, 'termin_bestaetigung', eigene, 5)
+    const zweite = await buchen(selbst.s, { email: eigene })
+    expect((await mailsZu(zweite.id)).map((m) => m.anlass)).toEqual(['buero_buchung'])
+
+    // Umgekehrt: Sind die Meldungen des Betriebs für heute verbraucht, bekommt der Kunde seine Bestätigung weiter.
+    await fuellen(selbst.betrieb.betriebId, 'buero_buchung', null, 28)
+    const dritte = await buchen(selbst.s)
+    expect((await mailsZu(dritte.id)).map((m) => m.anlass)).toEqual(['termin_bestaetigung'])
+  })
+
+  it('hat eine Tagesgrenze je Betrieb und eine je Adresse', async () => {
+    // Im Test sind es zehn Meldungen am Tag.
+    const test = await betriebMitMeldung(`${eindeutig('test')}@example.org`)
+    await sql("update public.abos set status = 'test', test_endet_am = now() + interval '5 days' where betrieb_id = $1", [test.betrieb.betriebId])
+    await fuellen(test.betrieb.betriebId, 'buero_buchung', null, 9)
+    const zehnte = await buchen(test.s)
+    expect(await mailsZu(zehnte.id)).toHaveLength(1)
+    const elfte = await buchen(test.s)
+    expect(await mailsZu(elfte.id)).toEqual([])
+
+    // Eine Adresse bekommt höchstens 30 Meldungen am Tag, gleich von wie vielen Betrieben und in welcher Schreibweise.
+    const opfer = `${eindeutig('opfer')}@example.org`
+    const fremd = await betriebAnlegen()
+    await fuellen(fremd.betriebId, 'buero_buchung', opfer, 29)
+    const a = await betriebMitMeldung(opfer.toUpperCase())
+    const letzte = await buchen(a.s)
+    expect((await mailsZu(letzte.id)).map((m) => m.an)).toEqual([opfer])
+    const drueber = await buchen(a.s)
+    expect(await mailsZu(drueber.id)).toEqual([])
+  })
+
+  describe('beim Abholen', () => {
+    beforeEach(leeren)
+
+    it('gibt die Meldung mit Polier als Absender heraus und schreibt nichts in den Verlauf', async () => {
+      const b = await buchen(nurBuero)
+      const [m] = await mailsZu(b.id)
+      const kennung = await lauf()
+      expect((await anon().rpc('mail_lauf_abholen', { p_lauf: kennung })).data).toEqual({
+        id: m.id,
+        versuch: 1,
+        an: 'info@elektro-brandt.example',
+        an_name: null,
+        betreff: m.betreff,
+        text: m.text,
+        absender_name: 'Polier',
+        antwort_an: 'info@elektro-brandt.example',
+        anhang: null,
+      })
+      expect((await anon().rpc('mail_lauf_ergebnis', { p_lauf: kennung, p_mail_id: m.id, p_gesendet: true })).error).toBeNull()
+      expect(await mail(m.id)).toMatchObject({ status: 'gesendet' })
+      expect((await brandt.client.from('aktivitaeten').select('id').eq('anfrage_id', b.anfrage_id!).eq('art', 'email')).data).toEqual([])
+      // Im Postausgang des Betriebs steht sie.
+      expect((await brandt.client.from('mails').select('anlass, automatisch').eq('id', m.id)).data).toEqual([{ anlass: 'buero_buchung', automatisch: true }])
+    })
+
+    it('räumt je Schalter nur die eigenen Mails weg', async () => {
+      const beide = await betriebMitMeldung('buero@schalter.example', { mails_an: true })
+      const b = await buchen(beide.s)
+      const stand = async () => Object.fromEntries((await mailsZu(b.id)).map((m) => [m.anlass, m.status]))
+      expect(await stand()).toEqual({ termin_bestaetigung: 'wartet', buero_buchung: 'wartet' })
+      await beide.betrieb.client.from('buchungsseiten').update({ buero_mails_an: false }).eq('betrieb_id', beide.betrieb.betriebId)
+      expect(await stand()).toEqual({ termin_bestaetigung: 'wartet', buero_buchung: 'verfallen' })
+
+      const c = await buchen(beide.s)
+      await beide.betrieb.client.from('buchungsseiten').update({ buero_mails_an: true }).eq('betrieb_id', beide.betrieb.betriebId)
+      const d = await buchen(beide.s)
+      await beide.betrieb.client.from('buchungsseiten').update({ mails_an: false }).eq('betrieb_id', beide.betrieb.betriebId)
+      expect((await mailsZu(c.id)).map((m) => `${m.anlass} ${m.status}`)).toEqual(['termin_bestaetigung verfallen'])
+      expect((await mailsZu(d.id)).map((m) => `${m.anlass} ${m.status}`).sort()).toEqual(['buero_buchung wartet', 'termin_bestaetigung verfallen'])
+    })
+
+    it('schickt nichts an eine Adresse, die der Betrieb inzwischen geändert hat', async () => {
+      const umzug = await betriebMitMeldung('alt@umzug.example')
+      const b = await buchen(umzug.s)
+      const [m] = await mailsZu(b.id)
+      await umzug.betrieb.client.from('betriebe').update({ email: 'neu@umzug.example' }).eq('id', umzug.betrieb.betriebId)
+      expect(await naechste()).toBeNull()
+      expect((await mail(m.id)).status).toBe('verfallen')
+    })
+
+    it('meldet nur die Absage, wenn der Kunde vor dem Versand abgesagt hat', async () => {
+      const b = await buchen(nurBuero)
+      expect((await anon().rpc('buchung_stornieren', { p_token: b.token })).error).toBeNull()
+      const mails = await mailsZu(b.id)
+      expect(await naechste()).toMatchObject({ id: mails[1].id })
+      expect((await mail(mails[0].id)).status).toBe('verfallen')
+      expect(await naechste()).toBeNull()
+    })
+  })
+})
